@@ -13,7 +13,7 @@ import { middleware } from './middleware'
  * empty 200. A limiter FAULT lets the request through (deploy-before-push:
  * PGRST202 until 209 is pushed is today's behaviour).
  *
- * The fake stands in for supabase-js: `getUser` answers the session, `rpc`
+ * The fake stands in for supabase-js: `getClaims` answers the session, `rpc`
  * answers the door as 209 does (shapes copied from pgTAP 159 L2 / D1).
  * Nothing here talks to a network.
  */
@@ -38,10 +38,14 @@ vi.mock('@supabase/ssr', () => ({
     opts: { cookies: { getAll: () => unknown; setAll: (c: CookieWrite[]) => void } },
   ) => ({
     auth: {
-      getUser: async () => {
+      getClaims: async () => {
         opts.cookies.setAll(cookiesWritten)
-        return { data: { user: currentUser } }
+        return {
+          data: currentUser ? { claims: { sub: currentUser.id }, header: {}, signature: new Uint8Array() } : null,
+          error: null,
+        }
       },
+      getUser: async () => ({ data: { user: currentUser } }),
     },
     // supabase-js's builder: `.rpc(...).abortSignal(signal)` is awaited.
     rpc: (fn: string, args: unknown) => ({

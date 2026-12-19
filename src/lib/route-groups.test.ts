@@ -322,7 +322,7 @@ describe('the signed-in guard sits above both groups, exactly once', () => {
 
   it('the parent layout carries the auth guard and the username gate', () => {
     const layout = read(PARENT)
-    expect(layout).toContain('auth.getUser()')
+    expect(layout).toContain('signedInUser(supabase)')
     expect(layout).toMatch(/redirect\('\/login\?redirect=\/app'\)/)
     expect(layout).toContain('PLACEHOLDER_USERNAME_REGEX')
     expect(layout).toMatch(/redirect\('\/username'\)/)
@@ -339,6 +339,7 @@ describe('the signed-in guard sits above both groups, exactly once', () => {
       // in step, and the room's would be the one nobody exercises.
       const source = code(file)
       expect(source).not.toContain('auth.getUser')
+      expect(source).not.toContain('signedInUser')
       expect(source).not.toContain('/login')
       expect(source).not.toContain('PLACEHOLDER_USERNAME_REGEX')
     })
