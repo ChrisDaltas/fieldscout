@@ -6191,6 +6191,7 @@ export type Database = {
         }
         Returns: Json
       }
+      cron_lineup_lock: { Args: { p_now?: string }; Returns: Json }
       cron_ping_route: { Args: { p_path: string }; Returns: number }
       cron_wake_pregame_refresh: { Args: { p_now?: string }; Returns: Json }
       cron_wake_score_week: { Args: { p_now?: string }; Returns: Json }
@@ -6802,6 +6803,7 @@ export type Database = {
           on_bye: boolean
         }[]
       }
+      lineup_lock_due_reason: { Args: { p_now: string }; Returns: string }
       lineup_lock_tick: {
         Args: { p_league_id?: string; p_now?: string }
         Returns: Json

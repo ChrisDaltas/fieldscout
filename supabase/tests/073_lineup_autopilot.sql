@@ -126,7 +126,7 @@ select is(
   (select pg_get_function_arguments(p.oid) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname = 'lineup_lock_tick'),
   'p_now timestamp with time zone DEFAULT now(), p_league_id uuid DEFAULT NULL::uuid',
-  'A7 …and its signature is byte-identical — the cron row (`SELECT public.lineup_lock_tick()`) still resolves');
+  'A7 …and its signature is byte-identical — the cron job (since 227 through `cron_lineup_lock()`, which calls it with one argument) still resolves');
 select ok(
   not has_function_privilege('anon', 'public.lineup_lock_tick(timestamptz,uuid)', 'EXECUTE')
   and not has_function_privilege('authenticated', 'public.lineup_lock_tick(timestamptz,uuid)', 'EXECUTE')

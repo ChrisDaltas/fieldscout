@@ -27,7 +27,7 @@ import { invalidatingHandlers, rostersEventInvalidates } from './use-league-chan
  * (`free_agent` · `on_waivers` · `rostered` · `locked_in_game` — the tick's
  * name for an unowned player whose game is on, 116) and `waivers_until` the
  * clearing instant a CHECK ties to `on_waivers` (113). `locked_until` is
- * the game-day lock VIEW — `lineup_lock_tick` refreshes it every minute
+ * the game-day lock VIEW — `lineup_lock_tick` refreshes it every minute around games (227)
  * from `nfl_games` for EXISTING rows only — normalised here through the
  * rosters service's own `gameLockView` (F241(d): `'infinity'` = locked with
  * the release not yet recorded; an undefined shape THROWS, never a silently

@@ -37,7 +37,7 @@ import { invalidateForFallbackPoll } from './use-realtime-fallback-poll-ops'
  *
  * **The lock IS carried now (R822(ii) → F252(a), decided at L.D1.9).**
  * `game_lock` is read from `league_player_pool`, which `lineup_lock_tick`
- * refreshes from `nfl_games` every minute (116); since 119 the tick sends
+ * refreshes from `nfl_games` every minute around games (116; 227); since 119 the tick sends
  * ONE coalesced `league_player_pool` summary per league per pass that
  * changed at least one lock (a kickoff or a release instant — never a quiet
  * minute, never per row; D319(6)), and this hook refetches on it. The

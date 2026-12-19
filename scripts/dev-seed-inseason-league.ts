@@ -27,7 +27,7 @@
  * (`league_player_pool.locked_until`, F241(d)'s `'infinity'` for the
  * locked player — the week's last game end is unrecorded) is populated
  * before the page is opened; pg_cron's `lineup-lock` job keeps it fresh
- * every minute after that.
+ * after that — every minute around games, every 15 minutes otherwise (227).
  *
  * E41 ON THIS FIXTURE (L.D5.3). The PAST game row means the league's Week 1
  * has kicked off, so a Remix or a matchup edit is a commissioner OVERRIDE
@@ -36,7 +36,7 @@
  * first, move that kickoff ahead and back with psql:
  *   update nfl_games set kickoff_at = '2099-09-09T17:00:00Z' where id = 'dev-ld51-game-locked';
  *   update nfl_games set kickoff_at = '2001-09-09T17:00:00Z' where id = 'dev-ld51-game-locked';
- * (`lineup_lock_tick` re-evaluates the pool lock on its next minute either way.)
+ * (`lineup_lock_tick` re-evaluates the pool lock on its next run either way.)
  *
  * LOCAL ONLY. Refuses any URL that is not the local stack — every sync
  * script loads `.env.local` (the hosted project) and the restore-dev
