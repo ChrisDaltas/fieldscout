@@ -689,7 +689,9 @@ function LaterPlaceholder({ status }: { status: string }) {
 // Skeleton (§16.5.4)
 // ---------------------------------------------------------------------------
 
-function LeagueHomeSkeleton() {
+/** Also the league segment's route `loading.tsx`, so a click into a league
+ * page shows the same outline the page then keeps while its read lands. */
+export function LeagueHomeSkeleton() {
   return (
     <div className="flex flex-col gap-4">
       <Skeleton className="h-16 rounded-2xl" />
