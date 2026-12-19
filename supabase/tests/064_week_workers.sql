@@ -107,8 +107,8 @@ select ok(
    where n.nspname = 'public' and p.proname in ('lineup_carry_internal', 'week_games_state_internal')),
   'A7 the two helpers are PLAIN with search_path='''' — reachable through the DEFINER jobs or as postgres');
 select is((select schedule || ' | ' || command from cron.job where jobname = 'lineup-lock'),
-  '* * * * * | SELECT public.lineup_lock_tick()',
-  'A8 cron: lineup-lock every minute, no arguments (production passes nothing — D291)');
+  '* * * * * | SELECT public.cron_lineup_lock()',
+  'A8 cron: lineup-lock every minute, no arguments (production passes nothing — D291); since 227 through cron_lineup_lock, which runs lineup_lock_tick only around games (pgTAP 176)');
 select is((select schedule || ' | ' || command from cron.job where jobname = 'league-week-advance'),
   '0 * * * * | SELECT public.league_week_advance()',
   'A9 cron: league-week-advance hourly at :00');

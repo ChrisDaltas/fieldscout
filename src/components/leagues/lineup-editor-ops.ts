@@ -17,7 +17,7 @@
  * `nfl_games.kickoff_at` at transaction time (E42 — a moved kickoff moves
  * the lock). The editor does not re-derive that: the per-player 🔒 comes
  * from the FETCHED evaluation — `use-rosters`'s `game_lock`, the pool VIEW
- * migration 116's `lineup_lock_tick` refreshes every minute from 115's
+ * migration 116's `lineup_lock_tick` refreshes every minute around games (227) from 115's
  * `pool_game_lock_any_internal` at the tick's instant (`unlocked` /
  * `locked_until` / `locked_release_unrecorded`; D315(5)). It never comes
  * from a stored instant: `team_lineups.locked_at` is the RECORD of the
