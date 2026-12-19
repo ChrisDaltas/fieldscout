@@ -27,7 +27,8 @@ import { middleware } from './middleware'
  *
  * These pins reproduce that differential in-process. The fake below stands in
  * for supabase-js: it calls `setAll` exactly as a refresh does, then answers
- * `getUser`. Nothing here talks to a network.
+ * `getClaims` (the gate reads the token; it no longer asks the Auth server on
+ * every request — pinned below). Nothing here talks to a network.
  */
 
 interface CookieWrite {
@@ -51,6 +52,8 @@ const CLEARED: CookieWrite[] = [
 
 let cookiesWritten: CookieWrite[] = []
 let currentUser: { id: string } | null = null
+/** How many times the gate asked the Auth server over the network. */
+let networkChecks = 0
 
 /** What the fake answers a `lists` read with, and the reads it was asked. */
 let listAnswer: { data: unknown; error: { code: string; message: string } | null } = { data: null, error: null }
@@ -77,10 +80,19 @@ vi.mock('@supabase/ssr', () => ({
     opts: { cookies: { getAll: () => unknown; setAll: (c: CookieWrite[]) => void } },
   ) => ({
     auth: {
-      getUser: async () => {
-        // The refresh happens INSIDE getUser — this is the ordering that makes
-        // the bug possible at all.
+      // The gate reads who is signed in from the token (`signedInUser` →
+      // `getClaims`). The refresh happens INSIDE that call — this is the
+      // ordering that makes the bug possible at all.
+      getClaims: async () => {
         opts.cookies.setAll(cookiesWritten)
+        return {
+          data: currentUser ? { claims: { sub: currentUser.id }, header: {}, signature: new Uint8Array() } : null,
+          error: null,
+        }
+      },
+      // The Auth server. The gate must not need it when the token answers.
+      getUser: async () => {
+        networkChecks += 1
         return { data: { user: currentUser } }
       },
     },
@@ -116,6 +128,7 @@ beforeEach(() => {
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = 'anon'
   cookiesWritten = []
   currentUser = null
+  networkChecks = 0
   listAnswer = { data: null, error: null }
   listReads = []
 })
@@ -142,6 +155,21 @@ describe('a cold load of the draft room is gated, and keeps its destination', ()
     currentUser = { id: 'u1' }
     const res = await middleware(request(ROOM))
     expect(res.status).toBe(200)
+  })
+})
+
+describe('the gate reads the sign-in token; it does not ask the Auth server on every request', () => {
+  it('signed in → served with no trip to the Auth server', async () => {
+    currentUser = { id: 'user-1' }
+    const res = await middleware(request(ROOM))
+    expect(res.status).toBe(200)
+    expect(networkChecks).toBe(0)
+  })
+
+  it('signed out → sent to sign in, also with no trip', async () => {
+    const res = await middleware(request(ROOM))
+    expect(res.status).toBe(307)
+    expect(networkChecks).toBe(0)
   })
 })
 
