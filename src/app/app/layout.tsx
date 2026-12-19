@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import { preconnect } from 'react-dom'
 
+import { signedInUser } from '@/lib/auth/signed-in-user'
 import { PLACEHOLDER_USERNAME_REGEX } from '@/lib/auth/username-contract'
 import { createServerClient } from '@/lib/supabase/server'
 
@@ -33,9 +34,9 @@ export default async function AppLayout({
   if (supabaseUrl) preconnect(supabaseUrl, { crossOrigin: 'anonymous' })
 
   const supabase = await createServerClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
+  // From the sign-in token itself, not a trip to the Auth server on every
+  // hard load (see `signedInUser`).
+  const user = await signedInUser(supabase)
 
   if (!user) {
     redirect('/login?redirect=/app')
@@ -55,6 +56,17 @@ export default async function AppLayout({
     .select('username')
     .eq('id', user.id)
     .single()
+
+  // No profile row. The token check above cannot tell a removed account from
+  // a new one whose row is missing, so ask the Auth server before sending
+  // anyone to choose a username: a removed account goes to sign in, as it did
+  // when every load asked the server.
+  if (!profile) {
+    const {
+      data: { user: live },
+    } = await supabase.auth.getUser()
+    if (!live) redirect('/login?redirect=/app')
+  }
 
   if (!profile || PLACEHOLDER_USERNAME_REGEX.test(profile.username)) {
     redirect('/username')

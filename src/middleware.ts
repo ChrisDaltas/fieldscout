@@ -3,6 +3,7 @@ import { NextResponse, type NextRequest } from 'next/server'
 
 import { phoneListIdOf } from '@/components/mobile/lists/lists-routes'
 import { publicPersonPath, userProfileHref } from '@/components/shared/username-link-ops'
+import { signedInUser } from '@/lib/auth/signed-in-user'
 import {
   classifyRateLimitedRequest,
   parseRateLimitTake,
@@ -16,8 +17,9 @@ const AUTH_PATHS = ['/login', '/signup', '/forgot-password', '/reset-password', 
 /**
  * A redirect that KEEPS the auth cookies this request already produced.
  *
- * `supabase.auth.getUser()` may rotate the session: when the access token has
- * expired it spends the refresh token, and `setAll` writes the new pair onto
+ * Reading who is signed in (`signedInUser` → `supabase.auth.getClaims()`, or
+ * `getUser()` when that cannot answer) may rotate the session: when the access
+ * token has expired it spends the refresh token, and `setAll` writes the new pair onto
  * `supabaseResponse`. A bare `NextResponse.redirect(...)` is a DIFFERENT
  * response object, so returning one throws that write away — the documented
  * `@supabase/ssr` footgun. The browser then keeps the OLD refresh token, which
@@ -178,7 +180,10 @@ export async function middleware(request: NextRequest) {
     }
   )
 
-  const { data: { user } } = await supabase.auth.getUser()
+  // Read from the sign-in token itself (signature + expiry), refreshing it
+  // first when it has expired — not a trip to the Auth server on every page,
+  // navigation, link preload and API request. See `signedInUser`.
+  const user = await signedInUser(supabase)
 
   const { pathname } = request.nextUrl
 
