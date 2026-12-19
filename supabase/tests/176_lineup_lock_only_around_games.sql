@@ -9,13 +9,19 @@
 -- What this file proves, in one rolled-back transaction:
 --   §A  WHEN: lineup_lock_due_reason names game_window from kickoff − 15 min
 --       until the game is final, week_release for the 10 minutes after a
---       week's lock release, sweep once every 15 minutes otherwise — each
---       boundary on both sides (D146).
+--       week's lock release (its last game's end, or the Wednesday ceiling
+--       when no end was recorded), sweep once every 15 minutes otherwise —
+--       each boundary on both sides (D146). A game of a season the live poll
+--       is NOT in opens the window too: the tick serves every league.
 --   §B  THE JOB BODY: cron_lineup_lock runs lineup_lock_tick when a reason is
 --       named and does NOT run it otherwise. The tick refuses a signed-in
 --       caller (42501), so with a user's claims set a due call raises and a
 --       not-due call returns — the tick was reached in one and not the other.
---       The sweep stamp is written outside a game window only.
+--       Every run records itself (lineup_lock_ran); the sweep stamp is
+--       written outside a game window only.
+--       NOT PROVEN HERE: that an incomplete run (a league under failures[],
+--       or one skipped for a row lock) leaves the sweep stamp alone — it
+--       needs a second session or a league built to fail.
 --   §C  THE CATALOG: one cron row calling the body every minute; both new
 --       functions closed to every API role; lineup_lock_tick untouched.
 --
@@ -29,13 +35,13 @@ create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 set local time zone 'UTC';
 
-select plan(36);
+select plan(44);
 
 -- Week 1 of a season of this file's own. Its lock-release ceiling (153) is
 -- 2093-09-09 07:00Z, clear of every instant below until §A sets its end.
 insert into nfl_weeks (season, week, starts_at) values
   (2093, 1, '2093-09-02 04:00:00+00');
-delete from system_flags where key = 'lineup_lock_sweep';
+delete from system_flags where key in ('lineup_lock_sweep', 'lineup_lock_ran');
 
 create function pg_temp.stamp(p_at timestamptz) returns void language sql as $$
   insert into public.system_flags (key, value, updated_at)
@@ -58,10 +64,10 @@ select is(public.lineup_lock_due_reason('2093-09-05 12:00:00+00'), 'sweep',
 select pg_temp.stamp('2093-09-05 12:00:00+00');
 select is(public.lineup_lock_due_reason('2093-09-05 12:01:00+00'), null,
   'A4 a minute after a sweep, no game near ⇒ NOT due — the every-minute run is gone');
-select is(public.lineup_lock_due_reason('2093-09-05 12:14:59.999999+00'), null,
-  'A5 15 minutes minus a microsecond after the sweep: not due…');
-select is(public.lineup_lock_due_reason('2093-09-05 12:15:00+00'), 'sweep',
-  'A6 …and due at 15 minutes exactly');
+select is(public.lineup_lock_due_reason('2093-09-05 12:14:44.999999+00'), null,
+  'A5 14 min 45 s minus a microsecond after the sweep: not due…');
+select is(public.lineup_lock_due_reason('2093-09-05 12:14:45+00'), 'sweep',
+  'A6 …and due at 14 min 45 s — so the run at minute 15 always takes it, whatever pg_cron''s start jitter (224''s R1824 lesson)');
 select is(public.lineup_lock_due_reason('2093-09-05 11:59:00+00'), 'sweep',
   'A7 a stamp AHEAD of the clock never silences the job');
 
@@ -100,6 +106,26 @@ select is(public.lineup_lock_due_reason('2093-09-06 03:39:59.999999+00'), 'week_
 select is(public.lineup_lock_due_reason('2093-09-06 03:40:00+00'), null,
   'A17 at release + 10 minutes the tail is over');
 
+-- A game of a season the live poll is NOT in (an older season here): the
+-- tick serves leagues of every season, so its window counts too (R1841).
+insert into nfl_weeks (season, week, starts_at) values (2090, 1, '2090-09-02 04:00:00+00');
+insert into nfl_games (id, season, week, home_team, away_team, kickoff_at, status) values
+  ('q176-other', 2090, 1, 'DAL', 'NYG', '2093-09-06 05:00:00+00', 'scheduled');
+select pg_temp.stamp('2093-09-06 04:45:00+00');
+select is(public.live_game_window_open('2093-09-06 04:50:00+00'), false,
+  'A18 the live poll''s own season (2093) has no open game at this instant…');
+select is(public.lineup_lock_due_reason('2093-09-06 04:50:00+00'), 'game_window',
+  'A19 …but another season''s game is 10 minutes from kickoff ⇒ due');
+delete from nfl_games where id = 'q176-other';
+
+-- A week whose end was never recorded releases at its ceiling (153).
+insert into nfl_weeks (season, week, starts_at) values (2093, 2, '2093-09-09 04:00:00+00');
+select pg_temp.stamp('2093-09-16 06:59:00+00');
+select is(public.lineup_lock_due_reason('2093-09-16 06:59:59.999999+00'), null,
+  'A20 one microsecond before week 2''s ceiling (2093-09-16 07:00Z, no end recorded): not due');
+select is(public.lineup_lock_due_reason('2093-09-16 07:00:00+00'), 'week_release',
+  'A21 due AT the ceiling — a week with no recorded end still releases on time');
+
 -- ---------------------------------------------------------------------------
 -- B. The job body
 -- ---------------------------------------------------------------------------
@@ -121,8 +147,8 @@ select set_config('request.jwt.claims', '', true);
 create temp table r176 (tag text primary key, r jsonb) on commit drop;
 insert into r176 select 'sweep', public.cron_lineup_lock('2093-09-07 12:15:00+00');
 select is((select r - 'tick' from r176 where tag = 'sweep'),
-  '{"ran": true, "reason": "sweep", "at": "2093-09-07T12:15:00+00:00"}'::jsonb,
-  'B4 the sweep runs');
+  '{"ran": true, "reason": "sweep", "at": "2093-09-07T12:15:00+00:00", "complete": true}'::jsonb,
+  'B4 the sweep runs, and served every league');
 select is((select (r -> 'tick' ->> 'at')::timestamptz from r176 where tag = 'sweep'), '2093-09-07 12:15:00+00'::timestamptz,
   'B5 …carrying lineup_lock_tick''s own report, run at the injected instant');
 select ok((select r -> 'tick' ?& array['leagues', 'pool_updates', 'lineup_updates', 'failures'] from r176 where tag = 'sweep'),
@@ -132,6 +158,9 @@ select is((select updated_at from system_flags where key = 'lineup_lock_sweep'),
 select is((select value from system_flags where key = 'lineup_lock_sweep'),
   '{"ran_at": "2093-09-07T12:15:00+00:00", "reason": "sweep"}'::jsonb,
   'B8 …and its reason');
+select is((select (value ->> 'reason') || ' @ ' || updated_at::text from system_flags where key = 'lineup_lock_ran'),
+  'sweep @ 2093-09-07 12:15:00+00',
+  'B8a every run records itself (lineup_lock_ran) — pg_cron discards the job body''s return value');
 select is(public.cron_lineup_lock('2093-09-07 12:16:00+00'),
   '{"ran": false, "reason": null, "at": "2093-09-07T12:16:00+00:00"}'::jsonb,
   'B9 the next minute does nothing');
@@ -143,16 +172,27 @@ insert into nfl_games (id, season, week, home_team, away_team, kickoff_at, statu
   ('q176-g2', 2093, 1, 'KC', 'BAL', '2093-09-07 13:00:00+00', 'scheduled');
 insert into r176 select 'window', public.cron_lineup_lock('2093-09-07 12:50:00+00');
 select is((select r - 'tick' from r176 where tag = 'window'),
-  '{"ran": true, "reason": "game_window", "at": "2093-09-07T12:50:00+00:00"}'::jsonb,
+  '{"ran": true, "reason": "game_window", "at": "2093-09-07T12:50:00+00:00", "complete": true}'::jsonb,
   'B11 inside a game window the tick runs (here the 15-minute sweep was also due — the window names the reason)');
 select is((select updated_at from system_flags where key = 'lineup_lock_sweep'), '2093-09-07 12:15:00+00'::timestamptz,
   'B12 a game-window run does not write the sweep stamp');
+select is((select (value ->> 'reason') || ' @ ' || updated_at::text from system_flags where key = 'lineup_lock_ran'),
+  'game_window @ 2093-09-07 12:50:00+00',
+  'B12a …but records that it ran');
 update nfl_games set status = 'final' where id = 'q176-g2';
 insert into r176 select 'after', public.cron_lineup_lock('2093-09-07 16:30:00+00');
 select is((select r ->> 'reason' from r176 where tag = 'after'), 'sweep',
   'B13 the first minute after the window closes sweeps at once…');
 select is((select updated_at from system_flags where key = 'lineup_lock_sweep'), '2093-09-07 16:30:00+00'::timestamptz,
   'B14 …and stamps');
+
+-- A release run times the sweep too.
+insert into r176 select 'release', public.cron_lineup_lock('2093-09-16 07:00:00+00');
+select is((select r ->> 'reason' from r176 where tag = 'release'), 'week_release',
+  'B15 at a week''s release the job runs for that reason (the 15-minute sweep was also due — the release names it)');
+select is((select value from system_flags where key = 'lineup_lock_sweep'),
+  '{"ran_at": "2093-09-16T07:00:00+00:00", "reason": "week_release"}'::jsonb,
+  'B16 …and a release run stamps the sweep');
 
 -- ---------------------------------------------------------------------------
 -- C. The catalog
