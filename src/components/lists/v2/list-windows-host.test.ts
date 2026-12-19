@@ -68,7 +68,8 @@ const HOST = 'src/components/lists/v2/list-windows-host.tsx'
 const WINDOW = 'src/components/lists/v2/list-window.tsx'
 const SHELL = 'src/components/layout/app-shell.tsx'
 const ROOT_LAYOUT = 'src/app/layout.tsx'
-const PLAYER_LAYER = 'src/components/players/player-windows-layer.tsx'
+// The windows are drawn by the layer's on-demand half (perf 2026-12-19).
+const PLAYER_LAYER = 'src/components/players/player-windows-content.tsx'
 const PAGE = 'src/components/lists/v2/lists-page-v2.tsx'
 /** The player mini card's frame — the window this one is a mirror of (D11/D13). */
 const PRECEDENT_WINDOW = 'src/components/shared/window-shell.tsx'
