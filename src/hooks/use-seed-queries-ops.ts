@@ -46,7 +46,9 @@ export function resetSeedInstants(): void {
 
 /**
  * Writes each entry into the cache unless the cache already knows better:
- *  · data at least as new as this load stays;
+ *  · data at least as new as this load stays ("new" by when this tab
+ *    received each — a read that landed moments before the load arrived can
+ *    be replaced by it; the gap is under one page load);
  *  · where there is already data, a read in flight, or one that was
  *    invalidated and is owed a re-read, is left to finish — its answer is
  *    newer than this load (a query with NO data yet is always given the

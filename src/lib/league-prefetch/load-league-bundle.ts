@@ -55,8 +55,11 @@ import type { LeagueHomeBundle, LeagueShellBundle, Loaded } from './league-bundl
  *  · THE VIEWER'S OWN CLIENT. Every read goes through the request's own
  *    Supabase client (the viewer's sign-in cookies), never the service role:
  *    row-level security and each service's own membership check decide what
- *    comes back, exactly as for the browser's requests. Nothing is cached
- *    across requests (`cache` below lasts one request).
+ *    comes back, as for the browser's requests. (One difference: the API
+ *    routes ask Supabase who is signed in; this reads the session token
+ *    locally, as the `/app` layout does. The reads themselves run on that
+ *    same token, so nothing is returned that the token could not read.)
+ *    Nothing is cached across requests (`cache` below lasts one request).
  *  · THE SAME READS. API-backed parts call the service the API route calls,
  *    with the query the hook would have sent; direct reads call the function
  *    the hook itself calls (`src/lib/leagues/reads/`).
@@ -64,8 +67,12 @@ import type { LeagueHomeBundle, LeagueShellBundle, Loaded } from './league-bundl
  *    only from a read that succeeded (a service's 200). A refusal, an error
  *    or a throw leaves the part `null`, and the page then fetches it itself
  *    and shows its own error, exactly as before. This file never turns a
- *    failure into an empty list, and never throws: the worst case is the old
- *    behaviour.
+ *    failure into an empty list, and never throws.
+ *  · NEVER HOLDS THE PAGE. The page waits for this load before it renders,
+ *    so the load has a time budget (`LEAGUE_LOAD_BUDGET_MS`). Past it the
+ *    page is handed nothing and fetches for itself — the old behaviour, which
+ *    is the worst case for a stalled or slow read as much as for a failed
+ *    one.
  *  · NOT A GATE. Membership is still decided by the services and by the
  *    page's own reads; a non-member's bundle is simply empty.
  */
@@ -102,7 +109,11 @@ async function direct<T>(part: string, read: () => Promise<T>): Promise<Loaded<T
 async function service<T>(part: string, call: () => Promise<ServiceResult>): Promise<Loaded<T>> {
   try {
     const result = await call()
-    if (result.status !== 200) return null
+    if (result.status !== 200) {
+      // A refusal (403/404) is an answer; a 5xx is a fault worth a line.
+      if (result.status >= 500) console.warn(`[league-prefetch] ${part} not loaded: status ${result.status}`)
+      return null
+    }
     return { data: JSON.parse(JSON.stringify(result.body)) as T }
   } catch (err) {
     return notLoaded(part, err)
@@ -111,6 +122,44 @@ async function service<T>(part: string, call: () => Promise<ServiceResult>): Pro
 
 function emptyShell(leagueId: string, loadedAt: string): LeagueShellBundle {
   return { leagueId, loadedAt, viewerId: null, detail: null, standings: null, scoringRules: null }
+}
+
+function emptyHome(): Omit<LeagueHomeBundle, keyof LeagueShellBundle> {
+  return {
+    note: null,
+    schedule: null,
+    matchups: null,
+    lineups: [],
+    playerValues: null,
+    flags: null,
+    bracket: null,
+    activity: null,
+    commishLog: null,
+    chat: null,
+  }
+}
+
+/**
+ * How long a page waits for its server load. The reads run beside the
+ * database and normally finish well inside this; past it the page stops
+ * waiting and loads its own data, as it did before this file existed.
+ */
+export const LEAGUE_LOAD_BUDGET_MS = 2_000
+
+/** `load`, or `onExpiry()` if it has not settled within `ms`. */
+async function withinBudget<T>(part: string, load: Promise<T>, onExpiry: () => T, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const expiry = new Promise<T>((resolve) => {
+    timer = setTimeout(() => {
+      console.warn(`[league-prefetch] ${part} not loaded: over the ${ms} ms budget`)
+      resolve(onExpiry())
+    }, ms)
+  })
+  try {
+    return await Promise.race([load, expiry])
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /**
@@ -216,19 +265,8 @@ async function loadWeekParts(
  * That is safe — each is its own member-only read — and nothing from them is
  * handed over unless the league itself loaded.
  */
-export async function loadLeagueHomeBundle(leagueId: string): Promise<LeagueHomeBundle> {
-  const empty = {
-    note: null,
-    schedule: null,
-    matchups: null,
-    lineups: [],
-    playerValues: null,
-    flags: null,
-    bracket: null,
-    activity: null,
-    commishLog: null,
-    chat: null,
-  }
+async function loadHomeParts(leagueId: string): Promise<LeagueHomeBundle> {
+  const empty = emptyHome()
   let shell: LeagueShellBundle = emptyShell(leagueId, systemTime.now().toISOString())
   try {
     if (!idSchema.safeParse(leagueId).success) return { ...shell, ...empty }
@@ -274,4 +312,18 @@ export async function loadLeagueHomeBundle(leagueId: string): Promise<LeagueHome
     notLoaded('league home', err)
     return { ...shell, ...empty }
   }
+}
+
+/**
+ * League Home's server load, within its time budget: everything the page
+ * reads on its first render, or — if the reads have not all answered in
+ * time — nothing, and the page loads its own data.
+ */
+export function loadLeagueHomeBundle(leagueId: string): Promise<LeagueHomeBundle> {
+  return withinBudget(
+    'league home',
+    loadHomeParts(leagueId),
+    () => ({ ...emptyShell(leagueId, systemTime.now().toISOString()), ...emptyHome() }),
+    LEAGUE_LOAD_BUDGET_MS,
+  )
 }
