@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { jsonInit, sendLeagueAction } from '@/lib/leagues/api/client-fetch'
-import { POSTGREST_ROW_CAP } from '@/lib/leagues/api/inseason-reads'
 import type { MatchupRow } from '@/lib/leagues/api/matchups-service'
+import { readLeagueSchedule } from '@/lib/leagues/reads/schedule-read'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { mintScheduleSeed } from '@/lib/leagues/settings/league-settings'
 
@@ -105,48 +105,9 @@ export function useSchedule(leagueId: string | undefined) {
   return useQuery({
     queryKey: scheduleKeys.all(leagueId ?? 'none'),
     enabled: Boolean(leagueId),
-    queryFn: async (): Promise<LeagueSchedule> => {
-      const supabase = createBrowserClient()
-      const [weeksRes, matchupsRes, medianRes] = await Promise.all([
-        supabase
-          .from('league_weeks')
-          .select('id, season, week, status, finalized_at, median_score')
-          .eq('league_id', leagueId!)
-          .order('season', { ascending: true })
-          .order('week', { ascending: true }),
-        supabase
-          .from('matchups')
-          .select(
-            'id, season, week, round_type, status, home_team_id, away_team_id, home_score, away_score, result, is_overridden',
-          )
-          .eq('league_id', leagueId!)
-          .order('week', { ascending: true })
-          .order('round_type', { ascending: true })
-          .order('id', { ascending: true }),
-        supabase
-          .from('team_week_results')
-          .select('season, week, team_id, median_result, is_final')
-          .eq('league_id', leagueId!)
-          .not('median_result', 'is', null)
-          .order('season', { ascending: true })
-          .order('week', { ascending: true })
-          .order('team_id', { ascending: true }),
-      ])
-      if (weeksRes.error) throw weeksRes.error
-      if (matchupsRes.error) throw matchupsRes.error
-      if (medianRes.error) throw medianRes.error
-      const medianResults = (medianRes.data ?? []) as ScheduleMedianResult[]
-      // A full page is PostgREST's cap, not the whole season — a streak
-      // counted from it could be wrong, so say so (CLAUDE.md).
-      if (medianResults.length >= POSTGREST_ROW_CAP) {
-        throw new Error(`team_week_results: ${medianResults.length} median rows reached the PostgREST cap — the read cannot be trusted as complete`)
-      }
-      return {
-        weeks: (weeksRes.data ?? []) as ScheduleWeek[],
-        matchups: (matchupsRes.data ?? []) as ScheduleMatchup[],
-        median_results: medianResults,
-      }
-    },
+    // The read lives in `schedule-read.ts` so the league pages' server load
+    // runs the same one (`src/lib/league-prefetch/`).
+    queryFn: (): Promise<LeagueSchedule> => readLeagueSchedule(createBrowserClient(), leagueId!),
   })
 }
 

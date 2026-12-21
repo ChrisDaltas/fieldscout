@@ -3,6 +3,7 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
+import { readLeaguePlayerValues } from '@/lib/leagues/reads/player-values-read'
 import { createBrowserClient } from '@/lib/supabase/client'
 
 /**
@@ -57,23 +58,9 @@ export function leaguePlayerValuesQueryOptions(
     enabled: Boolean(leagueId) && season !== undefined && week !== undefined,
     refetchInterval: opts.live ? LEAGUE_PLAYER_VALUES_REFETCH_MS : (false as const),
     refetchOnWindowFocus: opts.live === true,
-    queryFn: async (): Promise<LeaguePlayerValue[]> => {
-      const supabase = createBrowserClient()
-      const { data, error } = await supabase
-        .from('league_player_values')
-        .select('player_id, projected_points, projected_missing, season_points, season_games')
-        .eq('league_id', leagueId!)
-        .eq('season', season!)
-        .eq('week', week!)
-      if (error) throw error
-      const rows = data ?? []
-      if (rows.length >= 1000) throw new Error('league_player_values: the read hit the 1000-row cap')
-      return rows.map((r) => ({
-        ...r,
-        projected_points: r.projected_points === null ? null : Number(r.projected_points),
-        season_points: r.season_points === null ? null : Number(r.season_points),
-      }))
-    },
+    // The read lives in `player-values-read.ts` so the league pages' server
+    // load runs the same one (`src/lib/league-prefetch/`).
+    queryFn: (): Promise<LeaguePlayerValue[]> => readLeaguePlayerValues(createBrowserClient(), leagueId!, season!, week!),
   }
 }
 

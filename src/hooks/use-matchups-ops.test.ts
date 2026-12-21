@@ -476,10 +476,14 @@ describe('the lineup hook: one action_id per submit, never optimistic, reads the
   })
 
   it('the read is the member-truth SELECT of team_lineups with a loud transport error and a null missing row', () => {
-    expect(source).toContain(".from('team_lineups')")
-    expect(source).toContain('.maybeSingle()')
-    expect(source).toContain('if (error) throw error')
-    expect(source).toContain('if (!data) return null')
+    // The read itself lives in `lineup-read.ts` since the league pages'
+    // server load runs the same function; the hook must call THAT one.
+    expect(source).toContain('readTeamLineup(createBrowserClient(), teamId!, week!)')
+    const read = code('src/lib/leagues/reads/lineup-read.ts')
+    expect(read).toContain(".from('team_lineups')")
+    expect(read).toContain('.maybeSingle()')
+    expect(read).toContain('if (error) throw error')
+    expect(read).toContain('if (!data) return null')
   })
 })
 

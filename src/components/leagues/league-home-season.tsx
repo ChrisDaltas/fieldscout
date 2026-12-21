@@ -34,6 +34,8 @@ import { correctionsHref } from './corrections-view-ops'
 import { Crest, TeamNameLink, teamPageHref } from './league-cells'
 import {
   CHAMPION_UNRECORDED_COPY,
+  COMMISH_LOG_HOME_LIMIT,
+  HOME_ACTIVITY_LIMIT,
   NO_LADDER_COPY,
   NO_ROWS_COPY,
   NO_SEAT_COPY,
@@ -937,7 +939,7 @@ function FinalStandingsCard({ leagueId, data, doc, pending, problem, onRetry, my
 // ---------------------------------------------------------------------------
 
 function ActivityFeedCard({ leagueId, data }: { leagueId: string; data: LeagueDetail }) {
-  const feed = useLeagueActivityFeed(leagueId, { limit: 8 })
+  const feed = useLeagueActivityFeed(leagueId, { limit: HOME_ACTIVITY_LIMIT })
   // Q66 (spec v2.16.41 §10 / §10.3): every commissioner action is SHOWN in
   // League Home's activity section — this is that read (`GET /commish/log`,
   // any member). Re-read by every commissioner mutation hook on settle; a
@@ -972,9 +974,6 @@ function ActivityFeedCard({ leagueId, data }: { leagueId: string; data: LeagueDe
     />
   )
 }
-
-/** How many commissioner actions League Home shows (the log pages beyond it). */
-const COMMISH_LOG_HOME_LIMIT = 8
 
 /** The two post-draft doors (F46 / R281): the draft record and the practice
  *  launcher, which post-draft is purely the resume/recap list surface (071

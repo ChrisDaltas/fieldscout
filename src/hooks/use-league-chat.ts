@@ -2,6 +2,15 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import {
+  LEAGUE_CHAT_COLUMNS,
+  LEAGUE_CHAT_SINCE_MAX,
+  LEAGUE_CHAT_WINDOW,
+  boardPosts,
+  chatSinceFilter,
+  readLeagueChatWith,
+  type LeagueChatCursor,
+} from '@/lib/leagues/reads/league-chat-read'
 import { createBrowserClient } from '@/lib/supabase/client'
 
 import type { DraftChatRow } from './use-draft-chat-ops'
@@ -36,26 +45,11 @@ import { useLeagueChannel } from './use-league-channel'
  * re-reads either.
  */
 
-/** Latest-N window the board renders (ascending). A window, not the table. */
-export const LEAGUE_CHAT_WINDOW = 30
-
-/**
- * The most a `from` read takes. PostgREST would cut a bigger read silently,
- * so this read is bounded on purpose and a full one is recognised: it is
- * read newest-first, and once it no longer reaches `from` the board starts
- * over from the latest window (`boardMeetsFrom`) — never a silent hole.
- */
-export const LEAGUE_CHAT_SINCE_MAX = 200
-
-/** The columns a board read takes (the D109(2) broadcast payload). */
-export const LEAGUE_CHAT_COLUMNS = 'id, user_id, message, context, is_system, created_at'
-
-/** A place in the board: a post's instant and id — the read's total order
- *  (`created_at`, then `id`), so posts sharing an instant are never skipped. */
-export interface LeagueChatCursor {
-  at: string
-  id: string
-}
+// The read itself — its window sizes, columns, cursor and filter — lives in
+// `league-chat-read.ts`, which takes the client it is given so the league
+// pages' server load runs the same read. Re-exported: callers import here.
+export { LEAGUE_CHAT_COLUMNS, LEAGUE_CHAT_SINCE_MAX, LEAGUE_CHAT_WINDOW, boardPosts, chatSinceFilter }
+export type { LeagueChatCursor }
 
 export const leagueChatKeys = {
   board: (leagueId: string) => ['league-chat', leagueId] as const,
@@ -69,16 +63,6 @@ export const leagueChatKeys = {
 /** A post as a cursor (null when it carries no instant to page by). */
 export function chatCursorOf(row: Pick<DraftChatRow, 'id' | 'created_at'>): LeagueChatCursor | null {
   return row.created_at ? { at: row.created_at, id: row.id } : null
-}
-
-/**
- * `(created_at, id) >= from`, as PostgREST spells it — the exact inverse of
- * the older pages' `activityCursorFilter` boundary, so the post AT `from`
- * belongs to this read and every older one to the pages. Values are
- * double-quoted: a timestamptz carries `.`, `:` and `+`.
- */
-export function chatSinceFilter(from: LeagueChatCursor): string {
-  return `created_at.gt."${from.at}",and(created_at.eq."${from.at}",id.gte."${from.id}")`
 }
 
 /** Whether a `from` read still reaches `from` — its oldest post IS that post.
@@ -95,25 +79,9 @@ export function windowFrom<T extends Pick<DraftChatRow, 'id'>>(rows: readonly T[
   return rows && i >= 0 ? rows.slice(i) : undefined
 }
 
-/** A league's member board posts, before any order or bound. */
-export function boardPosts(supabase: ReturnType<typeof createBrowserClient>, leagueId: string) {
-  return supabase
-    .from('league_chat')
-    .select(LEAGUE_CHAT_COLUMNS)
-    .eq('league_id', leagueId)
-    .eq('context', 'league')
-    .eq('is_system', false)
-}
-
 /** The live read, ascending: the latest window, or every post from `from`. */
 export async function readLeagueChat(leagueId: string, from: LeagueChatCursor | null): Promise<DraftChatRow[]> {
-  const base = boardPosts(createBrowserClient(), leagueId)
-  const { data, error } = await (from ? base.or(chatSinceFilter(from)) : base)
-    .order('created_at', { ascending: false })
-    .order('id', { ascending: false })
-    .limit(from ? LEAGUE_CHAT_SINCE_MAX : LEAGUE_CHAT_WINDOW)
-  if (error) throw error
-  return ((data ?? []) as DraftChatRow[]).reverse()
+  return readLeagueChatWith(createBrowserClient(), leagueId, from)
 }
 
 /**
