@@ -215,3 +215,47 @@ export function scoringLive(weekStatus: string | null | undefined): boolean {
   if (weekStatus === null || weekStatus === undefined) return true
   return weekStatus === 'live' || weekStatus === 'correction_window'
 }
+
+// ---------------------------------------------------------------------------
+// What League Home reads — shared by the page and its server load
+// ---------------------------------------------------------------------------
+
+/** How many activity items League Home shows. */
+export const HOME_ACTIVITY_LIMIT = 8
+
+/** How many commissioner actions League Home shows (the log pages beyond it). */
+export const COMMISH_LOG_HOME_LIMIT = 8
+
+/**
+ * Which week and which team League Home opens on — the SAME decisions
+ * `SeasonHero` makes on its first render (its tab state starts on the first
+ * scoreboard tab), as one pure function so the server load
+ * (`src/lib/league-prefetch/`) reads exactly what the page will ask for.
+ * `league-home-seed.render.test.ts` pins that the two agree: a page mounted
+ * over the server's data makes no request of its own.
+ */
+export function homeSeasonTargets(input: {
+  state: 'in_season' | 'playoffs' | 'complete'
+  members: ReadonlyArray<Pick<LeagueDetail['members'][number], 'user_id' | 'team_id'>>
+  weeks: readonly Pick<ScheduleWeek, 'week' | 'status'>[] | undefined
+  viewerId: string | null
+}): {
+  myTeamId: string | null
+  inPlay: boolean
+  /** The week the scoreboard's matchups are read for, or null (none read). */
+  matchupsWeek: number | null
+  /** The viewer's own lineup read (the Set-lineup card), or null. */
+  lineup: { teamId: string; week: number } | null
+} {
+  const myTeamId = input.members.find((m) => m.user_id && m.user_id === input.viewerId)?.team_id ?? null
+  const currentWeek = heroWeek(input.weeks)
+  const first = scoreboardTabs(input.weeks, currentWeek, input.state === 'playoffs')[0] ?? null
+  const week = first?.kind === 'week' ? first.week : null
+  const inPlay = input.state !== 'complete'
+  return {
+    myTeamId,
+    inPlay,
+    matchupsWeek: inPlay && week !== null ? week : null,
+    lineup: myTeamId && inPlay && currentWeek !== null ? { teamId: myTeamId, week: currentWeek } : null,
+  }
+}

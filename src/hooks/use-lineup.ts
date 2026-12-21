@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type UseMutati
 
 import { jsonInit, sendLeagueAction } from '@/lib/leagues/api/client-fetch'
 import type { LineupStarter, SetLineupResult } from '@/lib/leagues/api/lineup-service'
+import { readTeamLineup } from '@/lib/leagues/reads/lineup-read'
 import { createBrowserClient } from '@/lib/supabase/client'
 
 import { invalidateCommishLog } from './use-commish-log'
@@ -123,23 +124,9 @@ export function lineupQueryOptions(teamId: string | undefined, week: number | un
   return {
     queryKey: teamLineupKeys.week(teamId ?? 'none', week ?? 0),
     enabled: Boolean(teamId) && week !== undefined,
-    queryFn: async (): Promise<TeamLineupRow | null> => {
-      const supabase = createBrowserClient()
-      const { data, error } = await supabase
-        .from('team_lineups')
-        .select('id, team_id, season, week, slot_map, starters, bench, locked_at, edited_by_commish, set_at')
-        .eq('team_id', teamId!)
-        .eq('week', week!)
-        .maybeSingle()
-      if (error) throw error
-      if (!data) return null
-      return {
-        ...data,
-        slot_map: (data.slot_map ?? {}) as Record<string, string>,
-        starters: (data.starters ?? []) as unknown as LineupStarter[],
-        bench: (data.bench ?? []) as unknown as string[],
-      }
-    },
+    // The read lives in `lineup-read.ts` so the league pages' server load
+    // runs the same one (`src/lib/league-prefetch/`).
+    queryFn: (): Promise<TeamLineupRow | null> => readTeamLineup(createBrowserClient(), teamId!, week!),
   }
 }
 

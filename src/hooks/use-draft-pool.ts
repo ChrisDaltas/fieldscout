@@ -8,6 +8,7 @@ import type {
 } from '@/components/draft/auction-player-table-ops'
 import { scoringFamilyFromRules } from '@/components/draft/auction-player-table-ops'
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { readScoringRules } from '@/lib/leagues/reads/scoring-rules-read'
 import { createBrowserClient } from '@/lib/supabase/client'
 import type { Json } from '@/types/database'
 
@@ -253,35 +254,15 @@ export function useLeagueScoringFamily(
   const query = useQuery({
     queryKey: auctionPoolKeys.scoring(leagueId ?? scoringSystemId ?? 'none'),
     enabled: Boolean(leagueId ?? scoringSystemId),
-    queryFn: async (): Promise<Json | null> => {
-      const supabase = createBrowserClient()
-      // MP.6c / ledger F117 — THE SECOND SOURCE. A STANDALONE practice draft
-      // has no `leagues` row to read a snapshot off; what it has is the
-      // template it was launched with, in `config->>'scoring_system_id'`
-      // (MP.4), handed here by the room's scope object. It resolves through
-      // the SAME `scoring_systems.rules` fallback the league arm already
-      // used for a mock whose league had no snapshot yet — the hook's own
-      // branch, reached from a different id, never a second hook.
-      let systemId = scoringSystemId ?? null
-      if (leagueId) {
-        const { data: league, error } = await supabase
-          .from('leagues')
-          .select('scoring_rules_snapshot, scoring_system_id')
-          .eq('id', leagueId)
-          .maybeSingle()
-        if (error) throw error
-        if (league?.scoring_rules_snapshot != null) return league.scoring_rules_snapshot
-        systemId = league?.scoring_system_id ?? null
-      }
-      if (!systemId) return null
-      const { data: system, error: systemError } = await supabase
-        .from('scoring_systems')
-        .select('rules')
-        .eq('id', systemId)
-        .maybeSingle()
-      if (systemError) throw systemError
-      return system?.rules ?? null
-    },
+    // The read lives in `scoring-rules-read.ts` so the league pages' server
+    // load runs the same one (`src/lib/league-prefetch/`). MP.6c / ledger
+    // F117 — THE SECOND SOURCE: a STANDALONE practice draft has no `leagues`
+    // row to read a snapshot off; what it has is the template it was launched
+    // with (`config->>'scoring_system_id'`, MP.4), handed here by the room's
+    // scope object. It resolves through the SAME `scoring_systems.rules`
+    // fallback the league arm uses — the hook's own branch, reached from a
+    // different id, never a second hook.
+    queryFn: (): Promise<Json | null> => readScoringRules(createBrowserClient(), leagueId, scoringSystemId),
     staleTime: 10 * 60 * 1000,
   })
   return { ...query, family: scoringFamilyFromRules(query.data) }
