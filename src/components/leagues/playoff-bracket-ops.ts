@@ -194,7 +194,7 @@ export interface VerdictCopy {
  *  seed with `result` left `tie`; `bye`. Tense follows `final`. */
 export function verdictCopy(game: Pick<BracketGame, 'decided_by' | 'final' | 'weeks'>): VerdictCopy {
   const twoWeek = game.weeks.length > 1
-  if (game.decided_by === 'bye') return { label: 'Bye', title: 'A top seed sits out round 1 (bracket size − playoff teams).' }
+  if (game.decided_by === 'bye') return { label: 'Bye', title: 'The best seeds sit out the first round.' }
   if (game.decided_by === 'higher_seed') {
     return {
       label: game.final ? 'Tied — higher seed advances' : 'Tied — higher seed would advance',

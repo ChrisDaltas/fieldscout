@@ -21,7 +21,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(67);
+select plan(69);
 
 -- ---------------------------------------------------------------------------
 -- A. Form
@@ -285,6 +285,7 @@ update matchups set home_score = null where league_id = pg_temp.lg('B') and week
 select pg_temp.run('B', '2026-10-27 04:00:00+00');
 select is(pg_temp.g('B', 8), '', 'H4 no round is paired from a score that is not in');
 select ok(pg_temp.said('a') like '%bracket_waiting%', 'H5 …and the wait is reported');
+select is(pg_temp.g('B', 8, 'playoff'), '', 'H5a …the title''s next round waits for it too: a losers game is a game of the week (R1862)');
 rollback to savepoint clean;
 -- H5b: the same wait when the title bracket is already past it.
 select pg_temp.run('B', '2026-10-27 04:00:00+00');
@@ -304,6 +305,8 @@ update matchups set away_score = 199 where league_id = pg_temp.lg('B') and week 
 select set_config('pgtap.games', pg_temp.g('B', 7), true);
 select pg_temp.run('B', '2026-10-22 10:00:00+00');
 select is(pg_temp.g('B', 7), current_setting('pgtap.games'), 'H6 a played losers round stands');
+select is((select count(*)::int from jsonb_array_elements_text(pg_temp.st('B') -> 'left_out') x join matchups m on x::uuid in (m.home_team_id, m.away_team_id)
+           where m.league_id = pg_temp.lg('B') and m.week = 7 and m.round_type = 'consolation'), 0, 'H6a …and nobody in it is listed as having no game (R1864)');
 select ok(pg_temp.said('f') like '%losers rebuild_refused_round_played 1%', 'H7 …and the refusal is reported by name');
 rollback to savepoint clean;
 -- H8: an open round holding a team the title bracket has taken in is re-paired even when scored.

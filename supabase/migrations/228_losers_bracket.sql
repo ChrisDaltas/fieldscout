@@ -15,8 +15,10 @@
 --   * It has to finish inside the playoff weeks, so it holds at most
 --     2^(playoff rounds it can use) teams: the best finishers play and the
 --     rest have no game. With fewer teams than that it simply ends earlier.
---   * It never touches the regular-season table, the title bracket, the
---     league's status or its champion.
+--   * It never changes the regular-season table, the title bracket's
+--     pairings, or the champion. Its games are games of the week, though: a
+--     losers game with a score still missing holds that week's close and the
+--     next round of BOTH brackets, exactly as a playoff game does (R1862).
 --
 -- What this file adds:
 --   1. bracket_round_games_internal  — one round's games, winners, finality.
@@ -25,7 +27,7 @@
 --   3. losers_bracket_sync_internal  — the ONE writer of `consolation` rows.
 --   4. losers_bracket_sync_report_internal — 3 behind its own exception
 --      block, sorted into the jobs' payload lanes: a losers-bracket problem
---      is loud and retried, and can never roll back the title bracket.
+--      is loud and retried, and an error in it never rolls back the title's.
 --   5. The three callers of the title sync call 4 right after it, and
 --      league_playoff_bracket carries 2. Four bodies, each its newest FILE
 --      TEXT + the lines marked `228 / F212` (D137), not one other byte.
@@ -38,6 +40,28 @@
 -- Safe against the app that is live when this lands: the document gains one
 -- key, and the rows are bracket rows every screen already lists.
 -- ============================================================================
+
+-- ---------------------------------------------------------------------------
+-- 0. Not in the middle of a playoff week (R1863). A losers bracket starts in
+--    the first playoff round with no closed week, so landing while a playoff
+--    week is being played would pair teams into games already over. Refuse,
+--    loudly; push again once the week has closed.
+-- ---------------------------------------------------------------------------
+DO $$
+DECLARE
+  v_busy TEXT;
+BEGIN
+  SELECT string_agg(format('%s week %s', l.id, lw.week), ', ') INTO v_busy
+  FROM public.leagues l
+  JOIN public.league_weeks lw ON lw.league_id = l.id AND lw.season = l.season AND lw.status = 'live'
+  WHERE l.deleted_at IS NULL AND l.status = 'playoffs'
+    AND EXISTS (SELECT 1 FROM public.nfl_games g
+                WHERE g.season = lw.season AND g.week = lw.week AND g.kickoff_at <= now());
+  IF v_busy IS NOT NULL THEN
+    RAISE EXCEPTION '228: a playoff week is being played (%) — push this once it has closed', v_busy;
+  END IF;
+END;
+$$;
 
 -- ---------------------------------------------------------------------------
 -- 1. bracket_round_games_internal — a round's games read off its rows, by the
@@ -248,7 +272,13 @@ BEGIN
     'eliminated_teams', v_out,
     'teams',            v_teams,
     'left_out',         (SELECT COALESCE(jsonb_agg(e.t -> 'team_id' ORDER BY e.n), '[]'::jsonb)
-                         FROM jsonb_array_elements(v_all) WITH ORDINALITY AS e(t, n) WHERE e.n > v_teams),
+                         FROM jsonb_array_elements(v_all) WITH ORDINALITY AS e(t, n)
+                         WHERE CASE WHEN v_row_week IS NULL THEN e.n > v_teams
+                               ELSE NOT EXISTS (   -- once paired, its rows say who plays (R1864)
+                                 SELECT 1 FROM public.matchups m
+                                 WHERE m.league_id = p_league_id AND m.season = v_league.season
+                                   AND m.week = v_row_week AND m.round_type = 'consolation' AND m.home_seed IS NOT NULL
+                                   AND (e.t ->> 'team_id')::uuid IN (m.home_team_id, m.away_team_id)) END),
     'entrants',         (SELECT COALESCE(jsonb_agg(e.t ORDER BY e.n), '[]'::jsonb)
                          FROM jsonb_array_elements(v_all) WITH ORDINALITY AS e(t, n) WHERE e.n <= v_teams),
     'bracket_size',     public.playoff_bracket_size_internal(v_teams),
