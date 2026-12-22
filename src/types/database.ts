@@ -5481,6 +5481,170 @@ export type Database = {
           },
         ]
       }
+      video_players: {
+        Row: {
+          confidence: number
+          focus: string
+          player_id: string
+          rule: string
+          video_id: string
+        }
+        Insert: {
+          confidence: number
+          focus: string
+          player_id: string
+          rule: string
+          video_id: string
+        }
+        Update: {
+          confidence?: number
+          focus?: string
+          player_id?: string
+          rule?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_players_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_players_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["youtube_id"]
+          },
+        ]
+      }
+      video_sources: {
+        Row: {
+          is_active: boolean
+          key: string
+          kind: string
+          label: string
+          last_published_at: string | null
+          nfl_team: string | null
+          updated_at: string
+          uploads_playlist_id: string
+          youtube_channel_id: string
+        }
+        Insert: {
+          is_active?: boolean
+          key: string
+          kind: string
+          label: string
+          last_published_at?: string | null
+          nfl_team?: string | null
+          updated_at?: string
+          uploads_playlist_id: string
+          youtube_channel_id: string
+        }
+        Update: {
+          is_active?: boolean
+          key?: string
+          kind?: string
+          label?: string
+          last_published_at?: string | null
+          nfl_team?: string | null
+          updated_at?: string
+          uploads_playlist_id?: string
+          youtube_channel_id?: string
+        }
+        Relationships: []
+      }
+      video_teams: {
+        Row: {
+          nfl_team: string
+          video_id: string
+        }
+        Insert: {
+          nfl_team: string
+          video_id: string
+        }
+        Update: {
+          nfl_team?: string
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_teams_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "videos"
+            referencedColumns: ["youtube_id"]
+          },
+        ]
+      }
+      videos: {
+        Row: {
+          duration_s: number | null
+          game_id: string | null
+          hidden_at: string | null
+          is_short: boolean
+          last_checked_at: string
+          published_at: string
+          removed_at: string | null
+          season: number | null
+          source_key: string
+          thumbnail_url: string
+          title: string
+          type: string
+          week: number | null
+          youtube_id: string
+        }
+        Insert: {
+          duration_s?: number | null
+          game_id?: string | null
+          hidden_at?: string | null
+          is_short?: boolean
+          last_checked_at: string
+          published_at: string
+          removed_at?: string | null
+          season?: number | null
+          source_key: string
+          thumbnail_url: string
+          title: string
+          type: string
+          week?: number | null
+          youtube_id: string
+        }
+        Update: {
+          duration_s?: number | null
+          game_id?: string | null
+          hidden_at?: string | null
+          is_short?: boolean
+          last_checked_at?: string
+          published_at?: string
+          removed_at?: string | null
+          season?: number | null
+          source_key?: string
+          thumbnail_url?: string
+          title?: string
+          type?: string
+          week?: number | null
+          youtube_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "videos_game_id_fkey"
+            columns: ["game_id"]
+            isOneToOne: false
+            referencedRelation: "nfl_games"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "videos_source_key_fkey"
+            columns: ["source_key"]
+            isOneToOne: false
+            referencedRelation: "video_sources"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
       waiver_claim_actions: {
         Row: {
           action_id: string
