@@ -21,7 +21,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { scorePlayerWeek } from './calculator'
-import { deliveredLine, instantMicros, type StatLineRow } from './score-week-worker'
+import { deliveredLine, instantMicros, isBracketWeek, teamsWithAGame, type StatLineRow } from './score-week-worker'
 import {
   ADVANCED_KEYS,
   applicableKeys,
@@ -440,5 +440,45 @@ describe('R867 — instants at MICROSECOND precision (the readiness comparand; t
   it('garbage is refused loudly, never read as the epoch', () => {
     expect(() => instantMicros('nope')).toThrow(/unparseable instant/)
     expect(() => instantMicros('')).toThrow(/unparseable instant/)
+  })
+})
+
+describe('teamsWithAGame — a head-to-head score lives on a pairing (Chris 2026-12-21)', () => {
+  // A six-team playoff round in a twelve-team league: two games, two byes,
+  // six teams out.
+  const WEEK = [
+    { home_team_id: 'seed3', away_team_id: 'seed6' },
+    { home_team_id: 'seed4', away_team_id: 'seed5' },
+    { home_team_id: 'seed1', away_team_id: null },
+    { home_team_id: 'seed2', away_team_id: null },
+  ]
+
+  it('home, away and bye teams have a game; a team on no pairing does not', () => {
+    expect(teamsWithAGame(['seed6', 'out9', 'seed1', 'seed3', 'out7'], WEEK)).toEqual({
+      playing: ['seed1', 'seed3', 'seed6'],
+      noGame: ['out7', 'out9'],
+    })
+  })
+
+  it('a bye is a game for this purpose: the bye team keeps its score', () => {
+    expect(teamsWithAGame(['seed2'], WEEK)).toEqual({ playing: ['seed2'], noGame: [] })
+  })
+
+  it('only eliminated teams: nobody is left to score', () => {
+    expect(teamsWithAGame(new Set(['out7', 'out8']), WEEK)).toEqual({ playing: [], noGame: ['out7', 'out8'] })
+  })
+})
+
+describe('isBracketWeek — only a playoff week has teams with no game (the regular season stays loud)', () => {
+  it('any bracket round makes the week a bracket week', () => {
+    expect(isBracketWeek([{ round_type: 'playoff' }])).toBe(true)
+    expect(isBracketWeek([{ round_type: 'regular' }, { round_type: 'consolation' }])).toBe(true)
+    expect(isBracketWeek([{ round_type: 'third_place' }])).toBe(true)
+  })
+
+  it('a regular-season week is not one, and neither is a week with no pairing at all', () => {
+    expect(isBracketWeek([{ round_type: 'regular' }, { round_type: 'secondary' }])).toBe(false)
+    expect(isBracketWeek([{ round_type: null }])).toBe(false)
+    expect(isBracketWeek([])).toBe(false)
   })
 })

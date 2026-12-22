@@ -72,7 +72,11 @@
  *      (§22.2's coalesce rule: one UPDATE ⇒ one `matchups` event, 119). The
  *      door's REPORT is read (F259(e)): `nothing_writable` on a week the
  *      worker expected to score is a PROBLEM, never success; `no_change` is
- *      the idempotency count; every `skipped[]` entry is named.
+ *      the idempotency count; every `skipped[]` entry is named. In a
+ *      playoff week a head-to-head team with no game is not expected to
+ *      score and is never sent (step 5b′, Chris 2026-12-21): a drain that
+ *      reaches only such teams is `skipped: no_game_this_week`, not a
+ *      problem. In a regular-season week it is still sent, and still loud.
  *      (M5 L.D3.11 / migration 158 — PROGRESS F405, Chris 2026-09-28: "okay
  *      lets stay in line with standard platforms".) Each team also carries
  *      its per-player rows (`players` — slot, player, points, pending,
@@ -755,7 +759,7 @@ export interface LeagueWeekReport {
   mode: 'h2h' | 'total_points'
   outcome: LeagueWeekOutcome
   /** `skipped` / `held`: the named reason (the week's door state). */
-  skip_reason?: 'week_not_scheduled' | 'week_final' | 'week_not_open'
+  skip_reason?: 'week_not_scheduled' | 'week_final' | 'week_not_open' | 'no_game_this_week'
   /** `failed`: the quarantine cause (`snapshot_missing`, `snapshot_corrupt: …`,
    *  `door: <SQLSTATE> …`). */
   error?: string
@@ -763,6 +767,9 @@ export interface LeagueWeekReport {
   mapped_player_ids: string[]
   /** Teams whose WEEK lineup starts a mapped player (F262(d)). */
   affected_team_ids: string[]
+  /** h2h, a playoff week: affected teams with NO game (out of the playoffs,
+   *  or done with their bracket) — not scored, and not a problem. */
+  no_game_team_ids?: string[]
   /** `total_points`: seated teams computed for their first provisional row (F241(b)). */
   provisional_team_ids: string[]
   /** Mapped players no lineup of the week starts (bench / unstarted). */
@@ -1192,6 +1199,33 @@ interface LeagueWeekInput {
   closing?: boolean
 }
 
+/** The rounds of a bracket (118; 119's door writes every round type). */
+const BRACKET_ROUNDS: ReadonlySet<string> = new Set(['playoff', 'consolation', 'third_place'])
+
+/** A week whose pairings include a bracket round — the playoffs are on. */
+export function isBracketWeek(pairings: ReadonlyArray<{ round_type: string | null }>): boolean {
+  return pairings.some((m) => m.round_type !== null && BRACKET_ROUNDS.has(m.round_type))
+}
+
+/**
+ * Which of `teamIds` sit on one of the week's pairings (a game, or a bye
+ * row — `away_team_id` NULL) and which sit on none. Sorted, for the report.
+ */
+export function teamsWithAGame(
+  teamIds: Iterable<string>,
+  pairings: ReadonlyArray<{ home_team_id: string; away_team_id: string | null }>,
+): { playing: string[]; noGame: string[] } {
+  const onAPairing = new Set<string>()
+  for (const m of pairings) {
+    onAPairing.add(m.home_team_id)
+    if (m.away_team_id !== null) onAPairing.add(m.away_team_id)
+  }
+  const playing: string[] = []
+  const noGame: string[] = []
+  for (const teamId of teamIds) (onAPairing.has(teamId) ? playing : noGame).push(teamId)
+  return { playing: playing.sort(), noGame: noGame.sort() }
+}
+
 /**
  * One league-week: the door state, the affected teams through the week's
  * lineups, the recompute, ONE door call. Throws `LeagueWeekFailure` for a
@@ -1320,6 +1354,45 @@ async function scoreLeagueWeek(db: ScoreWorkerClient, time: TimeProvider, input:
   //      recomputes nobody.
   for (const teamId of commishEdited) toCompute.add(teamId)
   report.commish_edited_team_ids = [...commishEdited].sort()
+
+  // (5b′) IN A PLAYOFF WEEK, A TEAM WITH NO GAME HAS NO SCORE TO WRITE (Chris
+  //      2026-12-21: scoring asks "what is the score?", never "a score was
+  //      expected"). In a head-to-head league a score lives on a pairing —
+  //      a game or a bye row. Once the bracket is being played, a team on
+  //      none of the week's pairings missed the playoffs or is done with its
+  //      bracket; it still has a lineup, so its starters' updates still reach
+  //      this league-week. Before this the worker computed it, the door
+  //      answered `no_matchup_row` (119's own doctrine: "named, not an
+  //      error"), and a drain that touched ONLY such teams raised the
+  //      `nothing_writable` alert — seven times in production's first playoff
+  //      week, with nothing wrong. Such a team is now left out by name.
+  //      TWO CASES STAY LOUD, exactly as before (the door is still asked):
+  //       · a week with NO bracket round among its pairings (the regular
+  //         season): every team has a game there, so a team on none was left
+  //         off the schedule;
+  //       · a week with NO pairing at all: the schedule or the bracket was
+  //         never built.
+  //      THE CLOSE PASS NEVER TAKES THIS EXIT (`closing`, R1856 — pinned by
+  //      lost-scores-db's playoff-week case): it adds every team on a pairing
+  //      below (5c), and a `no_game_this_week` answer there would be read as
+  //      "week not open" and the week would never close. It runs as before,
+  //      a commissioner-edited no-game team included (the door names it).
+  if (report.mode === 'h2h' && input.closing !== true && toCompute.size > 0) {
+    const pairings = must(
+      await db.from('matchups').select('home_team_id, away_team_id, round_type').eq('league_id', league.id).eq('season', season).eq('week', week),
+      'matchups read (teams with a game)',
+    )
+    if (isBracketWeek(pairings)) {
+      const split = teamsWithAGame(toCompute, pairings)
+      report.no_game_team_ids = split.noGame
+      for (const teamId of split.noGame) toCompute.delete(teamId)
+      if (toCompute.size === 0) {
+        report.outcome = 'skipped'
+        report.skip_reason = 'no_game_this_week'
+        return report
+      }
+    }
+  }
 
   // (5c) 216 (F863) — THE CLOSE PASS: every team that sits on a pairing of the
   //      week, reached by an update or not. A team whose lineup row is absent

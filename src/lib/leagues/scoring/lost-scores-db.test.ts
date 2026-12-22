@@ -332,6 +332,42 @@ describe('CP — the close pass writes the real 0 of a team no update reached', 
   }, 60_000)
 })
 
+describe('CP — a playoff week closes over its games (D853 / R1856)', () => {
+  it('a commissioner-edited lineup of a team with NO game does not stop the pass: the teams that play are scored and the week closes', async () => {
+    // The drain leaves a no-game team out in a bracket week (worker step 5b′).
+    // The close pass must NOT take that exit: a commissioner-edited lineup is in
+    // its set before the pairings are, so without the `closing` guard the pass
+    // would find nobody left, answer `no_game_this_week`, and never close.
+    const world = await league('cpb', 3)
+    const week = 13
+    const qb = await player('cpb-qb')
+    const out = await player('cpb-out')
+    await setWeek(world.id, week, 'correction_window')
+    await gamesOver(week, '2099-11-28T04:00:00.000Z')
+    await lineup(world.teams[0], week, { 'QB:0': qb })
+    await lineup(world.teams[1], week, {})
+    await must(
+      service.from('team_lineups').insert({ team_id: world.teams[2], season: SEASON, week, starters: [], bench: [], slot_map: { 'QB:0': out }, edited_by_commish: true }),
+      'the eliminated team\u2019s commissioner-edited lineup',
+    )
+    await must(
+      service.from('matchups').insert({ league_id: world.id, season: SEASON, week, round_type: 'playoff', home_team_id: world.teams[0], away_team_id: world.teams[1], status: 'live' }),
+      'the playoff game',
+    )
+    await line(qb, week, 300, '2099-11-27T20:00:00.000Z')
+    await line(out, week, 200, '2099-11-27T20:00:00.000Z')
+    expect(await scoreOf(world.id, week)).toEqual([[null, null, null]])
+
+    const clock = new VirtualClock(new Date('2099-11-28T05:00:00.000Z'))
+    const close = await runCloseScoring({ time: clock, db }, { leagueIds: [world.id] })
+    expect(close.weeks.map((w) => [w.reason, w.outcome])).toEqual([['never_closed', 'closed']])
+    const entry = close.weeks[0].entry!
+    expect(entry.skip_reason).toBeUndefined()
+    expect(entry.no_game_team_ids).toBeUndefined()
+    expect(await scoreOf(world.id, week)).toEqual([[12, 0, null]])
+  }, 60_000)
+})
+
 describe('LO — F256(b): an update consumed before its game existed is scored again', () => {
   it('the drain consumes it (no_matchup_row), the pairing is built blank, the close pass brings it back', async () => {
     const world = await league('lo', 2)
