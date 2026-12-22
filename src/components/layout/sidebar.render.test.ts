@@ -24,9 +24,10 @@ type Flags = {
   weeklyRanks: boolean
   leagues: boolean
   mockDrafts: boolean
+  highlights: boolean
 }
 
-const OFF: Flags = { community: false, bigBoard: false, weeklyRanks: false, leagues: false, mockDrafts: true }
+const OFF: Flags = { community: false, bigBoard: false, weeklyRanks: false, leagues: false, mockDrafts: true, highlights: false }
 
 async function renderSidebar(flags: Partial<Flags>, pathname = '/app'): Promise<string> {
   vi.resetModules()
@@ -72,6 +73,16 @@ describe('the desktop main menu (plan C7)', () => {
       'Rankings',
       'Players',
     ])
+  })
+
+  it('Highlights on: right after Players, and selected on its own pages', async () => {
+    const html = await renderSidebar({ highlights: true, community: true }, '/app/highlights')
+    expect(rows(html)).toEqual(['Home', 'Lists', 'Community', 'Players', 'Highlights'])
+    expect(/<a[^>]*href="\/app\/highlights"[^>]*>/.exec(html)?.[0]).toContain('bg-surface-selected')
+  })
+
+  it('Highlights off: no row', async () => {
+    expect(await renderSidebar({})).not.toContain('/app/highlights')
   })
 
   it('on a Community page its row is the selected one', async () => {

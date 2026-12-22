@@ -41,7 +41,7 @@ Top to bottom, all from the latest finished NFL week unless noted:
 | Teams | 32 logos → that team's clips, newest first |
 | New this week | Every clip, newest first |
 
-Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows are not subject to it). **Search** at the top is the app's existing player search; picking a player shows every clip of his, featured first, then newest first. `?player=<id>` and `?team=<abbr>` are the two list views, so back and sharing work.
+Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows are not subject to it). **Search** at the top is the app's existing player search; picking a player shows every clip of his, featured first, then newest first. `?player=<id>` and `?team=<abbr>` are the two list views, so back and sharing work. On every other `/app` page `?player=` opens the full player window; `PlayerModalUrlSync` leaves it alone here.
 
 **Card:** 16:9 thumbnail, duration chip, play mark white or black (never red), two-line title, meta line (player · team · Wk N), points when it is a player clip, source name, and a small "opens YouTube" icon.
 
@@ -55,7 +55,7 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 | HL.1 | Migration 229 + pgTAP 178: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | built |
 | HL.2 | YouTube Data API client, the 33 channels, title classifier, player/game matcher | `src/lib/highlights/{youtube,channels,classify,match}*`, `src/lib/news/match.ts` | ONE PASS | built |
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | — |
-| HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | — |
+| HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | built, on its own branch |
 | HL.5 | Preview on real clips, then Chris's look | — | — | — |
 | HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | separate breakdown after HL.5 | — | — |
 
@@ -69,3 +69,4 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 
 - **HL.1** — migration 229 (four tables, public read, Tuesday 15:00Z ping), pgTAP 178, types. For HL.3: service_role bypasses the visibility rule, so a read that uses it must filter `removed_at`, `hidden_at` and the 28 days itself; changing a clip's featured player means removing the old link first; a clip that can't be re-checked must be deleted by day 30, because hiding it is not enough for YouTube's terms.
 - **HL.2:** `readVideo()` (`match.ts`) is the one call the ingest needs; all 33 channel ids checked (Denver and Minnesota were fan accounts). 266 real titles: highlight-or-not precision 98.6%, featured player 98.0%; short team clips with only a surname or nickname get no featured player. The Data API does not mark Shorts: read `shortsPlaylistId()` to set `isShort`.
+- **HL.4 (2026-12-22):** the hub, the two list views, search and nav on desktop and phone, tested against fixtures only (the read routes are HL.3). Player names on cards are links to that player's highlights too, not just the Best players row. Follow-up: the desktop player search (`player-search.tsx`, existing) shows "No players found" when its request fails.
