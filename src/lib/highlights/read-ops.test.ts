@@ -143,6 +143,20 @@ describe('hero and best plays', () => {
     expect(ids([h.hero!, ...h.bestPlays])).toEqual(['new', 'x'])
   })
 
+  it('a player’s clip that names the week beats a newer one that does not; another week’s number does not count', () => {
+    const at = (h: number) => ({ published_at: `2026-12-21T${h}:00:00Z` })
+    const h = hub({
+      clips: [
+        clip('week', { title: "Chuba Hubbard's best plays from 2-TD game | Week 15", ...at(10) }, p1),
+        clip('reel', { title: "All of Chuba Hubbard's TDs", ...at(20) }, p1),
+        clip('w1', { title: 'Back to Week 1 form', ...at(10) }, p3),
+        clip('late', { title: 'Another one', ...at(20) }, p3),
+      ],
+      points: pts({ p1: 9, p3: 1 }),
+    })
+    expect(ids([h.hero!, ...h.bestPlays])).toEqual(['week', 'late'])
+  })
+
   it('no stat line is null and sorts after a real zero and a negative; ties go to the newest, then the id', () => {
     const h = hub({
       clips: [

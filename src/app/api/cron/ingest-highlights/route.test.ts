@@ -5,8 +5,6 @@ import { HighlightsNotReadyError } from '@/lib/highlights/ingest-store'
 
 import { GET } from './route'
 
-const revalidateTag = vi.hoisted(() => vi.fn())
-vi.mock('next/cache', () => ({ revalidateTag }))
 vi.mock('@/lib/supabase/admin', () => ({ createTypedAdminClient: () => ({}) }))
 vi.mock('@/lib/highlights/ingest', () => ({ ingestHighlights: vi.fn(), youtubeReader: () => ({}) }))
 
@@ -43,19 +41,16 @@ describe('GET /api/cron/ingest-highlights', () => {
     ingest.mockRejectedValueOnce(new HighlightsNotReadyError())
     const res = await call()
     expect([res.status, (await res.json()).reason]).toEqual([503, 'migration_229_missing'])
-    expect(revalidateTag).not.toHaveBeenCalled()
   })
 
   it.each([['ok', 200], ['partial', 207], ['failed', 500]])('%s answers %i', async (outcome, status) => {
     ingest.mockResolvedValueOnce(report(outcome, true))
     expect((await call()).status).toBe(status)
-    expect(revalidateTag).toHaveBeenCalledWith('highlights')
   })
 
-  it('a run that wrote nothing leaves the cache alone; a throw is a 500', async () => {
+  it('a run that wrote nothing is still a 200; a throw is a 500', async () => {
     ingest.mockResolvedValueOnce(report('ok', false))
-    await call()
-    expect(revalidateTag).not.toHaveBeenCalled()
+    expect((await call()).status).toBe(200)
     ingest.mockRejectedValueOnce(new Error('no players'))
     const res = await call()
     expect([res.status, (await res.json()).error]).toEqual([500, 'no players'])

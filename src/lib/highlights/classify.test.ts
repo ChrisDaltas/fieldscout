@@ -16,6 +16,13 @@ describe('classifyVideo', () => {
     expect(classify("Kenneth Walker thinks he's DJ Khaled", 'KC', 22, ['kenneth walker'])).toBeNull()
   })
 
+  it('drops reaction shots and season reels, keeps a game’s worth', () => {
+    expect(classify('Drake Maye was smiling ear-to-ear after that play 😌', null, 12, ['drake maye'])).toBeNull()
+    expect(classify('Reed pick-six, Dan Miller was all of us | #DetroitLions', 'DET', 20)).toBeNull()
+    expect(classify("All 19 of Chuba Hubbard's TDs 😤 | Carolina Panthers", 'CAR', 200, ['chuba hubbard'])).toBeNull()
+    expect(classify("All 3 of Brock Purdy's TDs vs. Chargers", 'SF', 90, ['brock purdy'])).toBe('player_highlights')
+  })
+
   it('tells a team’s best plays from a player’s', () => {
     expect(classify("Rams' Top Plays In Win Over Cowboys", 'LAR', 299)).toBe('game_highlights')
     expect(classify("Dallas Goedert's Top Plays vs. Giants", 'PHI', 120, ['dallas goedert'])).toBe('player_highlights')

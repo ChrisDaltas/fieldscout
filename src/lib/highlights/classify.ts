@@ -41,6 +41,10 @@ const NOT_A_HIGHLIGHT = new RegExp(
     // Show names that would otherwise read as a game story.
     'baltimore ravens final drive|birdwatch|vault|final thoughts',
     'memories|throwback|all time|in \\w+ history',
+    // Reaction shots.
+    'smil(?:es|ed|ing)|all of us',
+    // A season's or career's worth: "All 19 of Chuba Hubbard's TDs".
+    'all (?:[7-9]|\\d\\d+)(?: of)?',
   ].join('|')})\\b`,
 )
 

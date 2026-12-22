@@ -167,10 +167,20 @@ function topPlays(clips: readonly ClipRow[]): ClipRow[] {
   return clips.filter((c) => c.type === 'top_plays' && !c.is_short).sort((a, b) => rank(a) - rank(b) || newestFirst(a, b))
 }
 
-/** One clip per featured player (his newest), most points first; no Shorts. */
+/** Whether a title names the clip's own week ("… | Week 15", "Week15"). */
+function namesItsWeek(clip: ClipRow): boolean {
+  return clip.week !== null && new RegExp(`\\bweek ?${clip.week}\\b`, 'i').test(clip.title)
+}
+
+/** One clip per featured player, most points first; no Shorts. His clip is
+ *  one whose title names the week when he has one, else his newest, so "best
+ *  plays from 2-TD game | Week 15" beats a later joke or season reel. */
 function playerPlays(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
   const byPlayer = new Map<string, { clip: ClipRow; points: number | null }>()
-  for (const clip of clips.filter((c) => c.type === 'player_highlights' && !c.is_short).sort(newestFirst)) {
+  const his = clips
+    .filter((c) => c.type === 'player_highlights' && !c.is_short)
+    .sort((a, b) => Number(namesItsWeek(b)) - Number(namesItsWeek(a)) || newestFirst(a, b))
+  for (const clip of his) {
     const player = featuredOf(clip)
     if (player && !byPlayer.has(player.id)) byPlayer.set(player.id, { clip, points: pointsFor(clip, player.id, points) })
   }

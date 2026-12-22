@@ -1,4 +1,3 @@
-import { revalidateTag } from 'next/cache'
 import { NextResponse } from 'next/server'
 
 import { isCronAuthorized } from '@/lib/auth/cron-secret'
@@ -41,7 +40,6 @@ export async function GET(request: Request) {
       reader: youtubeReader(client),
       budgetMs: BUDGET_MS,
     })
-    if (report.wrote) revalidateTag('highlights')
     for (const s of report.sources) if (s.error) console.error('[ingest-highlights]', s.key, s.status, s.error)
     if (report.recheck.error) console.error('[ingest-highlights] re-check:', report.recheck.error)
     console.log(
