@@ -52,7 +52,7 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 | ID | Task | Owns | Rigour | Status |
 |---|---|---|---|---|
 | HL.0 | This file, the flag, the shared types | `docs/specs/tasks-highlights.md`, `src/lib/highlights/types.ts`, `src/lib/feature-flags.ts` | ONE PASS | done |
-| HL.1 | Migration 229 + pgTAP 178: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | — |
+| HL.1 | Migration 229 + pgTAP 178: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | built |
 | HL.2 | YouTube Data API client, the 33 channels, title classifier, player/game matcher | `src/lib/highlights/{youtube,channels,classify,match}*`, `src/lib/news/match.ts` | ONE PASS | — |
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | — |
 | HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | — |
@@ -66,3 +66,5 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 ## 5. Notes from the build
 
 *(Builders add one short line each: what landed, anything that differs from this file, real follow-ups only.)*
+
+- **HL.1** — migration 229 (four tables, public read, Tuesday 15:00Z ping), pgTAP 178, types. For HL.3: service_role bypasses the visibility rule, so a read that uses it must filter `removed_at`, `hidden_at` and the 28 days itself; changing a clip's featured player means removing the old link first; a clip that can't be re-checked must be deleted by day 30, because hiding it is not enough for YouTube's terms.
