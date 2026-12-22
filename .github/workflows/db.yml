@@ -112,6 +112,9 @@ on:
       - 'src/lib/sports-data/**'
       - 'src/lib/email/**'
       - 'src/lib/players/**'
+      - 'src/lib/highlights/**'
+      - 'src/app/api/highlights/**'
+      - 'src/lib/player-image.ts'
       - 'src/lib/nfl-teams.ts'
       # M7 L.F2.8: the profiles column list the hardening wire suite reads by.
       - 'src/lib/auth/profile-columns.ts'
@@ -157,6 +160,9 @@ on:
       - 'src/lib/sports-data/**'
       - 'src/lib/email/**'
       - 'src/lib/players/**'
+      - 'src/lib/highlights/**'
+      - 'src/app/api/highlights/**'
+      - 'src/lib/player-image.ts'
       - 'src/lib/nfl-teams.ts'
       # M7 L.F2.8: the profiles column list the hardening wire suite reads by.
       - 'src/lib/auth/profile-columns.ts'
