@@ -101,8 +101,10 @@ const SOURCE_PATHS = [
   'src/lib/email/**',
   // D486(10): the player page's core-stats read.
   'src/lib/players/**',
-  // HL.3: the Highlights ingest.
+  // HL.3: the Highlights reads and the routes their stack suite calls.
   'src/lib/highlights/**',
+  'src/app/api/highlights/**',
+  'src/lib/player-image.ts',
   'src/lib/nfl-teams.ts',
   // M7 L.F2.8: the profiles column list the hardening wire suite reads by.
   'src/lib/auth/profile-columns.ts',
