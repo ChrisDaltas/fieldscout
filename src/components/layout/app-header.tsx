@@ -14,6 +14,7 @@ const ROUTE_TITLES: Array<[prefix: string, title: string]> = [
   ['/app/lists', 'Lists'],
   ['/app/research', 'Players'],
   ['/app/players', 'Players'],
+  ['/app/highlights', 'Highlights'],
   ['/app/weekly-ranks', 'Rankings'],
   ['/app/big-board', 'Rankings'],
   ['/app/explore', 'Community'],

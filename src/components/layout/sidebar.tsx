@@ -68,6 +68,16 @@ const PRIMARY: NavEntry[] = [
     icon: 'table',
     matchPrefix: '/app/research',
   },
+  ...(featureFlags.highlights
+    ? [
+        {
+          href: '/app/highlights',
+          label: 'Highlights',
+          icon: 'play',
+          matchPrefix: '/app/highlights',
+        } as NavEntry,
+      ]
+    : []),
 ]
 
 const MORE_ITEMS: NavEntry[] = [

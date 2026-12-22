@@ -55,7 +55,7 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 | HL.1 | Migration 229 + pgTAP 178: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | — |
 | HL.2 | YouTube Data API client, the 33 channels, title classifier, player/game matcher | `src/lib/highlights/{youtube,channels,classify,match}*`, `src/lib/news/match.ts` | ONE PASS | — |
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | — |
-| HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | — |
+| HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | built, on its own branch |
 | HL.5 | Preview on real clips, then Chris's look | — | — | — |
 | HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | separate breakdown after HL.5 | — | — |
 
@@ -66,3 +66,4 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 ## 5. Notes from the build
 
 *(Builders add one short line each: what landed, anything that differs from this file, real follow-ups only.)*
+- **HL.4 (2026-12-22):** the hub, the two list views, search and nav on desktop and phone, tested against fixtures only (the read routes are HL.3). Player names on cards are links to that player's highlights too, not just the Best players row. Follow-up: the desktop player search (`player-search.tsx`, existing) shows "No players found" when its request fails.
