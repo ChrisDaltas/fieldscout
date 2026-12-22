@@ -1082,8 +1082,22 @@ describe('the score-league-week worker over the real stack (L.D2.2)', () => {
       if (!id) throw new Error(`fixture: no week-1 matchup with ${home} at home`)
       return id
     }
+    // The week's pairings, WHOLE (R1855): the round type and the flags too, not
+    // only the scores — the fixture must come back exactly as it was.
+    const pairingRows = async () =>
+      (await must(
+        service
+          .from('matchups')
+          .select('id, round_type, status, result, is_overridden, home_team_id, away_team_id, home_seed, away_seed, home_score, away_score')
+          .eq('league_id', fx.l1)
+          .eq('week', 1)
+          .order('id'),
+        'week-1 pairings, whole',
+      )) ?? []
     const alertOf = `league_id=${fx.l1} week=1 the door wrote NOTHING where a score was expected (F259(e))`
-    const before = await matchupScores(fx.l1, 1)
+    const before = await pairingRows()
+    expect(before.map((m) => m.round_type)).toEqual(['regular', 'regular'])
+    const t1Id = await idOf(fx.t1)
     // T3 v T4 comes off week 1. T3 keeps its lineup (it starts WR3) and has no
     // game. T1 v T2 is still played.
     const putBackT3 = await removeMatchup(await idOf(fx.t3))
@@ -1099,42 +1113,41 @@ describe('the score-league-week worker over the real stack (L.D2.2)', () => {
       expect(classifyDrain(regular).alerts).toEqual([alertOf])
 
       // T1 v T2 becomes a PLAYOFF game: the bracket is on, and T3 is out of it.
-      let putBackT1 = await removeMatchup(await idOf(fx.t1))
-      await putBackT1({ round_type: 'playoff' })
+      // `putBackT1` keeps the REGULAR row as it stood; the playoff copy is
+      // dropped by id below and never read back.
+      const putBackT1 = await removeMatchup(t1Id)
       try {
-        // (1) An update that reaches ONLY the team with no game.
-        await enqueue([P.wr3], 1, STAMP)
-        const alone = await drain()
-        const entry = league(alone, fx.l1, 1)
-        expect(entry).toMatchObject({ outcome: 'skipped', skip_reason: 'no_game_this_week', affected_team_ids: [fx.t3], no_game_team_ids: [fx.t3] })
-        expect(entry.door).toBeUndefined()
-        expect(rpcCalls.filter((c) => c.league === fx.l1)).toEqual([]) // the door is never asked
-        expect(alone.nothing_writable).toBe(0)
-        expect(alone.problems.some((p) => p.includes('door wrote NOTHING'))).toBe(false)
-        expect(classifyDrain(alone).alerts).toEqual([])
-        expect(classifyDrain(alone).infos).toContain(`league_id=${fx.l1} week=1 skipped: no_game_this_week`)
-        expect(await queuedRaw(P.wr3, 1)).toBeNull() // consumed, not left to retry
+        await putBackT1({ round_type: 'playoff' })
+        try {
+          // (1) An update that reaches ONLY the team with no game.
+          await enqueue([P.wr3], 1, STAMP)
+          const alone = await drain()
+          const entry = league(alone, fx.l1, 1)
+          expect(entry).toMatchObject({ outcome: 'skipped', skip_reason: 'no_game_this_week', affected_team_ids: [fx.t3], no_game_team_ids: [fx.t3] })
+          expect(entry.door).toBeUndefined()
+          expect(rpcCalls.filter((c) => c.league === fx.l1)).toEqual([]) // the door is never asked
+          expect(alone.nothing_writable).toBe(0)
+          expect(alone.problems.some((p) => p.includes('door wrote NOTHING'))).toBe(false)
+          expect(classifyDrain(alone).alerts).toEqual([])
+          expect(classifyDrain(alone).infos).toContain(`league_id=${fx.l1} week=1 skipped: no_game_this_week`)
+          expect(await queuedRaw(P.wr3, 1)).toBeNull() // consumed, not left to retry
 
-        // (2) The same update beside one for a team that DOES play: that team
-        //     is scored, the other is left out by name, the door skips nobody.
-        await enqueue([P.k1, P.wr3], 1, STAMP)
-        const mixed = await drain()
-        const both = league(mixed, fx.l1, 1)
-        expect(['written', 'no_change']).toContain(both.outcome)
-        expect(both.no_game_team_ids).toEqual([fx.t3])
-        expect(rpcCalls.filter((c) => c.league === fx.l1).map((c) => c.scores.map((x) => x.team_id))).toEqual([[fx.t1]])
-        expect(both.door?.skipped ?? []).toEqual([])
-        expect(classifyDrain(mixed).alerts).toEqual([])
-      } finally {
-        // …and back to the regular-season game it was.
-        putBackT1 = await removeMatchup(await idOf(fx.t1))
-        await putBackT1()
-      }
+          // (2) The same update beside one for a team that DOES play: that team
+          //     is scored, the other is left out by name, the door skips nobody.
+          await enqueue([P.k1, P.wr3], 1, STAMP)
+          const mixed = await drain()
+          const both = league(mixed, fx.l1, 1)
+          expect(['written', 'no_change']).toContain(both.outcome)
+          expect(both.no_game_team_ids).toEqual([fx.t3])
+          expect(rpcCalls.filter((c) => c.league === fx.l1).map((c) => c.scores.map((x) => x.team_id))).toEqual([[fx.t1]])
+          expect(both.door?.skipped ?? []).toEqual([])
+          expect(classifyDrain(mixed).alerts).toEqual([])
+        } finally {
+          await must(service.from('matchups').delete().eq('id', t1Id).select('id'), 'drop the playoff copy')
+        }
 
-      // (3) A week with NO game at all is not "nobody plays" — the schedule or
-      //     the bracket was never built. That still goes to the door and alerts.
-      const putBackT1Again = await removeMatchup(await idOf(fx.t1))
-      try {
+        // (3) Now NO pairing is left on the week. That is not "nobody plays" —
+        //     the schedule or the bracket was never built. Still sent, still loud.
         await enqueue([P.wr3], 1, STAMP)
         const none = await drain()
         const loud = league(none, fx.l1, 1)
@@ -1143,13 +1156,13 @@ describe('the score-league-week worker over the real stack (L.D2.2)', () => {
         expect(loud.door?.skipped).toEqual([expect.objectContaining({ team_id: fx.t3, reason: 'no_matchup_row' })])
         expect(classifyDrain(none).alerts).toEqual([alertOf])
       } finally {
-        await putBackT1Again()
+        await putBackT1() // the regular row, exactly as it stood before this test
       }
     } finally {
       await putBackT3()
     }
-    // Both pairings are back exactly as they were.
-    expect(await matchupScores(fx.l1, 1)).toEqual(before)
+    // Both pairings are back exactly as they were — round type, flags, scores.
+    expect(await pairingRows()).toEqual(before)
   })
 
   it('the week’s door state: an `upcoming` week HOLDS the row (named every drain); a `final` week CONSUMES it with no cell changed (D295(b))', async () => {

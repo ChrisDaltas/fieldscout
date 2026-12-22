@@ -49,6 +49,8 @@ import {
   BLOCKING_DESIGNATIONS,
   chooseStarterSlots,
   classifyReconcileAlert,
+  LAWFUL_LEAGUE_SKIP,
+  LAWFUL_WORKER_NOTE,
   lawfulBracketSkip,
   simDesignation,
   type LeagueState,
@@ -1295,5 +1297,23 @@ describe('absorbAutopilotReport records the OFF seats the tick NAMED (139 commis
       1,
     )
     expect([...league.commissionerManagedSeatWeeks]).toEqual(['C|1'])
+  })
+})
+
+describe('the worker\'s own skip lines are notes, not findings (R1857)', () => {
+  const L = '11111111-1111-4111-8111-111111111111'
+
+  it('a playoff-week drain that reached only teams with no game (D853), in both shapes the batch writes', () => {
+    expect(LAWFUL_WORKER_NOTE.test(`[${L} wk 15] league ${L} week 15 skipped: no_game_this_week`)).toBe(true)
+    expect(LAWFUL_LEAGUE_SKIP.test(`league ${L} week 15 skipped: no_game_this_week`)).toBe(true)
+  })
+
+  it('the skips that were already notes still are; an unknown skip reason is a finding', () => {
+    for (const reason of ['week_final', 'week_not_open', 'week_not_scheduled']) {
+      expect(LAWFUL_WORKER_NOTE.test(`[${L} wk 3] league ${L} week 3 skipped: ${reason}`)).toBe(true)
+      expect(LAWFUL_LEAGUE_SKIP.test(`league ${L} week 3 skipped: ${reason}`)).toBe(true)
+    }
+    expect(LAWFUL_WORKER_NOTE.test(`[${L} wk 3] league ${L} week 3 skipped: something_new`)).toBe(false)
+    expect(LAWFUL_LEAGUE_SKIP.test(`league ${L} week 3 skipped: something_new`)).toBe(false)
   })
 })

@@ -1367,12 +1367,16 @@ async function scoreLeagueWeek(db: ScoreWorkerClient, time: TimeProvider, input:
   //      `nothing_writable` alert — seven times in production's first playoff
   //      week, with nothing wrong. Such a team is now left out by name.
   //      TWO CASES STAY LOUD, exactly as before (the door is still asked):
-  //       · a REGULAR-SEASON week: every team has a game or a bye row there,
-  //         so a team on none was left off the schedule (the season sim's
-  //         invariant 7 — `lawfulBracketSkip` — draws the same line);
+  //       · a week with NO bracket round among its pairings (the regular
+  //         season): every team has a game there, so a team on none was left
+  //         off the schedule;
   //       · a week with NO pairing at all: the schedule or the bracket was
   //         never built.
-  //      The close pass picks its own teams from the pairings below (5c).
+  //      THE CLOSE PASS NEVER TAKES THIS EXIT (`closing`, R1856 — pinned by
+  //      lost-scores-db's playoff-week case): it adds every team on a pairing
+  //      below (5c), and a `no_game_this_week` answer there would be read as
+  //      "week not open" and the week would never close. It runs as before,
+  //      a commissioner-edited no-game team included (the door names it).
   if (report.mode === 'h2h' && input.closing !== true && toCompute.size > 0) {
     const pairings = must(
       await db.from('matchups').select('home_team_id, away_team_id, round_type').eq('league_id', league.id).eq('season', season).eq('week', week),
