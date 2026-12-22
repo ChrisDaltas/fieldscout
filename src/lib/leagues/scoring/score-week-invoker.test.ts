@@ -119,6 +119,12 @@ describe('classifyDrain — the loud surface', () => {
     ])
     expect(v.infos).toEqual(['league_id=L2 week=1 held: week_not_open', 'league_id=L4 week=1 skipped: week_final'])
   })
+
+  it('a drain that reached only teams with no game this week is an info, never an alert (Chris 2026-12-21)', () => {
+    const v = classifyDrain(report({ leagues: [entry({ league_id: 'L1', week: 15, outcome: 'skipped', skip_reason: 'no_game_this_week' })] }))
+    expect(v.alerts).toEqual([])
+    expect(v.infos).toEqual(['league_id=L1 week=15 skipped: no_game_this_week'])
+  })
 })
 
 const emptyClose: CloseScoringReport = { ran_at: '2099-09-13T20:00:00.000Z', available: true, weeks: [], closed: 0, failed: 0, problems: [] }

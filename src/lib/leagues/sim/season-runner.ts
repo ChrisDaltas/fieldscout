@@ -2061,9 +2061,16 @@ function collectJobFailures(
  * classified ONLY for weeks past the league's own regular season — the same
  * `v_first + regular_season_weeks − 1` boundary invariant 5 uses — so a
  * missing matchup row inside the regular season is still a real finding.
+ *
+ * From 2026-12-21 the worker itself leaves such a team out in a bracket week
+ * (`score-week-worker.ts` step 5b′): a drain that reaches only teams with no
+ * game is `skipped: no_game_this_week`, a note here like the other skips. The
+ * worker draws the boundary from the week's own pairings (a bracket round
+ * among them), so the regular-season case never takes that path and stays a
+ * finding through the door's `no_matchup_row`, as above.
  */
 const LAWFUL_WORKER_NOTE =
-  /^(drain scored nothing:|no team starts a mapped player this week|\[[^\]]+\] (no team starts a mapped player this week|league .* (skipped: (week_final|week_not_open|week_not_scheduled)|HELD: week_not_open)))/
+  /^(drain scored nothing:|no team starts a mapped player this week|\[[^\]]+\] (no team starts a mapped player this week|league .* (skipped: (week_final|week_not_open|week_not_scheduled|no_game_this_week)|HELD: week_not_open)))/
 
 /** The door's bracket skip, exactly (119:612 writes the `reason` verbatim). */
 const NO_MATCHUP_ROW = /^door skipped [0-9a-f-]{36}: no_matchup_row$/
@@ -2173,7 +2180,7 @@ function absorbBatch(
         measured.workerNotes.set(bracketSkip, (measured.workerNotes.get(bracketSkip) ?? 0) + 1)
         continue
       }
-      if (LAWFUL_WORKER_NOTE.test(`[x] ${problem}`) || /skipped: (week_final|week_not_open|week_not_scheduled)|HELD: week_not_open/.test(problem)) {
+      if (LAWFUL_WORKER_NOTE.test(`[x] ${problem}`) || /skipped: (week_final|week_not_open|week_not_scheduled|no_game_this_week)|HELD: week_not_open/.test(problem)) {
         const key = problem.replace(/league [0-9a-f-]{36} week \d+/g, 'league <id> week <n>')
         measured.workerNotes.set(key, (measured.workerNotes.get(key) ?? 0) + 1)
         continue
