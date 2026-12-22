@@ -16,6 +16,8 @@ import {
   teamName,
   teamScoreCell,
   unscoredTeamIds,
+  LOSERS_BRACKET_LABEL,
+  postseasonLabel,
 } from '@/components/leagues/matchup-view-ops'
 import { formatRecord } from '@/components/leagues/standings-table-ops'
 import { LIVE_STATS_DELAYED_COPY, STALE_SCORES_COPY } from '@/components/leagues/status-banners'
@@ -266,7 +268,7 @@ function WeekCards({
   // week stepped to in the regular season says its pairings come later
   // (the Match tab's and the desktop matchup page's own helper).
   if (primary.length === 0) return <CenteredNote message={emptyWeekCopy(doc.week, weeks, regularSeasonWeeks)} />
-  const regular = primary.every((r) => r.round_type !== 'playoff')
+  const regular = primary.every((r) => postseasonLabel(r.round_type) === null)
   const card = { leagueId, doc, records, av, online, myTeamId, projectedOf }
   return (
     <>
@@ -356,6 +358,9 @@ function MatchupCard({
   const teamDoor = (id: string) => (door === 'teams' ? teamPageHref(leagueId, id) : undefined)
   const body = (
     <>
+      {row.round_type === 'consolation' && (
+        <span className="col-span-3 text-center text-[11px] font-semibold text-m-t3">{LOSERS_BRACKET_LABEL}</span>
+      )}
       <Side
         name={teamName(doc, left.id)}
         cell={teamScoreCell(left.score, row.status, doc.league_week.status, projectedOf(left.id))}

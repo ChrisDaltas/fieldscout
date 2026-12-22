@@ -148,7 +148,7 @@ describe('phoneWeeks', () => {
     const w4 = phoneWeeks(playoffs, base)[3]!
     expect(w4.primary.map((r) => [r.id, r.tag])).toEqual([
       ['c1', null],
-      ['c2', 'Consolation'],
+      ['c2', 'Losers bracket'],
       ['c3', 'Third place'],
       ['c4', null],
     ])

@@ -149,7 +149,7 @@ create function pg_temp.un212(p_src text) returns text language sql as $un$
   select regexp_replace(p_src, E'\n[^\n]*-- 212 / F716[^\n]*', '', 'g')
 $un$;
 select is(
-  (select string_agg(p.proname || '=' || md5(pg_temp.un212(pg_temp.un216(p.prosrc))), ' ' order by p.proname)
+  (select string_agg(p.proname || '=' || md5(pg_temp.un212(pg_temp.un216(regexp_replace(p.prosrc, E'[^\n]*-- 228 / F212[^\n]*\n', '', 'g')))), ' ' order by p.proname)   -- 228 (F212): the losers-bracket lines removed first
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in ('trade_tick', 'mock_draft_expire', 'draft_tick', 'finalize_matchups', 'op_verb_prelude_internal')),
   'draft_tick=87977590c0d9f597664192798cdfccec finalize_matchups=55c40a017c775f4bab6febb25db3a436 mock_draft_expire=b25eabbf469bb29a445bcd34d52e249f op_verb_prelude_internal=69e0a040fd961551a792fd486c107f58 trade_tick=6ad1184263167e6ebb1d013550bb171c',

@@ -537,8 +537,8 @@ select set_config('request.jwt.claims', '', true);
 
 -- Week 7 opens (Wednesday): the round-1 rows go live with the week (116 (a)).
 select set_config('pgtap.r', public.league_week_advance('2026-10-21 04:00:00+00')::text, true);
-select is((current_setting('pgtap.r')::jsonb ->> 'opened')::int || ':' || (current_setting('pgtap.r')::jsonb ->> 'matchups_live'), '2:5',
-  'G5 week 7 opens for P1 + P5; the 4 + 1 bracket rows flip scheduled → live with the week');
+select is((current_setting('pgtap.r')::jsonb ->> 'opened')::int || ':' || (current_setting('pgtap.r')::jsonb ->> 'matchups_live'), '2:6',
+  'G5 week 7 opens for P1 + P5; the 4 + 1 bracket rows — and P5''s one losers-bracket game (228) — flip scheduled → live with the week');
 
 -- ---------------------------------------------------------------------------
 -- H. THE CORRECTION CLOSE — a correction in week 6 moves seed 6 (G → D);
@@ -618,7 +618,7 @@ select is(pg_temp.pb_round('b8000000-0000-4000-8000-000000000001', 8, 8) || ':' 
   'I4c reseed ON again: rewritten back — A v D, C v B (the 4v5 winner meets seed 2)');
 -- Week 8 opens; then round 1 finalizes: 'tie' stays on the row (E38); round 2 is untouched.
 select set_config('pgtap.r', public.league_week_advance('2026-10-28 04:00:00+00')::text, true);
-select is((current_setting('pgtap.r')::jsonb ->> 'opened')::int || ':' || (current_setting('pgtap.r')::jsonb ->> 'matchups_live'), '2:3', 'I5 week 8 opens for P1 + P5 (2 + 1 bracket rows live)');
+select is((current_setting('pgtap.r')::jsonb ->> 'opened')::int || ':' || (current_setting('pgtap.r')::jsonb ->> 'matchups_live'), '2:4', 'I5 week 8 opens for P1 + P5 (2 + 1 bracket rows live, and P5''s losers-bracket game — 228)');
 select set_config('pgtap.d', pg_temp.pb_digest('b8000000-0000-4000-8000-000000000001', 8, 8), true);
 select set_config('pgtap.r', public.finalize_matchups('2026-10-29 10:00:00+00')::text, true);
 select is((current_setting('pgtap.r')::jsonb ->> 'finalized')::int, 2, 'I6 week 7 finalizes for P1 + P5');

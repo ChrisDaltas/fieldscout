@@ -55,7 +55,7 @@ export const ROUND_TRIP_SETTINGS: LeagueSettings = {
   playoff_weeks_per_round: 2, // non-default; with 0 playoff teams no round is scheduled (the ≤ 18 arithmetic is skipped, D60(5))
   playoff_byes: 'auto', // single-option field (derived)
   playoff_reseed: false,
-  consolation_bracket: true,
+  consolation_bracket: false,
   third_place_game: true,
   schedule_mode: 'total_points',
   median_game: true,

@@ -255,7 +255,7 @@ describe('Playoffs (G2 playoffs)', () => {
     const page = playoffsPage(settings({ playoff_teams: 6, playoff_start_week: 15, playoff_weeks_per_round: 1, consolation_bracket: true }))
     expect(page.groups.map((g) => g.title)).toEqual(['Format', 'Other', 'Tiebreakers'])
     expect(rowsOf(group(page.groups, 'format'))).toEqual({ 'Playoff teams': '6', Weeks: '15, 16, 17', 'First-round byes': 'Top 2 seeds', Seeding: 'Record, then points for' })
-    expect(rowsOf(group(page.groups, 'other'))).toMatchObject({ 'Weeks per round': '1 week', 'Consolation bracket': 'On', 'Reseed each round': 'On', 'Third-place game': 'Off' })
+    expect(rowsOf(group(page.groups, 'other'))).toMatchObject({ 'Weeks per round': '1 week', 'Losers bracket': 'On', 'Reseed each round': 'On', 'Third-place game': 'Off' })
     expect(page.note).toBe('The playoff bracket shows at the top of the League tab once the playoffs start in Week 15.')
   })
 

@@ -132,6 +132,38 @@ export interface ProjectionBasis {
   reason: string | null
 }
 
+/** One round of the losers bracket: a title round's shape, plus which
+ *  playoff round it is played beside. */
+export interface LosersBracketRound extends BracketRound {
+  playoff_round: number
+}
+
+/**
+ * The losers bracket (§11.5, migration 228): the teams that missed the
+ * playoffs, winners advancing, in the playoffs' own weeks. `reason` says why
+ * there are no games (`too_few_teams`: one team out, or none; `no_weeks_left`:
+ * switched on after the last round it could start in).
+ */
+export interface LosersBracketDoc {
+  enabled: true
+  reason: 'too_few_teams' | 'no_weeks_left' | null
+  eliminated_teams: number
+  teams: number
+  /** Eliminated teams with no game: more are out than the weeks left can play
+   *  down to one winner, so the best finishers play. Best finish first. */
+  left_out: string[]
+  entrants: BracketSurvivor[]
+  bracket_size: number
+  rounds: number
+  start_round: number | null
+  start_week: number | null
+  foreign_rows: number
+  projected_round_1: ProjectedPair[] | null
+  round_list: LosersBracketRound[]
+  next_round: number | null
+  winner_team_id: string | null
+}
+
 interface PlayoffBracketBase {
   league_id: string
   season: number
@@ -176,6 +208,8 @@ export interface PlayoffBracketDoc extends PlayoffBracketBase {
    *  projected table cannot seed `playoff_teams` seats (basis says why). */
   projected_round_1: ProjectedPair[] | null
   projection_basis: ProjectionBasis | null
+  /** Absent on a database older than migration 228. */
+  losers_bracket?: LosersBracketDoc | { enabled: false; reason: 'off' } | null
 }
 
 export type PlayoffBracket = PlayoffPointsRace | PlayoffBracketDoc
@@ -226,6 +260,14 @@ export function normalizeBracketGame(raw: Record<string, unknown>): BracketGame 
   }
 }
 
+function normalizeRounds<R extends BracketRound>(raw: unknown): R[] {
+  if (!Array.isArray(raw)) throw new Error('league_playoff_bracket: a losers bracket without a round_list')
+  return (raw as Record<string, unknown>[]).map((round) => ({
+    ...(round as unknown as R),
+    games: (Array.isArray(round.games) ? (round.games as Record<string, unknown>[]) : []).map(normalizeBracketGame),
+  }))
+}
+
 /**
  * GET /api/leagues/[id]/playoffs — the bracket document (§11.5 →
  * `league_playoff_bracket`, migration 118).
@@ -254,11 +296,12 @@ export async function readPlayoffBracket(supabase: Supabase, leagueId: string): 
     return { status: 500, body: { error: 'league_playoff_bracket: a bracket document without a round_list' } }
   }
   try {
-    const rounds = (doc.round_list as Record<string, unknown>[]).map((round) => ({
-      ...(round as unknown as BracketRound),
-      games: (Array.isArray(round.games) ? (round.games as Record<string, unknown>[]) : []).map(normalizeBracketGame),
-    }))
-    const payload: PlayoffBracketDoc = { ...(doc as unknown as PlayoffBracketDoc), round_list: rounds }
+    const payload: PlayoffBracketDoc = {
+      ...(doc as unknown as PlayoffBracketDoc),
+      round_list: normalizeRounds<BracketRound>(doc.round_list),
+    }
+    const losers = payload.losers_bracket
+    if (losers?.enabled) payload.losers_bracket = { ...losers, round_list: normalizeRounds<LosersBracketRound>(losers.round_list) }
     return { status: 200, body: payload as unknown as Json }
   } catch (cause) {
     return { status: 500, body: { error: (cause as Error).message } }

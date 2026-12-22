@@ -189,8 +189,8 @@ export const STANDINGS_OVERRIDES_UNKNOWN_COPY =
 /**
  * `team_id → the weeks` in which a matchup of theirs carries
  * `is_overridden` (sorted, unique). The flag is one boolean on the ROW (D342),
- * so BOTH sides of an overridden matchup are marked. Playoff rows are left
- * out: they feed the bracket, not this table (§11.5 — the standings are the
+ * so BOTH sides of an overridden matchup are marked. Playoff and
+ * losers-bracket rows are left out: they feed their bracket, not this table (§11.5 — the standings are the
  * regular season's); regular and `secondary` rows both feed its columns.
  * Reads the stored flag and nothing else — no score is compared, nothing is
  * inferred from a number looking "edited".
@@ -198,7 +198,7 @@ export const STANDINGS_OVERRIDES_UNKNOWN_COPY =
 export function overriddenWeeksByTeam(matchups: readonly OverriddenMatchupSlice[]): Map<string, number[]> {
   const weeks = new Map<string, Set<number>>()
   for (const m of matchups) {
-    if (m.is_overridden !== true || m.round_type === 'playoff') continue
+    if (m.is_overridden !== true || (m.round_type !== 'regular' && m.round_type !== 'secondary')) continue
     for (const teamId of [m.home_team_id, m.away_team_id]) {
       if (!teamId) continue
       const set = weeks.get(teamId) ?? new Set<number>()

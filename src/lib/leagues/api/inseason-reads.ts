@@ -129,3 +129,10 @@ export function assertBelowPostgrestCap(rows: readonly unknown[], what: string):
   }
   return null
 }
+
+/** A league's games in stored order, the losers bracket last ("consolation"
+ *  sorts before "playoff" by name): every list, and the matchup page's
+ *  opening game, leads with the playoffs. */
+export function playoffsFirst<T extends { round_type: string }>(rows: readonly T[]): T[] {
+  return [...rows.filter((r) => r.round_type !== 'consolation'), ...rows.filter((r) => r.round_type === 'consolation')]
+}

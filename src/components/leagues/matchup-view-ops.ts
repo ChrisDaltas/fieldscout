@@ -31,6 +31,13 @@ export { formatPoints }
 // ---------------------------------------------------------------------------
 
 export const NO_MATCHUPS_COPY = 'No matchups on record for this week.'
+export const LOSERS_BRACKET_LABEL = 'Losers bracket'
+const POSTSEASON_LABELS: Readonly<Record<string, string>> = { playoff: 'Playoffs', consolation: LOSERS_BRACKET_LABEL, third_place: 'Third place' }
+/** Which postseason bracket a game belongs to, in words — null for a
+ *  regular-season game (and its second-opponent twin). */
+export function postseasonLabel(roundType: string): string | null {
+  return POSTSEASON_LABELS[roundType] ?? null
+}
 /** A playoff week before its round exists: the bracket is (re)built at the
  *  prior stage's ROLLOVER (`nfl_weeks.last_game_ends_at` — Q39 (E), 118). */
 export const PLAYOFF_ROUND_PENDING_COPY = 'Playoff week — the pairings appear when the previous round rolls over.'

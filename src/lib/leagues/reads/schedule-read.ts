@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { LeagueSchedule, ScheduleMatchup, ScheduleMedianResult, ScheduleWeek } from '@/hooks/use-schedule'
-import { POSTGREST_ROW_CAP } from '@/lib/leagues/api/inseason-reads'
+import { playoffsFirst, POSTGREST_ROW_CAP } from '@/lib/leagues/api/inseason-reads'
 import type { Database } from '@/types/database'
 
 /**
@@ -56,7 +56,7 @@ export async function readLeagueSchedule(supabase: SupabaseClient<Database>, lea
   }
   return {
     weeks: (weeksRes.data ?? []) as ScheduleWeek[],
-    matchups: (matchupsRes.data ?? []) as ScheduleMatchup[],
+    matchups: playoffsFirst((matchupsRes.data ?? []) as ScheduleMatchup[]),
     median_results: medianResults,
   }
 }

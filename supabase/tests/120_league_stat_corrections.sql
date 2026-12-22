@@ -649,7 +649,7 @@ select is(
   (select (r ->> 'league_id') || ' ' || (r ->> 'action') || ' round ' || (r ->> 'round') || ' ' || (r ->> 'source') || ' ' || (r ->> 'games') || ' flipped=' || (r ->> 'status_flipped')
    from (select current_setting('pgtap.k3')::jsonb as r) x)
   || ' ' || (select status from leagues where id = 'b1200000-0000-4000-8000-00000000000b')
-  || ' ' || (select count(*)::text from matchups where league_id = 'b1200000-0000-4000-8000-00000000000b' and week = 3 and round_type <> 'secondary'),
+  || ' ' || (select count(*)::text from matchups where league_id = 'b1200000-0000-4000-8000-00000000000b' and week = 3 and round_type = 'playoff'),   -- 228: the losers bracket's game is its own (pgTAP 177)
   'b1200000-0000-4000-8000-00000000000b built round 1 provisional 1:c1200000-0000-4000-8000-000000000011v2:c1200000-0000-4000-8000-000000000013 flipped=true playoffs 1',
   'K3 F476 AT ONCE: score_bracket_resync runs the ONE bracket writer at the caller''s instant — round 1 BUILT from the re-scored week (seed 1 Bees One v seed 2 Bees Three), the league into its playoffs, the round-1 row written');
 

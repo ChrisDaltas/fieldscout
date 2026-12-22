@@ -1526,8 +1526,8 @@ export function FormatGroup({
       />
       <ToggleRow
         id="set-consolation"
-        label="Consolation bracket"
-        hint={hintFor('consolation_bracket', 'Toilet bowl for non-playoff teams.')}
+        label="Losers bracket"
+        hint={hintFor('consolation_bracket', 'Teams that miss the playoffs play each other. Win and you keep playing.')}
         disabled={closed('consolation_bracket')}
         checked={s.consolation_bracket}
         onCheckedChange={(consolation_bracket) => onSettings({ consolation_bracket })}

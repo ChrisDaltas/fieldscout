@@ -1,4 +1,4 @@
-import { NO_MATCHUPS_COPY, PLAYOFF_ROUND_PENDING_COPY, teamScoreCell } from '@/components/leagues/matchup-view-ops'
+import { LOSERS_BRACKET_LABEL, NO_MATCHUPS_COPY, PLAYOFF_ROUND_PENDING_COPY, teamScoreCell } from '@/components/leagues/matchup-view-ops'
 import type { MatchupCell, WeekCell } from '@/components/leagues/schedule-view-ops'
 
 /**
@@ -81,7 +81,7 @@ export interface PhoneSide {
 export interface PhoneRow {
   id: string
   roundType: string
-  /** Consolation / Third place games say so; the title game and every
+  /** Losers bracket / Third place games say so; the title game and every
    *  regular-season game need no tag. */
   tag: string | null
   /** The filtered team (else yours, else the home team) on top. */
@@ -112,7 +112,7 @@ export interface PhoneWeek {
 }
 
 const ROUND_TAGS: Readonly<Record<string, string>> = {
-  consolation: 'Consolation',
+  consolation: LOSERS_BRACKET_LABEL,
   third_place: 'Third place',
 }
 
