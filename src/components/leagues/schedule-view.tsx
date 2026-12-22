@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { commishMatchupHref } from './activity-page-ops'
 import { Crest, TeamNameLink, LeaguePageTitle } from './league-cells'
 import { currentWeekOf } from './lineup-editor-ops'
-import { teamScoreCell } from './matchup-view-ops'
+import { LOSERS_BRACKET_LABEL, teamScoreCell } from './matchup-view-ops'
 import {
   NO_SCHEDULE_COPY,
   SCHEDULE_COMMISH_HINT_COPY,
@@ -284,6 +284,7 @@ function MatchupRowView({
           <Badge variant="stroke">bye</Badge>
         )}
         <span className="ml-auto flex items-center gap-1.5">
+          {row.round_type === 'consolation' && <Badge variant="stroke">{LOSERS_BRACKET_LABEL}</Badge>}
           {row.round_type === 'secondary' && <Badge variant="stroke">second game</Badge>}
           {row.result === 'tie' && <Badge variant="yellow">tie</Badge>}
           {/* §10.3 / F233(d): the ✸ badge lands on the log — this week, this matchup's teams. */}

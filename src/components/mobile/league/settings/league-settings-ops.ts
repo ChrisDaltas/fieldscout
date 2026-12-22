@@ -428,7 +428,7 @@ export function playoffsPage(s: LeagueSettings): PlayoffsPage {
         title: 'Other',
         rows: [
           { key: 'round', label: 'Weeks per round', value: plural(s.playoff_weeks_per_round, 'week') },
-          { key: 'consolation', label: 'Consolation bracket', value: onOff(s.consolation_bracket) },
+          { key: 'consolation', label: 'Losers bracket', value: onOff(s.consolation_bracket) },
           { key: 'reseed', label: 'Reseed each round', value: onOff(s.playoff_reseed) },
           { key: 'third', label: 'Third-place game', value: onOff(s.third_place_game) },
         ],

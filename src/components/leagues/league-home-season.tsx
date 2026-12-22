@@ -61,6 +61,7 @@ import {
   leaderboardRows,
   resultChip,
   sideResult,
+  LOSERS_BRACKET_LABEL,
   splitRows,
   teamName,
   teamScoreCell,
@@ -461,6 +462,7 @@ function ScoreboardMatchup({
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-2">
+        {row.round_type === 'consolation' && <Badge variant="stroke">{LOSERS_BRACKET_LABEL}</Badge>}
         {row.is_overridden && (
           <Badge variant="stroke-purple" title={OVERRIDDEN_TITLE} data-overridden>
             {OVERRIDDEN_LABEL}

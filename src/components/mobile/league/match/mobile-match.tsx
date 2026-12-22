@@ -40,6 +40,7 @@ import {
   resultChip,
   secondChip,
   sideResult,
+  postseasonLabel,
   splitRows,
   starterCell,
   teamName,
@@ -621,7 +622,7 @@ function MatchCard({
   const managers = useMemo(() => managersByTeam(detail.members), [detail.members])
   // Who's online (gap list §3 #25): each side's avatar lights up with its manager.
   const teamOnline = useTeamOnline(detail.members)
-  const playoff = row.round_type === 'playoff'
+  const postseason = postseasonLabel(row.round_type)
   const median = { a: medianRow(doc, a, detail.settings.median_game), b: b ? medianRow(doc, b, detail.settings.median_game) : null }
   const second = { a: secondChip(doc, a, detail.settings.second_opponent), b: b ? secondChip(doc, b, detail.settings.second_opponent) : null }
   const extras = median.a || median.b || second.a || second.b
@@ -646,13 +647,13 @@ function MatchCard({
 
   return (
     <div className="overflow-hidden rounded-[18px] bg-m-b1" data-matchup={row.id} data-matchup-status={row.status}>
-      {/* App-only (desktop's "Week N · Playoffs"): a playoff game says so. */}
-      {playoff && (
+      {/* App-only (desktop's "Week N · Playoffs"): a playoff or losers-bracket game says so. */}
+      {postseason && (
         <div className="px-3 pt-3 text-center text-[11px] font-semibold text-m-t3" data-playoff>
-          Week {doc.week} · Playoffs
+          Week {doc.week} · {postseason}
         </div>
       )}
-      <div className={cn('grid grid-cols-[minmax(0,1fr)_30px_minmax(0,1fr)] items-center gap-2 px-3 pb-3', playoff ? 'pt-2' : 'pt-3.5')}>
+      <div className={cn('grid grid-cols-[minmax(0,1fr)_30px_minmax(0,1fr)] items-center gap-2 px-3 pb-3', postseason ? 'pt-2' : 'pt-3.5')}>
         {side(a, projA, false)}
         <div className="flex size-[30px] items-center justify-center rounded-full bg-m-b0 text-[11px] font-semibold text-m-t3">vs</div>
         {b ? (

@@ -4,15 +4,19 @@ import Link from 'next/link'
 import { useMemo } from 'react'
 
 import { teamPageHref } from '@/components/leagues/league-cells'
-import type { ScoreCell } from '@/components/leagues/matchup-view-ops'
+import { LOSERS_BRACKET_LABEL, type ScoreCell } from '@/components/leagues/matchup-view-ops'
 import {
   AWAITING_BUILD_COPY,
+  LOSERS_BRACKET_COPY,
   PROJECTED_TITLE,
   TBD_LABEL,
   bracketProjectionWeeks,
   bracketShape,
   bracketTotalCell,
   gamePlayed,
+  losersBracketOf,
+  losersLeftOutCopy,
+  losersRoundLabel,
   pointsRaceCopy,
   projectionBasisCopy,
   roundLabel,
@@ -23,7 +27,7 @@ import {
 } from '@/components/leagues/playoff-bracket-ops'
 import { M_PROJ_TEXT } from '@/components/players/projected-points'
 import { useTeamProjectionsByWeek } from '@/hooks/use-team-week-projections'
-import type { BracketGame, PlayoffBracket, ProjectedPair } from '@/lib/leagues/api/playoffs-service'
+import type { BracketGame, PlayoffBracket, PlayoffBracketDoc, ProjectedPair } from '@/lib/leagues/api/playoffs-service'
 import { cn } from '@/lib/utils'
 
 import { CenteredNote, SkeletonBlocks, TeamAvatar } from './league-bits'
@@ -114,7 +118,57 @@ export function MobileBracket({
           </section>
         )
       })}
+      <LosersBracket doc={doc} name={name} av={av} projectedOf={projectedOf} />
     </div>
+  )
+}
+
+/** The losers bracket under the title bracket (§11.5, v2.16.123): the same
+ *  cards, no gold ring — that is the championship's. */
+function LosersBracket({ doc, name, av, projectedOf }: { doc: PlayoffBracketDoc; name: Name; av: Av; projectedOf: BracketProjectedOf }) {
+  const losers = losersBracketOf(doc)
+  if (!losers) return null
+  const leftOut = losersLeftOutCopy(losers.left_out.map(name))
+  return (
+    <section className="mt-2 flex flex-col gap-3" aria-label={LOSERS_BRACKET_LABEL} data-losers-bracket>
+      <div className="flex flex-col gap-1 px-1">
+        <h3 className="text-[17px] font-semibold tracking-[-0.01em] text-m-t1">{LOSERS_BRACKET_LABEL}</h3>
+        <p className="text-[12px] font-medium leading-[1.35] text-m-t3">{LOSERS_BRACKET_COPY}</p>
+        {leftOut && (
+          <p className="text-[12px] font-medium leading-[1.35] text-m-t3" data-losers-left-out>
+            {leftOut}
+          </p>
+        )}
+      </div>
+      {losers.winner_team_id && (
+        <Link href={teamPageHref(doc.league_id, losers.winner_team_id)} className="flex items-center gap-2.5 rounded-[14px] bg-m-b1 p-3 active:bg-m-b2" data-losers-winner={losers.winner_team_id}>
+          <TeamAvatar name={name(losers.winner_team_id)} className={av(losers.winner_team_id)} />
+          <span className="flex min-w-0 flex-col">
+            <span className="text-[11px] font-medium text-m-t3">Losers bracket winner</span>
+            <span className="truncate text-[13px] font-semibold text-m-t1">{name(losers.winner_team_id)}</span>
+          </span>
+        </Link>
+      )}
+      {losers.round_list.map((round) => {
+        const label = losersRoundLabel(round.round, losers.rounds)
+        const weeks = round.weeks.map((w) => w.week)
+        return (
+          <section key={round.round} className="flex flex-col gap-2" aria-label={`${LOSERS_BRACKET_LABEL}: ${label}`}>
+            <div className="flex items-baseline gap-2 px-1">
+              <span className="text-[13px] font-semibold text-m-t1">{label}</span>
+              <span className="text-[11px] font-medium text-m-t3">{weeks.length > 1 ? `Weeks ${weeks[0]}–${weeks[weeks.length - 1]}` : `Week ${weeks[0]}`}</span>
+            </div>
+            {round.built
+              ? round.games.map((game, g) => (
+                  <GameCard key={g} game={game} name={name} av={av} champ={false} leagueId={doc.league_id} weekStatusOf={roundWeekStatus(round)} projectedOf={projectedOf} />
+                ))
+              : round.round === 1 && losers.projected_round_1
+                ? losers.projected_round_1.map((pair, g) => <ProjectedCard key={g} pair={pair} name={name} av={av} champ={false} leagueId={doc.league_id} />)
+                : Array.from({ length: tbdSlots(round) }, (_, g) => <TbdCard key={g} champ={false} />)}
+          </section>
+        )
+      })}
+    </section>
   )
 }
 

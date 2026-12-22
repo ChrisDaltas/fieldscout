@@ -318,14 +318,14 @@ select is(
   'commish_setting_policy:f:search_path="":f finalize_matchups:t:search_path="":f trade_execute_internal:f:search_path="":f trade_tick:f:search_path="":f trade_vote_veto_internal:f:search_path="":f',
   'A1 form unchanged: finalize_matchups SECURITY DEFINER, the rest not; search_path '''' on all five; anon executes none');
 select is(
-  (select string_agg(p.proname || '=' || md5(pg_temp.un183(pg_temp.un199(pg_temp.un201(pg_temp.un212(pg_temp.un216(p.prosrc)))))), ' ' order by p.proname)
+  (select string_agg(p.proname || '=' || md5(pg_temp.un183(pg_temp.un199(pg_temp.un201(pg_temp.un212(pg_temp.un216(regexp_replace(p.prosrc, E'[^\n]*-- 228 / F212[^\n]*\n', '', 'g'))))))), ' ' order by p.proname)   -- 228 (F212): the losers-bracket lines removed first
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and p.proname in ('commish_setting_policy', 'finalize_matchups', 'trade_execute_internal', 'trade_tick', 'trade_vote_veto_internal')),
   'commish_setting_policy=2550d16b263ed670fecf42883931315e finalize_matchups=5239ab311af797a401bb91d00d78f9bd trade_execute_internal=dae3b9d576251356c39932bd7649177f trade_tick=c45ab31cf5c172eadc4e4566d7dd18b0 trade_vote_veto_internal=0e7abc429e88101e59a828c890eb65a0',
   'A2 the five live prosrc md5s — 180 as written (stored literals; 183''s two finalize_matchups pause lines reversed first — L.G1.3)');
 select is(
-  (select string_agg(p.proname || '=' || md5(pg_temp.un180(pg_temp.un183(pg_temp.un199(pg_temp.un201(pg_temp.un212(pg_temp.un216(p.prosrc))))))), ' ' order by p.proname)
+  (select string_agg(p.proname || '=' || md5(pg_temp.un180(pg_temp.un183(pg_temp.un199(pg_temp.un201(pg_temp.un212(pg_temp.un216(regexp_replace(p.prosrc, E'[^\n]*-- 228 / F212[^\n]*\n', '', 'g')))))))), ' ' order by p.proname)   -- 228 (F212): the losers-bracket lines removed first
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public'
      and p.proname in ('commish_setting_policy', 'finalize_matchups', 'trade_execute_internal', 'trade_tick', 'trade_vote_veto_internal')),

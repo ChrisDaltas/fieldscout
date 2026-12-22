@@ -20,6 +20,7 @@ import { CHAMPION_UNRECORDED_COPY } from './league-home-season-ops'
 import {
   AWAITING_BUILD_COPY,
   BUILT_TITLE,
+  LOSERS_BRACKET_COPY,
   PROJECTED_TITLE,
   SEEDED_BEFORE_CORRECTION_COPY,
   SEEDED_BEFORE_CORRECTION_TITLE,
@@ -33,6 +34,9 @@ import {
   bracketTotalCell,
   bracketWeekCells,
   gamePlayed,
+  losersBracketOf,
+  losersLeftOutCopy,
+  losersRoundLabel,
   pointsRaceCopy,
   projectionBasisCopy,
   rolloverDisplay,
@@ -48,7 +52,7 @@ import {
   type ResultLink,
   type WeekStatusOf,
 } from './playoff-bracket-ops'
-import type { ScoreCell } from './matchup-view-ops'
+import { LOSERS_BRACKET_LABEL, type ScoreCell } from './matchup-view-ops'
 
 /**
  * PlayoffBracket (§16.2 `playoff-bracket`: "seeds, byes, reseed; commish
@@ -246,6 +250,15 @@ export function PlayoffBracket({
             })}
       </div>
 
+      <LosersBracket
+        doc={doc}
+        teamNames={teamNames}
+        myTeamId={myTeamId}
+        finalStandings={finalStandings}
+        projectedOf={projectedOf}
+        resultLinksOf={(game) => (compact || !overrideMode ? [] : commishResultLinks(myRole, doc.league_id, game))}
+      />
+
       {handPick && (
         <BracketHandPickTools leagueId={doc.league_id} round={picking?.round ?? null} game={picking?.game ?? null} teamNames={teamNames} onClose={() => setPickingId(null)} />
       )}
@@ -256,6 +269,84 @@ export function PlayoffBracket({
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
+
+/**
+ * The losers bracket under the title bracket (§11.5, v2.16.123): the same
+ * columns and game cards over the same document. No hand-pick door — the
+ * commissioner's pairing tool is the title bracket's — but a score is
+ * corrected from the game's matchup page like any other.
+ */
+function LosersBracket({
+  doc,
+  teamNames,
+  myTeamId,
+  finalStandings,
+  projectedOf,
+  resultLinksOf,
+}: {
+  doc: Extract<PlayoffBracketDoc, { kind: 'bracket' }>
+  teamNames: ReadonlyMap<string, string>
+  myTeamId: string | null
+  finalStandings: readonly Pick<StandingsRow, 'rank' | 'team_id'>[] | null
+  projectedOf: BracketProjectedOf
+  resultLinksOf: (game: BracketGame) => ResultLink[]
+}) {
+  const losers = losersBracketOf(doc)
+  if (!losers) return null
+  const leftOut = losersLeftOutCopy(losers.left_out.map((id) => teamName(teamNames, id)))
+  return (
+    <section className="mt-2 flex flex-col gap-3 border-t border-n-4 pt-4" aria-label={LOSERS_BRACKET_LABEL} data-losers-bracket>
+      <header className="flex flex-wrap items-center gap-2">
+        <h3 className="text-[15px] font-bold tracking-[-0.02em] text-ink">{LOSERS_BRACKET_LABEL}</h3>
+        {losers.projected_round_1 && <Badge variant="stroke-purple">Projected</Badge>}
+        <span className="text-[10px] font-semibold text-n-6">{LOSERS_BRACKET_COPY}</span>
+      </header>
+      {leftOut && (
+        <p className="text-[11px] font-medium text-n-3" data-losers-left-out>
+          {leftOut}
+        </p>
+      )}
+      {losers.winner_team_id && (
+        <p className="rounded-2xl bg-surface-sunken px-[15px] py-3 text-[12px] font-bold text-ink" data-losers-winner={losers.winner_team_id}>
+          Losers bracket winner ·{' '}
+          <TeamNameLink name={teamName(teamNames, losers.winner_team_id)} leagueId={doc.league_id} teamId={losers.winner_team_id} />
+        </p>
+      )}
+      <div className="flex flex-col gap-4 md:flex-row md:items-stretch md:overflow-x-auto md:pb-1">
+        {losers.round_list.map((round) => (
+          <RoundColumn
+            key={round.round}
+            label={losersRoundLabel(round.round, losers.rounds)}
+            badge={roundBadge(round)}
+            note={sourceLabel(round)}
+            correction={seededBeforeCorrection(doc, round, finalStandings)}
+            round={round.round}
+            connect={round.round < losers.rounds}
+          >
+            {round.built
+              ? round.games.map((game, i) => (
+                  <BuiltGame
+                    key={i}
+                    leagueId={doc.league_id}
+                    game={game}
+                    teamNames={teamNames}
+                    myTeamId={myTeamId}
+                    resultLinks={resultLinksOf(game)}
+                    weekStatusOf={roundWeekStatus(round)}
+                    projectedOf={projectedOf}
+                  />
+                ))
+              : round.round === 1 && losers.projected_round_1
+                ? losers.projected_round_1.map((pair, i) => (
+                    <ProjectedGame key={i} leagueId={doc.league_id} pair={pair} teamNames={teamNames} myTeamId={myTeamId} />
+                  ))
+                : Array.from({ length: tbdSlots(round) }, (_, i) => <TbdGame key={i} />)}
+          </RoundColumn>
+        ))}
+      </div>
+    </section>
+  )
+}
 
 /** The projected surface: round 1 from `projected_round_1` (or a TBD row
  *  of `bracket_size / 2` when the basis cannot seed it), every later round

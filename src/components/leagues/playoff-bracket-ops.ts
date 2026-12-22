@@ -5,6 +5,7 @@ import type {
   PlayoffBracket,
   PlayoffBracketDoc,
   ProjectionBasis,
+  LosersBracketDoc,
 } from '@/lib/leagues/api/playoffs-service'
 
 import { formatInstantInZone } from './league-home-states-ops'
@@ -103,6 +104,30 @@ export function projectionBasisCopy(basis: ProjectionBasis | null, playoffTeams:
   return `Based on ${final} and ${projected}.`
 }
 
+// ---------------------------------------------------------------------------
+// The losers bracket (§11.5, v2.16.123; migration 228)
+// ---------------------------------------------------------------------------
+
+export const LOSERS_BRACKET_COPY = 'For the teams that missed the playoffs. Win and you keep playing.'
+
+/** The losers bracket when it has games to show: null when the setting is
+ *  off, when fewer than two teams are out, or before migration 228. */
+export function losersBracketOf(doc: PlayoffBracketDoc): LosersBracketDoc | null {
+  const losers = doc.losers_bracket
+  return losers?.enabled && losers.reason === null && losers.rounds > 0 ? losers : null
+}
+
+export function losersRoundLabel(round: number, rounds: number): string {
+  return round === rounds ? 'Losers final' : roundLabel(round, rounds)
+}
+
+/** The eliminated teams the bracket has no room for, by name. */
+export function losersLeftOutCopy(names: readonly string[]): string | null {
+  if (names.length === 0) return null
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+  return `No game for ${list}: the best finishers fill the weeks that are left.`
+}
+
 export function pointsRaceCopy(kind: 'points_race' | 'no_playoffs'): string {
   return kind === 'points_race' ? POINTS_RACE_COPY : NO_PLAYOFFS_COPY
 }
@@ -169,7 +194,7 @@ export interface VerdictCopy {
  *  seed with `result` left `tie`; `bye`. Tense follows `final`. */
 export function verdictCopy(game: Pick<BracketGame, 'decided_by' | 'final' | 'weeks'>): VerdictCopy {
   const twoWeek = game.weeks.length > 1
-  if (game.decided_by === 'bye') return { label: 'Bye', title: 'A top seed sits out round 1 (bracket size − playoff teams).' }
+  if (game.decided_by === 'bye') return { label: 'Bye', title: 'The best seeds sit out the first round.' }
   if (game.decided_by === 'higher_seed') {
     return {
       label: game.final ? 'Tied — higher seed advances' : 'Tied — higher seed would advance',
@@ -273,7 +298,7 @@ export function bracketTotalCell(
 export function bracketProjectionWeeks(doc: PlayoffBracket): ProjectionWeek[] {
   if (doc.kind !== 'bracket') return []
   const byWeek = new Map<number, ProjectionWeek>()
-  for (const round of doc.round_list) {
+  for (const round of [...doc.round_list, ...(losersBracketOf(doc)?.round_list ?? [])]) {
     if (!round.built) continue
     const statusOf = roundWeekStatus(round)
     for (const game of round.games) {

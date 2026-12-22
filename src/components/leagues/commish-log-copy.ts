@@ -136,7 +136,7 @@ export const SETTING_WORDS: Readonly<Record<string, string>> = {
   playoff_weeks_per_round: 'weeks per playoff round',
   playoff_byes: 'playoff byes',
   playoff_reseed: 'playoff reseeding',
-  consolation_bracket: 'consolation bracket',
+  consolation_bracket: 'losers bracket',
   third_place_game: 'third-place game',
   schedule_mode: 'scoring format',
   median_game: 'median game',

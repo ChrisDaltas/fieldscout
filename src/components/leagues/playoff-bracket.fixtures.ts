@@ -10,7 +10,7 @@
  * Chicago, 03:00 in New York: the exact instant Q39 (E) argues about ("for
  * central and eastern timezones it's already hours into Tuesday").
  */
-import type { BracketGame, BracketRound, PlayoffBracketDoc, PlayoffPointsRace } from '@/lib/leagues/api/playoffs-service'
+import type { BracketGame, BracketRound, LosersBracketDoc, PlayoffBracketDoc, PlayoffPointsRace } from '@/lib/leagues/api/playoffs-service'
 
 export const T = {
   alpha: 'aaaaaaaa-0000-4000-8000-000000000001',
@@ -19,6 +19,12 @@ export const T = {
   delta: 'aaaaaaaa-0000-4000-8000-000000000004',
   echo: 'aaaaaaaa-0000-4000-8000-000000000005',
   foxtrot: 'aaaaaaaa-0000-4000-8000-000000000006',
+  golf: 'aaaaaaaa-0000-4000-8000-000000000007',
+  hotel: 'aaaaaaaa-0000-4000-8000-000000000008',
+  india: 'aaaaaaaa-0000-4000-8000-000000000009',
+  juliet: 'aaaaaaaa-0000-4000-8000-000000000010',
+  kilo: 'aaaaaaaa-0000-4000-8000-000000000011',
+  lima: 'aaaaaaaa-0000-4000-8000-000000000012',
 } as const
 
 export const BRACKET_NAMES = new Map<string, string>([
@@ -28,6 +34,12 @@ export const BRACKET_NAMES = new Map<string, string>([
   [T.delta, 'Delta'],
   [T.echo, 'Echo'],
   [T.foxtrot, 'Foxtrot'],
+  [T.golf, 'Golf'],
+  [T.hotel, 'Hotel'],
+  [T.india, 'India'],
+  [T.juliet, 'Juliet'],
+  [T.kilo, 'Kilo'],
+  [T.lima, 'Lima'],
 ])
 
 /** Tuesday 2099-12-15 08:00Z = Mon 12-14 midnight PT · 02:00 CT · 03:00 ET. */
@@ -345,3 +357,48 @@ export const NO_PLAYOFFS_COMPLETE_DOC: PlayoffPointsRace = {
   regular_season_final: true,
   champion_team_id: T.bravo,
 }
+
+/**
+ * THE LOSERS BRACKET (228's shape) beside `BUILT_DOC`: twelve teams, six out,
+ * switched on after round 1 — so weeks 16 and 17 hold four of them (7–10) and
+ * Kilo (11th) and Lima (12th) have no game. Week 16 is live: Golf 88.5 v
+ * Juliet, no score yet; India (9) leads Hotel (8). The final is not built.
+ */
+export const LOSERS_BRACKET: LosersBracketDoc = {
+  enabled: true,
+  reason: null,
+  eliminated_teams: 6,
+  teams: 4,
+  left_out: [T.kilo, T.lima],
+  entrants: [
+    { team_id: T.golf, seed: 7, line: 7 },
+    { team_id: T.hotel, seed: 8, line: 8 },
+    { team_id: T.india, seed: 9, line: 9 },
+    { team_id: T.juliet, seed: 10, line: 10 },
+  ],
+  bracket_size: 4,
+  rounds: 2,
+  start_round: 2,
+  start_week: 16,
+  foreign_rows: 0,
+  projected_round_1: null,
+  round_list: [
+    {
+      ...unbuiltRound(1, [16], 2),
+      playoff_round: 2,
+      weeks: [week(16, 'live')],
+      built: true,
+      source: 'final',
+      prior_stage_rolled: true,
+      prior_stage_final: true,
+      games: [
+        game({ home_team_id: T.golf, home_seed: 7, away_team_id: T.juliet, away_seed: 10, winner_team_id: T.golf, decided_by: 'points', home_total: 88.5, away_total: 0, final: false, weeks: [{ week: 16, matchup_id: 'm-l1-a', home_score: 88.5, away_score: null, status: 'live', result: null, is_overridden: false }] }),
+        game({ home_team_id: T.hotel, home_seed: 8, away_team_id: T.india, away_seed: 9, winner_team_id: T.india, decided_by: 'points', home_total: 70, away_total: 71.25, final: false, weeks: [{ week: 16, matchup_id: 'm-l1-b', home_score: 70, away_score: 71.25, status: 'live', result: null, is_overridden: false }] }),
+      ],
+    },
+    { ...unbuiltRound(2, [17], 1), playoff_round: 3 },
+  ],
+  next_round: 2,
+  winner_team_id: null,
+}
+export const BUILT_WITH_LOSERS_DOC: PlayoffBracketDoc = { ...BUILT_DOC, losers_bracket: LOSERS_BRACKET }

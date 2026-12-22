@@ -56,7 +56,7 @@ import { z } from 'zod'
 
 import type { Database, Json } from '@/types/database'
 
-import { assertBelowPostgrestCap, assertLeagueMember } from './inseason-reads'
+import { assertBelowPostgrestCap, assertLeagueMember, playoffsFirst } from './inseason-reads'
 import type { ServiceResult } from './leagues-service'
 
 type Supabase = SupabaseClient<Database>
@@ -202,7 +202,7 @@ export async function readMatchups(
   }
 
   const teams = teamsRes.data ?? []
-  const matchups = (matchupsRes.data ?? []) as MatchupRow[]
+  const matchups = playoffsFirst((matchupsRes.data ?? []) as MatchupRow[])
   const results = (resultsRes.data ?? []) as TeamWeekResultRow[]
   for (const [rows, what] of [
     [teams, 'teams'],

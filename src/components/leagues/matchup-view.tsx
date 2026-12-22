@@ -78,6 +78,7 @@ import {
   secondChip,
   selectedMatchup,
   sideResult,
+  postseasonLabel,
   splitRows,
   starterCell,
   teamName,
@@ -490,7 +491,7 @@ export function Scoreboard({
           <div className="flex flex-col items-center gap-1 text-center">
             <span className="whitespace-nowrap text-[10px] font-semibold text-n-6">
               Week <span className="fs-num">{doc.week}</span>
-              {row.round_type === 'playoff' && ' · Playoffs'}
+              {postseasonLabel(row.round_type) && ` · ${postseasonLabel(row.round_type)}`}
             </span>
             <span className="flex h-[29px] w-[29px] items-center justify-center rounded-full bg-surface-control text-[9px] font-bold text-n-6">vs</span>
             {row.is_overridden && (

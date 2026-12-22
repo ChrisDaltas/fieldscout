@@ -387,7 +387,7 @@ export const leagueSettingsSchema = z.strictObject({
   playoff_weeks_per_round: z.union([z.literal(1), z.literal(2)]).default(1),
   playoff_byes: z.literal('auto').default('auto'), // derived from bracket size (§7.3.1)
   playoff_reseed: z.boolean().default(true),
-  consolation_bracket: z.boolean().default(false),
+  consolation_bracket: z.boolean().default(true), // the losers bracket (§11.5, v2.16.123: on by default)
   third_place_game: z.boolean().default(false),
   schedule_mode: z.enum(['h2h', 'total_points']).default('h2h'),
   median_game: z.boolean().default(false),

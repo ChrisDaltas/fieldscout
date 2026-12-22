@@ -793,7 +793,7 @@ create function pg_temp.un184(p_src text) returns text language sql as $un184$
   select regexp_replace(p_src, E'\n[^\n]*   -- 184 / L\\.G1\\.4 \\(TD7\\)', '', 'g')
 $un184$;
 select is(
-  (select string_agg(p.proname || '=' || md5(pg_temp.un166(pg_temp.un169(pg_temp.un181(pg_temp.un183(pg_temp.un184(pg_temp.un199(pg_temp.un200(pg_temp.un201(p.prosrc))))))))), ' ' order by p.proname)
+  (select string_agg(p.proname || '=' || md5(pg_temp.un166(pg_temp.un169(pg_temp.un181(pg_temp.un183(pg_temp.un184(pg_temp.un199(pg_temp.un200(pg_temp.un201(regexp_replace(p.prosrc, E'[^\n]*-- 228 / F212[^\n]*\n', '', 'g')))))))))), ' ' order by p.proname)   -- 228 (F212): the losers-bracket lines removed first
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in ('set_lineup_internal', 'lineup_autopilot_internal', 'lineup_lock_tick', 'lineup_player_kickoff_internal',
                                                  'lineup_played_internal', 'lineup_record_kicked_off_internal', 'lineup_kept_starter_internal',
