@@ -41,7 +41,7 @@ Top to bottom, all from the latest finished NFL week unless noted:
 | Teams | 32 logos → that team's clips, newest first |
 | New this week | Every clip, newest first |
 
-Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows are not subject to it). **Search** at the top is the app's existing player search; picking a player shows every clip of his, featured first, then newest first. `?player=<id>` and `?team=<abbr>` are the two list views, so back and sharing work.
+Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows are not subject to it). **Search** at the top is the app's existing player search; picking a player shows every clip of his, featured first, then newest first. `?player=<id>` and `?team=<abbr>` are the two list views, so back and sharing work. On every other `/app` page `?player=` opens the full player window; `PlayerModalUrlSync` leaves it alone here.
 
 **Card:** 16:9 thumbnail, duration chip, play mark white or black (never red), two-line title, meta line (player · team · Wk N), points when it is a player clip, source name, and a small "opens YouTube" icon.
 
