@@ -21,7 +21,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(65);
+select plan(67);
 
 -- ---------------------------------------------------------------------------
 -- A. Form
@@ -312,6 +312,17 @@ insert into matchups (league_id, season, week, round_type, home_team_id, away_te
 values (pg_temp.lg('B'), 2026, 7, 'playoff', pg_temp.tm('B', 1), pg_temp.tm('B', 5), 1, 4, 'live'), (pg_temp.lg('B'), 2026, 7, 'playoff', pg_temp.tm('B', 2), pg_temp.tm('B', 3), 2, 3, 'live');
 select is(public.losers_bracket_sync_internal(pg_temp.lg('B'), '2026-10-21 05:00:00+00') ->> 'action', 'rebuilt', 'H8 no team is left in both brackets');
 select is((select count(*)::int from matchups where league_id = pg_temp.lg('B') and week = 7 and round_type = 'consolation' and pg_temp.tm('B', 5) in (home_team_id, away_team_id)), 0, 'H9 …the team is in the playoffs only');
+rollback to savepoint clean;
+-- H9b: a commissioner's score fix on a losers game, and the next round follows it.
+select pg_temp.run('B', '2026-10-27 04:00:00+00');
+select set_config('pgtap.before', pg_temp.g('B', 8), true);
+select set_config('request.jwt.claims', '{"sub": "17700000-0000-4000-8000-000000000001", "role": "authenticated"}', true);
+select lives_ok(format('select public.commish_matchup_override_internal(p_league_id => %L, p_matchup_id => %L, p_home => 1, p_away => 300, p_winner => null, p_action_id => %L, p_at => %L, p_reason => %L, p_verb => %L)',
+  pg_temp.lg('B'), (select id from matchups where league_id = pg_temp.lg('B') and week = 7 and round_type = 'consolation' and home_seed = 5), '17700000-0000-4000-b000-000000000001', '2026-10-27 05:00:00+00', 'pgtap', 'commish_edit_score'),
+  'H9b a commissioner can fix a losers game''s score');
+select set_config('request.jwt.claims', '', true);
+select pg_temp.run('B', '2026-10-27 06:00:00+00');
+select is(current_setting('pgtap.before') || ' → ' || pg_temp.g('B', 8), '5v6 → 6v8', 'H9c …and the unplayed final is re-paired from it');
 rollback to savepoint clean;
 -- H10: a losers row nobody seeded is named and never touched.
 insert into matchups (league_id, season, week, round_type, home_team_id, away_team_id, status) values (pg_temp.lg('B'), 2026, 8, 'consolation', pg_temp.tm('B', 9), pg_temp.tm('B', 10), 'scheduled');
