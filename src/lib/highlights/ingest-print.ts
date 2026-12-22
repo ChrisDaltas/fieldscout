@@ -1,0 +1,34 @@
+import type { IngestHighlightsReport, VideoDecision } from './ingest'
+
+/** Plain-text output for the two highlights scripts. */
+
+export function decisionLine(d: VideoDecision, playerName: (id: string) => string): string {
+  if (!d.reading) return `- [${d.source}] ${d.title || d.youtubeId}  (${d.dropped})`
+  const { type, season, week, game, players } = d.reading
+  const featured = players.find((p) => p.role === 'featured')
+  const facts = [
+    type,
+    `${season} week ${week ?? '?'}`,
+    game.gameId ? `game ${game.gameId}` : `no game: ${game.reason}`,
+    featured ? `about ${playerName(featured.playerId)}` : 'no featured player',
+  ]
+  return `+ [${d.source}] ${d.title}  (${facts.join(', ')})`
+}
+
+export function reportLines(r: IngestHighlightsReport): string[] {
+  const { totals: t, recheck: c } = r
+  return [
+    `season ${r.season}: ${r.players} players, ${r.games} games`,
+    ...r.sources.map((s) => {
+      const why = [s.error, s.note].filter(Boolean).join('; ')
+      return `${s.key.padEnd(4)} ${s.status.padEnd(10)} ${s.listed} uploads, ${s.new} new, ${s.known} known, ${s.dropped} dropped${why ? ` — ${why}` : ''}`
+    }),
+    ...(r.skipped.length > 0 ? [`switched off: ${r.skipped.join(', ')}`] : []),
+    `total: ${t.listed} uploads, ${t.new} new, ${t.known} known, ${t.dropped} dropped`,
+    ...(r.nothingNew ? [`nothing new: ${r.nothingNew}`] : []),
+    `names not matched: ${r.refusedNames.map((n) => `${n.name} (${n.reason}, ${n.count})`).join('; ') || 'none'}`,
+    `re-check: ${c.checked} of ${c.due} checked, ${c.updated} updated, ${c.gone} gone, ${c.expired} expired, ${c.left} left${c.error ? ` — ${c.error}` : ''}`,
+    `quota units: ${r.quotaUnits}${r.halted ? `; ${r.halted}` : ''}`,
+    `outcome: ${r.outcome}${r.dryRun ? ' (dry run: nothing was written)' : ''}`,
+  ]
+}

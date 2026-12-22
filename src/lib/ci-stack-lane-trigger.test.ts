@@ -101,10 +101,15 @@ const SOURCE_PATHS = [
   'src/lib/email/**',
   // D486(10): the player page's core-stats read.
   'src/lib/players/**',
+  // HL.3: the Highlights ingest.
+  'src/lib/highlights/**',
   'src/lib/nfl-teams.ts',
   // M7 L.F2.8: the profiles column list the hardening wire suite reads by.
   'src/lib/auth/profile-columns.ts',
   'src/lib/scoring/personal-scoring-system.ts',
+  // HL.3a: the highlights ingest matches names with the news matcher.
+  'src/lib/news/**',
+  'src/lib/personas/feeds.ts',
   'src/utils/**',
   'src/types/database.ts',
   // Gap list §3 #4: links-service's link cap lives with the other list limits.
