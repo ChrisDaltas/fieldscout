@@ -5,7 +5,7 @@ import { EMPTY_HUB, HUB, PATRIOTS_LIST } from '@/components/highlights/highlight
 import { highlightClipsUrl, readHighlightClips, readHighlightsHub } from './use-highlights'
 
 function answer(status: number, body: unknown) {
-  const fetchMock = vi.fn(async (_url: string) => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
+  const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
 }
