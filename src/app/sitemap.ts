@@ -15,8 +15,12 @@ import { createServerClient } from '@/lib/supabase/server'
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
 
+  const tools: MetadataRoute.Sitemap = [
+    { url: `${base}/trade-calculator`, changeFrequency: 'daily', priority: 0.8 },
+  ]
+
   if (!featureFlags.personas) {
-    return [{ url: base, changeFrequency: 'daily', priority: 1 }]
+    return [{ url: base, changeFrequency: 'daily', priority: 1 }, ...tools]
   }
 
   const supabase = await createServerClient()
@@ -37,6 +41,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const entries: MetadataRoute.Sitemap = [
     { url: base, changeFrequency: 'daily', priority: 1 },
+    ...tools,
     { url: `${base}/personas`, changeFrequency: 'weekly', priority: 0.8 },
   ]
 

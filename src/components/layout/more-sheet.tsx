@@ -34,6 +34,12 @@ export function MoreSheet({ open, onOpenChange }: MoreSheetProps) {
 
         <ul className="mt-3">
           <Row href="/app/stats" icon="chart" label="My stats" onClick={close} />
+          <Row
+            href="/app/trade-calculator"
+            icon="transfer"
+            label="Trade calculator"
+            onClick={close}
+          />
           {/* Practice drafts (MP.9; ruling §3.7) — the mobile half of the
               row `sidebar.tsx`'s MORE_ITEMS carries. Same label, same icon,
               same flag, and `mockDrafts` alone: with `leagues` off this row

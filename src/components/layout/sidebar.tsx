@@ -77,6 +77,12 @@ const MORE_ITEMS: NavEntry[] = [
     icon: 'chart',
     matchPrefix: '/app/stats',
   },
+  {
+    href: '/app/trade-calculator',
+    label: 'Trade calculator',
+    icon: 'transfer',
+    matchPrefix: '/app/trade-calculator',
+  },
   // Practice drafts (MP.9; ruling §3.7). Gated on `mockDrafts` and nothing
   // else — with `leagues` off this row still renders, which is the whole of
   // E79/D231(3). The mobile half of this row lives in `more-sheet.tsx`: the

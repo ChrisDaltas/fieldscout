@@ -238,6 +238,14 @@ export async function middleware(request: NextRequest) {
     return redirectPreservingAuthCookies(appUrl, supabaseResponse)
   }
 
+  // The public trade calculator reads no cookies so it can be a cached page;
+  // signed-in visitors get the same calculator inside the app instead.
+  if (pathname === '/trade-calculator' && user) {
+    const appUrl = request.nextUrl.clone()
+    appUrl.pathname = '/app/trade-calculator'
+    return redirectPreservingAuthCookies(appUrl, supabaseResponse)
+  }
+
   // Signed-in visitors skip the public landing page and go to the app (F744).
   // This lives here, not in `src/app/page.tsx`, so the landing page reads no
   // cookies and builds as a static page — a page that renders per request has
