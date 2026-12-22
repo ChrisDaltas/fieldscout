@@ -141,7 +141,7 @@ export interface FindGameInput {
   /** Teams the title names, without the channel's own. */
   namedTeams: readonly string[]
   sourceTeam: string | null
-  /** The featured player's team: used when the title names no pair. */
+  /** The one team all the named players are on: used when the title names no team. */
   playerTeam?: string | null
 }
 
@@ -190,7 +190,9 @@ export function readVideo(
 
   const featured = pickFeatured(title, type, names)
   const namedTeams = teamsNamed(title, playerNames)
-  const game = findGame({ title, type, publishedAt, namedTeams, sourceTeam, playerTeam: featured?.team }, games)
+  const playerTeams = new Set(names.matches.map((m) => m.team))
+  const playerTeam = featured?.team ?? (playerTeams.size === 1 ? [...playerTeams][0] : null)
+  const game = findGame({ title, type, publishedAt, namedTeams, sourceTeam, playerTeam }, games)
   return {
     type,
     week: game.week,

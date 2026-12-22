@@ -13,7 +13,7 @@ const ROSTER: Record<string, string[]> = {
   CAR: ['Chuba Hubbard', 'Bryce Young', 'Tetairoa McMillan', 'Tommy Tremble'],
   CHI: ['Caleb Williams', 'Rome Odunze', 'Luther Burden III'],
   CIN: ["Ja'Marr Chase", 'Joe Burrow', 'Tee Higgins'],
-  CLE: ['Harold Fannin Jr.', 'Quinshon Judkins'],
+  CLE: ['Harold Fannin Jr.', 'Quinshon Judkins', 'Shedeur Sanders', 'KC Concepcion'],
   DAL: ['Dak Prescott', 'CeeDee Lamb', 'George Pickens', 'Javonte Williams'],
   DEN: ['Bo Nix', 'Courtland Sutton', 'Troy Franklin', 'Adam Trautman'],
   DET: ['Jahmyr Gibbs', 'Jameson Williams', 'Amon-Ra St. Brown', 'Jared Goff'],

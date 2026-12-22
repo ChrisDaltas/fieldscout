@@ -26,10 +26,21 @@ export function withoutPhrases(norm: string, phrases: readonly string[]): string
   return out.trim()
 }
 
+/** Removes normalized names from a raw title, however they are cased or
+ *  punctuated: "kc concepcion" takes out "K.C. CONCEPCION". */
+function withoutNames(title: string, names: readonly string[]): string {
+  let out = title.normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  for (const name of names) {
+    const words = name.split(' ').map((w) => [...w].join("[.'’]*"))
+    out = out.replace(new RegExp(`(?<![A-Za-z0-9])${words.join('[^A-Za-z0-9]+')}(?![A-Za-z0-9])`, 'gi'), ' / ')
+  }
+  return out
+}
+
 /**
  * Teams a title names, as abbreviations. Player names (normalized) are taken
- * out first, so Dallas Goedert does not name the Cowboys. "New York" and
- * "Los Angeles" alone name nobody.
+ * out first, so Dallas Goedert does not name the Cowboys nor KC Concepcion the
+ * Chiefs. "New York" and "Los Angeles" alone name nobody.
  */
 export function teamsNamed(title: string, playerNames: readonly string[] = []): string[] {
   const found = new Set<string>()
@@ -39,7 +50,7 @@ export function teamsNamed(title: string, playerNames: readonly string[] = []): 
       if (NFL_TEAMS[abbr]) found.add(abbr)
     }
   }
-  const raw = quietWordAbbreviations(title)
+  const raw = quietWordAbbreviations(withoutNames(title, playerNames))
   const norm = withoutPhrases(normalize(title), playerNames)
   for (const abbr of Object.keys(NFL_TEAMS)) if (mentionsTeam(raw, norm, abbr)) found.add(abbr)
   for (const word of norm.split(' ')) if (NICKNAMES[word]) found.add(NICKNAMES[word])

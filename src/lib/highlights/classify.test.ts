@@ -30,6 +30,24 @@ describe('classifyVideo', () => {
   })
 
   it.each([
+    "Bijan Robinson's best plays from career day vs. Titans | Week 14",
+    "Bijan Robinson's highlights in a career-best performance",
+    "Bijan Robinson's best plays in 100th career game",
+  ])('keeps one big game: %s', (title) => expect(classify(title, 'ATL', 120, ['bijan robinson'])).toBe('player_highlights'))
+
+  it.each([
+    'Bijan Robinson Career Highlights | Week 14',
+    "Bijan Robinson's career-best plays",
+    'Every Bijan Robinson career touchdown',
+  ])('drops a look back: %s', (title) => expect(classify(title, 'ATL', 120, ['bijan robinson'])).toBeNull())
+
+  it('needs more than a #highlights tag on a short clip', () => {
+    expect(classify('Sheeeesh #highlights', 'DEN', 15)).toBeNull()
+    expect(classify('Sheeeesh #touchdown #highlights', 'DEN', 15)).toBe('player_highlights')
+    expect(classify('Bo Nix, sheeeesh #highlight', 'DEN', 15, ['bo nix'])).toBe('player_highlights')
+  })
+
+  it.each([
     ['"ICE IN THE VEINS" | Geno Smith MIC\'D UP vs. Broncos', 'NYJ', 100],
     ['A todos les encanta un strip-sack de Myles Garrett', 'LAR', 30],
     ['The 2016 Atlanta Falcons | Highlights', 'ATL', 557],

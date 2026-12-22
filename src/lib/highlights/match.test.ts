@@ -86,6 +86,10 @@ describe('teamsNamed', () => {
     ['WHAT A PLAY THAT WAS, NO WAY', []],
     ['New York and Los Angeles', []],
   ])('%s', (title, want) => expect(teamsNamed(title).sort()).toEqual(want))
+  it.each(['KC CONCEPCION 66-YARD TD', "K.C. Concepcion's 66-yard TD"])('does not read the KC in a name as the Chiefs: %s', (title) => {
+    expect(teamsNamed(title, ['kc concepcion'])).toEqual([])
+    expect(teamsNamed(`${title} vs. KC`, ['kc concepcion'])).toEqual(['KC'])
+  })
   it('ignores a city that is a player’s name', () => {
     expect(teamsNamed("Parker Washington's best plays vs. Texans", ['parker washington'])).toEqual(['HOU'])
   })
@@ -139,6 +143,27 @@ describe('readVideo', () => {
       season: 2026,
       game: { gameId: '15-NE-KC' },
     })
+  })
+  describe('KC Concepcion, a Brown', () => {
+    const week14 = [
+      game(14, 'CIN', 'KC', '2026-12-13T18:00:00Z'),
+      game(14, 'CLE', 'TEN', '2026-12-13T18:00:00Z'),
+    ]
+    const clip = (title: string, sourceTeam: string | null) =>
+      readVideo({ title, sourceTeam, durationSeconds: 20, publishedAt: '2026-12-13T20:00:00Z' }, index, week14)
+
+    it('is matched to the Browns game when only the two Browns are named', () => {
+      const r = clip('SHEDEUR SANDERS TO KC CONCEPCION FOR A 66-YARD TD 😱⌚️', null)
+      expect(r).toMatchObject({ type: 'player_highlights', teams: [], game: { gameId: '14-CLE-TEN' } })
+    })
+    it.each([null, 'CLE'])('is matched to the game his title names (channel %s)', (source) => {
+      const r = clip("KC Concepcion's best plays from 2-TD game vs. Titans | Week 14", source)
+      expect(r?.game.gameId).toBe('14-CLE-TEN')
+      expect(r?.teams).not.toContain('KC')
+    })
+  })
+  it('finds no game from players on different teams', () => {
+    expect(read('Drake Maye and Patrick Mahomes trade touchdowns')?.game.reason).toBe('no_team')
   })
   it('is null for anything that is not a highlight', () => {
     expect(read('Mike Vrabel Press Conference', 'NE')).toBeNull()

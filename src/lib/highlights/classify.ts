@@ -40,9 +40,14 @@ const NOT_A_HIGHLIGHT = new RegExp(
     'fantasy|draft|uniforms?|vote|probowlvote|mascots?|puppies|pro ?bowl|practice|training camp|kids|madden',
     // Show names that would otherwise read as a game story.
     'baltimore ravens final drive|birdwatch|vault|final thoughts',
-    'memories|throwback|all time|in \\w+ history|career(?! high\\b| td| touchdown| int| catch| sack)',
+    'memories|throwback|all time|in \\w+ history',
   ].join('|')})\\b`,
 )
+
+/** "Career highlights" and "every career touchdown" look back over years.
+ *  "First career win", "career day" and "career-high" are one game. */
+const CAREER_LOOK_BACK =
+  /(?<!\b(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)) (?:nfl )?)\bcareer\b(?! (?:high|long|win|day|night|game|outing|performance|start|debut|best(?! (?:plays?|moments?|highlights?|catches|runs|throws|tds|touchdowns)\b))\b)/
 
 /** A question or an explainer: "How the Broncos earned…". */
 const EXPLAINER_START = /^(?:how|why|what s|whats|everything|inside|can the|will the|who)\b(?! runs)/
@@ -106,7 +111,7 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   const { sourceTeam, durationSeconds: length, playerNames = [] } = video
   const norm = normalize(video.title.replace(/&/g, ' and '))
   if (length !== null && length > MAX_SECONDS) return null
-  if (NOT_A_HIGHLIGHT.test(norm) || EXPLAINER_START.test(norm) || isForeign(norm)) return null
+  if (NOT_A_HIGHLIGHT.test(norm) || CAREER_LOOK_BACK.test(norm) || EXPLAINER_START.test(norm) || isForeign(norm)) return null
   if (isSomebodyOnSomething(video.title)) return null
   const season = seasonOf(video.publishedAt)
   if ([...norm.matchAll(/\b((?:19|20)\d{2})\b/g)].some((m) => Number(m[1]) < season)) return null
@@ -162,6 +167,8 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   }
 
   if (length !== null && length > SHORT_CLIP_SECONDS) return null
-  if (PLAY_WORD.test(norm)) return sourceTeam !== null && hasQuote(video.title) ? null : 'player_highlights'
+  // Some teams tag nearly every short "#highlights": alone it says nothing.
+  const played = playerNames.length > 0 ? norm : normalize(video.title.replace(/#highlights?\b/gi, ' '))
+  if (PLAY_WORD.test(played)) return sourceTeam !== null && hasQuote(video.title) ? null : 'player_highlights'
   return sourceTeam === null && playerNames.length > 0 ? 'player_highlights' : null
 }

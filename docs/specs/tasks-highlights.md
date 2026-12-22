@@ -67,4 +67,4 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 
 *(Builders add one short line each: what landed, anything that differs from this file, real follow-ups only.)*
 
-- **HL.2:** `readVideo()` (`match.ts`) is the one call the ingest needs; all 33 channel ids checked (Denver and Minnesota were fan accounts). 254 real titles: highlight-or-not precision 98.6%, featured player 97.7%; short team clips with only a surname or nickname get no featured player. The Data API does not mark Shorts: read `shortsPlaylistId()` to set `isShort`.
+- **HL.2:** `readVideo()` (`match.ts`) is the one call the ingest needs; all 33 channel ids checked (Denver and Minnesota were fan accounts). 266 real titles: highlight-or-not precision 98.6%, featured player 98.0%; short team clips with only a surname or nickname get no featured player. The Data API does not mark Shorts: read `shortsPlaylistId()` to set `isShort`.
