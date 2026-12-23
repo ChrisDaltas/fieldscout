@@ -1,25 +1,27 @@
-/** What the two Highlights routes answer when there is no list to give: every
+/** What the three Highlights routes answer when there is no list to give: every
  *  refusal and failure has a status, words to show, and is never cached. */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { GET as getClips } from './clips/route'
-import { GET as getHub } from './route'
+import { GET as getMine } from './mine/route'
+import { GET as getPage } from './route'
 
 type Answer = { data: unknown[] | null; error: { code?: string; message: string } | null; count?: number }
-const db = vi.hoisted(() => ({ tables: {} as Record<string, unknown> }))
+const db = vi.hoisted(() => ({ tables: {} as Record<string, unknown>, user: null as { id: string } | null }))
 
 /** A query that ignores its filters and answers per table. */
-vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({
-    from(table: string) {
-      const answer = (db.tables[table] ?? { data: [], error: null, count: 0 }) as Answer
-      const query: object = new Proxy({}, {
-        get: (_t, key) => (key === 'then' ? (done: (a: Answer) => unknown) => Promise.resolve(answer).then(done) : () => query),
-      })
-      return query
-    },
-  }),
+const client = vi.hoisted(() => () => ({
+  auth: { getUser: async () => ({ data: { user: db.user } }) },
+  from(table: string) {
+    const answer = (db.tables[table] ?? { data: [], error: null, count: 0 }) as Answer
+    const query: object = new Proxy({}, {
+      get: (_t, key) => (key === 'then' ? (done: (a: Answer) => unknown) => Promise.resolve(answer).then(done) : () => query),
+    })
+    return query
+  },
 }))
+vi.mock('@supabase/supabase-js', () => ({ createClient: client }))
+vi.mock('@/lib/supabase/server', () => ({ createServerClient: async () => client() }))
 
 const clips = (query: string) => getClips(new Request(`http://test/api/highlights/clips${query}`))
 const player = { data: [{ id: 'p1', full_name: 'P One', position: 'WR', team: 'DEN', headshot_url: null }], error: null }
@@ -35,6 +37,7 @@ async function expectRefusal(response: Response, status: number) {
 
 beforeEach(() => {
   db.tables = {}
+  db.user = null
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://test')
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test')
   vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -69,10 +72,11 @@ describe('GET /api/highlights/clips', () => {
 })
 
 describe('failed reads', () => {
-  it('the tables are not there yet: 503 from both routes', async () => {
+  it('the tables are not there yet: 503 from every route', async () => {
     const missing = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.videos' in the schema cache" } }
     db.tables = { players: player, videos: missing }
-    for (const response of [await getHub(), await clips('?player=p1'), await clips('?team=DEN')]) {
+    db.user = { id: 'u1' }
+    for (const response of [await getPage(), await getMine(), await clips('?player=p1'), await clips('?team=DEN')]) {
       expect(await expectRefusal(response, 503)).toBe('Highlights aren’t set up yet. Check back soon.')
     }
   })
@@ -80,18 +84,18 @@ describe('failed reads', () => {
   it('any other failure is a 500 that keeps the database’s words to itself', async () => {
     const secret = { data: null, error: { code: '57014', message: 'canceling statement due to timeout' } }
     db.tables = { videos: secret }
-    for (const response of [await getHub(), await clips('?team=DEN')]) expect(await expectRefusal(response, 500)).not.toContain('statement')
+    for (const response of [await getPage(), await clips('?team=DEN')]) expect(await expectRefusal(response, 500)).not.toContain('statement')
     db.tables = { players: secret }
     await expectRefusal(await clips('?player=p1'), 500)
     db.tables = { nfl_games: secret }
-    await expectRefusal(await getHub(), 500)
+    await expectRefusal(await getPage(), 500)
   })
 
   it('a failed stat read is a 500, never clips without points', async () => {
     const row = {
       youtube_id: 'aaaaaaaaaaa', title: 't', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: false,
       published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null,
-      source: { label: 'NFL', kind: 'nfl' }, players: [{ focus: 'featured', player: player.data[0] }],
+      source: { key: 'nfl', label: 'NFL', kind: 'nfl' }, players: [{ focus: 'featured', player: player.data[0] }],
     }
     db.tables = { videos: { data: [row], error: null }, player_stats: { data: null, error: { message: 'boom' } } }
     await expectRefusal(await clips('?team=DEN'), 500)
@@ -99,13 +103,60 @@ describe('failed reads', () => {
 
   it('missing settings are a 500', async () => {
     vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', '')
-    await expectRefusal(await getHub(), 500)
+    await expectRefusal(await getPage(), 500)
   })
 
   it('nothing indexed is a 200 with a null week', async () => {
     db.tables = { nfl_games: { data: [{ season: 2026 }], error: null } }
-    const response = await getHub()
+    const response = await getPage()
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ season: 2026, week: null, hero: null, newest: [] })
+    expect(await response.json()).toMatchObject({ season: 2026, week: null, quickClips: [], newest: [] })
+  })
+})
+
+describe('waiver adds', () => {
+  const week = {
+    videos: { data: [{ youtube_id: 'aaaaaaaaaaa', title: 't', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: true, published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, source: { key: 'den', label: 'D', kind: 'team' }, players: [] }], error: null },
+    nfl_games: { data: [{ id: 'g', season: 2026, week: 15, home_team: 'DEN', away_team: 'KC', home_score: 0, away_score: 0, kickoff_at: '2026-12-20T18:00:00Z', status: 'final', operator_hold: null }], error: null },
+  }
+
+  it('the table is not there yet: an empty row, and the page still answers', async () => {
+    for (const error of [
+      { code: 'PGRST205', message: "Could not find the table 'public.highlight_waiver_adds' in the schema cache" },
+      { code: '42P01', message: 'relation "public.highlight_waiver_adds" does not exist' },
+    ]) {
+      db.tables = { ...week, highlight_waiver_adds: { data: null, error } }
+      const response = await getPage()
+      expect(response.status).toBe(200)
+      expect(await response.json()).toMatchObject({ week: 15, waiver: [], quickClips: [{ youtubeId: 'aaaaaaaaaaa' }] })
+    }
+  })
+
+  it('any other failure is a 500', async () => {
+    db.tables = { ...week, highlight_waiver_adds: { data: null, error: { code: '42501', message: 'permission denied' } } }
+    await expectRefusal(await getPage(), 500)
+  })
+})
+
+describe('GET /api/highlights/mine', () => {
+  it('401 signed out', async () => {
+    expect(await expectRefusal(await getMine(), 401)).toBe('Sign in to see your players.')
+  })
+
+  it('no team: says so, and no cache keeps the answer', async () => {
+    db.user = { id: 'u1' }
+    const response = await getMine()
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(await response.json()).toEqual({ week: null, hasTeam: false, players: [] })
+  })
+
+  it('a failed seat or roster read is a 500, never "no team"', async () => {
+    db.user = { id: 'u1' }
+    const boom = { data: null, error: { message: 'boom' } }
+    db.tables = { league_members: boom }
+    await expectRefusal(await getMine(), 500)
+    db.tables = { league_members: { data: [{ id: 'm', team_id: 't' }], error: null }, league_rosters: boom }
+    await expectRefusal(await getMine(), 500)
   })
 })
