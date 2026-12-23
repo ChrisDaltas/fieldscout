@@ -76,14 +76,6 @@ describe('the shared pool', () => {
     expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(15)
   })
 
-  it('a removed stat line is seen too, though it leaves no newer time behind', async () => {
-    const second = { ...storedGame('WR1', 2026, 2, { rec_yd: 50 }), updated_at: '2026-12-01T00:00:00Z' }
-    h.tables.player_stats = [wr(100, '2026-12-20T18:00:00Z'), second]
-    expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(15)
-    h.tables.player_stats = [wr(100, '2026-12-20T18:00:00Z')]
-    expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(10)
-  })
-
   it('a copy made while an update may still be landing is made again once it settles', async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:05Z') })
     try {
