@@ -1,4 +1,12 @@
-import type { HighlightClip, HighlightPlayer, HighlightsHub, HighlightsList, HighlightTopPlayer } from '@/lib/highlights/types'
+import type {
+  HighlightClip,
+  HighlightPlayer,
+  HighlightsHub,
+  HighlightsList,
+  HighlightsPage,
+  HighlightTopPlayer,
+  MyHighlights,
+} from '@/lib/highlights/types'
 import { youTubeThumb } from '@/utils/youtube'
 
 /** Test data for the Highlights screens: real Week 15, 2026 videos (ids and
@@ -172,5 +180,63 @@ export const PATRIOTS_LIST: HighlightsList = {
   player: null,
   team: 'NE',
   clips: [GAME_CLIP, DEVITO_CLIP, HENRY_CLIP],
+  nextCursor: null,
+}
+
+// ---------------------------------------------------------------------------
+// The redesigned page
+// ---------------------------------------------------------------------------
+
+/** A Short that plays here. */
+export function short(youtubeId: string, title: string, over: Partial<HighlightClip> = {}): HighlightClip {
+  return clip(youtubeId, title, { isShort: true, playsHere: true, durationSeconds: 14, sourceLabel: 'New York Giants', ...over })
+}
+
+export const NABERS_SHORT = short('fixture-s1', 'Malik Nabers toe-tap TD 🔥 #giants #nfl #shorts', { featured: NABERS })
+export const NABERS_SHORT_2 = short('fixture-s2', 'Nabers goes deep', { featured: NABERS, week: 14 })
+export const DEVITO_SHORT = short('fixture-s3', 'DeVito finds the corner', { featured: DEVITO, gameId: 'g-ne-kc', sourceLabel: 'New England Patriots' })
+export const CROWD_SHORT = short('fixture-s4', 'Arrowhead goes quiet', { gameId: 'g-ne-kc' })
+
+/** Every kind of card: plays here, opens YouTube, photo only. Jaguars at
+ *  Texans has no clip at all, so it has no row. */
+export const PAGE: HighlightsPage = {
+  season: 2026,
+  week: 15,
+  playersOfTheWeek: {
+    QB: [
+      { rank: 1, player: PURDY, clip: PURDY_CLIP, more: [] },
+      { rank: 2, player: DALTON, clip: null, more: [] },
+      { rank: 3, player: DEVITO, clip: DEVITO_SHORT, more: [DEVITO_SHORT] },
+    ],
+    RB: [],
+    WR: [{ rank: 1, player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT_2, NABERS_SHORT] }],
+  },
+  waiver: [{ player: SKATTEBO, clip: short('fixture-s5', 'Skattebo truck stick', { featured: SKATTEBO }), more: [], adds: 41250 }],
+  quickClips: [NABERS_SHORT, DEVITO_SHORT, CROWD_SHORT],
+  games: [
+    { gameId: 'g-jax-hou', awayTeam: 'JAX', homeTeam: 'HOU', awayScore: null, homeScore: null, kickoffAt: '2026-12-20T18:00:00Z', clips: [], fullGame: null },
+    { gameId: 'g-ne-kc', awayTeam: 'NE', homeTeam: 'KC', awayScore: 31, homeScore: 28, kickoffAt: '2026-12-22T01:15:00Z', clips: [DEVITO_SHORT, CROWD_SHORT], fullGame: GAME_CLIP },
+  ],
+  bestPlays: [HERO, TEAM_BEST, EVERY_TD, NABERS_SHORT],
+  newest: [CROWD_SHORT],
+}
+
+export const EMPTY_PAGE: HighlightsPage = {
+  season: 2026,
+  week: null,
+  playersOfTheWeek: { QB: [], RB: [], WR: [] },
+  waiver: [],
+  quickClips: [],
+  games: [],
+  bestPlays: [],
+  newest: [],
+}
+
+export const MINE: MyHighlights = { week: 15, hasTeam: true, players: [{ player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT] }] }
+
+export const MIXED_LIST: HighlightsList = {
+  player: NABERS,
+  team: null,
+  clips: [NABERS_SHORT, NABERS_CLIP, NABERS_SHORT_2],
   nextCursor: null,
 }

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { EMPTY_HUB, HUB, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
+import { EMPTY_HUB, EMPTY_PAGE, HUB, MINE, PAGE, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
 
-import { highlightClipsUrl, readHighlightClips, readHighlightsHub } from './use-highlights'
+import { highlightClipsUrl, readHighlightClips, readHighlightsHub, readHighlightsPage, readMyHighlights } from './use-highlights'
 
 function answer(status: number, body: unknown) {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
@@ -10,6 +10,37 @@ function answer(status: number, body: unknown) {
   return fetchMock
 }
 afterEach(() => vi.unstubAllGlobals())
+
+describe('the page read', () => {
+  it('returns the page, an empty one included', async () => {
+    answer(200, PAGE)
+    expect((await readHighlightsPage()).week).toBe(15)
+    answer(200, EMPTY_PAGE)
+    expect((await readHighlightsPage()).week).toBeNull()
+  })
+  it('the first version’s answer is a failure, not a page with rows missing', async () => {
+    answer(200, HUB)
+    await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
+    answer(200, { ...PAGE, playersOfTheWeek: { QB: [], RB: [] } })
+    await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
+  })
+  it('throws the server’s own message', async () => {
+    answer(503, { error: 'Highlights are not set up yet' })
+    await expect(readHighlightsPage()).rejects.toThrow('Highlights are not set up yet')
+  })
+})
+
+describe('your players', () => {
+  it('returns them, or throws', async () => {
+    const fetchMock = answer(200, MINE)
+    expect((await readMyHighlights()).players).toHaveLength(1)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/highlights/mine')
+    answer(200, {})
+    await expect(readMyHighlights()).rejects.toThrow('unexpected answer')
+    answer(500, { error: 'Your leagues didn’t load' })
+    await expect(readMyHighlights()).rejects.toThrow('Your leagues didn’t load')
+  })
+})
 
 describe('the hub read', () => {
   it('returns the hub, an empty one included', async () => {

@@ -1,7 +1,7 @@
 /**
- * The Highlights page in both layouts, over canned reads: the rows and the
- * hidden-row rule, one card = one YouTube link, where a player tap goes, the
- * two list views, and loading / error / empty.
+ * The Highlights page in both layouts, over canned reads: the rows, what each
+ * card opens, where a player tap goes, the two list views, and loading /
+ * error / empty. The phone is still on the first version's hub.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement } from 'react'
@@ -12,6 +12,8 @@ const h = vi.hoisted(() => ({
   mode: 'desktop' as 'desktop' | 'mobile',
   search: '',
   hub: {} as Record<string, unknown>,
+  page: {} as Record<string, unknown>,
+  mine: {} as Record<string, unknown>,
   clips: {} as Record<string, unknown>,
   asked: [] as unknown[],
 }))
@@ -30,6 +32,8 @@ vi.mock('@/hooks/use-layout-mode', async (orig) => ({
 vi.mock('@/hooks/use-highlights', async (orig) => ({
   ...(await orig<typeof import('@/hooks/use-highlights')>()),
   useHighlightsHub: () => h.hub,
+  useHighlightsPage: () => h.page,
+  useMyHighlights: () => h.mine,
   useHighlightClips: (target: unknown) => {
     h.asked.push(target)
     return h.clips
@@ -42,7 +46,7 @@ import { mobileSearchKeys } from '@/hooks/use-mobile-search'
 import type { HighlightsList } from '@/lib/highlights/types'
 
 import { ClipThumb } from './clip-thumb'
-import { EMPTY_HUB, HUB, NABERS_LIST, PATRIOTS_LIST } from './highlights.fixtures'
+import { EMPTY_HUB, EMPTY_PAGE, HUB, MINE, MIXED_LIST, NABERS_LIST, NABERS_SHORT, PAGE, PATRIOTS_LIST } from './highlights.fixtures'
 
 const READ = { data: undefined, isError: false, isPending: false, isFetching: false, error: null, refetch: () => {} }
 const paged = (list: HighlightsList) => ({
@@ -68,11 +72,114 @@ const row = (html: string, key: string) => {
 
 beforeEach(() => {
   h.hub = { ...READ, data: HUB }
+  h.page = { ...READ, data: PAGE }
+  h.mine = { ...READ, data: MINE }
   h.clips = paged(NABERS_LIST)
   h.asked = []
 })
 
-describe.each(['desktop', 'mobile'] as const)('the hub on %s', (mode) => {
+describe('the page on desktop', () => {
+  /** One card's markup. */
+  const card = (html: string, attr: string) => {
+    const from = html.indexOf(attr)
+    return html.slice(html.lastIndexOf('<article', from), html.indexOf('</article>', from))
+  }
+
+  it('draws every row in order, with no hero', () => {
+    const html = page('desktop')
+    expect(rowKeys(html)).toEqual(['week-QB', 'week-WR', 'mine', 'waiver', 'quick-clips', 'game-g-ne-kc', 'best-plays', 'teams', 'new'])
+    expect(html).toContain('Players of the week')
+    expect(row(html, 'game-g-ne-kc')).toContain('NE 31, KC 28 · Mon, Dec 21')
+    expect(row(html, 'quick-clips')).toContain('Play all')
+    expect(html.match(/Play all/g)).toHaveLength(1)
+    expect(html).not.toContain('<iframe')
+  })
+
+  it('a clip that plays here is a tall card with a play button and no way to YouTube', () => {
+    const html = row(page('desktop'), 'quick-clips')
+    const nabers = card(html, 'data-reel-card="fixture-s1"')
+    expect(nabers).toContain('aspect-[9/16]')
+    expect(nabers).toMatch(/<button[^>]*aria-label="Play Malik Nabers toe-tap TD 🔥, Malik Nabers, Week 15"/)
+    expect(nabers).toContain('src="https://i.ytimg.com/vi/fixture-s1/oardefault.jpg"')
+    expect(nabers).toContain('24.3 pts')
+    expect(nabers).not.toContain('data-youtube-mark')
+    expect(html).not.toContain('youtube.com')
+  })
+
+  it('a clip that doesn’t is the wide card, opening YouTube in a new tab and saying so', () => {
+    const html = page('desktop')
+    const links = [...html.matchAll(/<a\b[^>]*href="https:[^>]*>/g)].map((m) => m[0])
+    // Purdy's card, the full game, and three Best plays.
+    expect(links).toHaveLength(5)
+    for (const link of links) {
+      expect(link).toMatch(/href="https:\/\/www\.youtube\.com\/watch\?v=[\w-]+"/)
+      expect(link).toContain('target="_blank"')
+      expect(link).toContain('rel="noopener noreferrer"')
+      expect(link).toMatch(/aria-label="[^"]*opens on YouTube"/)
+    }
+    const game = row(html, 'game-g-ne-kc')
+    expect(game.lastIndexOf('data-clip-card=')).toBeGreaterThan(game.lastIndexOf('data-reel-card='))
+  })
+
+  it('a ranked player shows his rank and points; his name opens his highlights', () => {
+    const html = row(page('desktop'), 'week-QB')
+    const purdy = card(html, 'data-player-card="p-purdy"')
+    expect(purdy).toContain('>1</span>')
+    expect(purdy).toContain('23.9 pts')
+    expect(purdy).toContain('href="/app/highlights?player=p-purdy"')
+    expect(purdy).toContain('data-youtube-mark')
+    // No clip: his photo, no play mark of any kind.
+    const dalton = card(html, 'data-player-card="p-dalton"')
+    expect(dalton).not.toMatch(/data-clip-thumb|data-youtube-mark|youtube\.com|<button/)
+  })
+
+  it('a waiver pickup says how often he was added', () => {
+    expect(row(page('desktop'), 'waiver')).toContain('Added 41,250 times')
+  })
+
+  it('Your players never holds up or breaks the page', () => {
+    h.mine = { ...READ, isPending: true }
+    expect(rowKeys(page('desktop'))).not.toContain('mine')
+    h.mine = { ...READ, data: { week: 15, hasTeam: false, players: [] } }
+    expect(rowKeys(page('desktop'))).not.toContain('mine')
+    h.mine = { ...READ, isError: true, error: new Error('Leagues are down') }
+    const html = page('desktop')
+    expect(html).toContain('Couldn’t load your players’ highlights.')
+    expect(html).toContain('Leagues are down')
+    expect(rowKeys(html)).toContain('quick-clips')
+  })
+
+  it('Teams links all 32 by name', () => {
+    expect(row(page('desktop'), 'teams').match(/href="\/app\/highlights\?team=/g)).toHaveLength(32)
+  })
+
+  it('loads as a skeleton, says when highlights are added, and fails out loud', () => {
+    h.page = { ...READ, isPending: true }
+    expect(page('desktop')).toContain('data-highlights-loading')
+    h.page = { ...READ, data: EMPTY_PAGE }
+    const none = page('desktop')
+    expect(none).toContain('Highlights are added every Tuesday.')
+    expect(rowKeys(none)).toEqual([])
+    h.page = { ...READ, isError: true, error: new Error('Highlights are not set up yet') }
+    const failed = page('desktop')
+    expect(failed).toMatch(/role="alert"[^>]*rounded-message/)
+    expect(failed).toContain('Highlights are not set up yet')
+    expect(failed).not.toContain('every Tuesday')
+  })
+
+  it('a list puts what plays here first, then More on YouTube', () => {
+    h.clips = paged(MIXED_LIST)
+    const html = page('desktop', 'player=p-nabers')
+    const [here, youtube] = html.split('data-highlights-youtube')
+    expect(here!.match(/data-reel-card=/g)).toHaveLength(2)
+    expect(here).not.toContain('data-clip-card=')
+    expect(youtube).toContain('More on YouTube')
+    expect(youtube!.match(/data-clip-card=/g)).toHaveLength(1)
+    expect(html).not.toContain('?player=')
+  })
+})
+
+describe.each(['mobile'] as const)('the hub on %s', (mode) => {
   it('draws the hero and every row in order, without the rows under three clips', () => {
     const html = page(mode)
     expect(rowKeys(html)).toEqual(['hero', 'best-plays', 'best-players', 'game-g-ne-kc', 'top-QB', 'top-RB', 'top-WR', 'teams', 'new'])
@@ -195,6 +302,11 @@ describe('the thumbnail', () => {
     expect(html).toContain('loading="lazy"')
     expect(html).toContain('src="https://i.ytimg.com/vi/SoGPPwFGfFk/hqdefault.jpg"')
     expect(html).toContain('data-youtube-mark="media"')
+  })
+  it('for a tall card is the upright picture; one that opens YouTube keeps its own', () => {
+    const src = (clip: typeof NABERS_SHORT) => renderToStaticMarkup(createElement(ClipThumb, { clip, shape: 'tall' })).match(/src="([^"]+)"/)?.[1]
+    expect(src(NABERS_SHORT)).toBe('https://i.ytimg.com/vi/fixture-s1/oardefault.jpg')
+    expect(src(HUB.bestPlays[0]!)).toBe('https://i.ytimg.com/vi/SoGPPwFGfFk/hqdefault.jpg')
   })
   it('without a picture is the neutral box, no broken image', () => {
     const html = renderToStaticMarkup(createElement(ClipThumb, { clip: { thumbnailUrl: '', durationSeconds: null } }))

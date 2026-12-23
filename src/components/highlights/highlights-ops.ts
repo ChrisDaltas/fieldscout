@@ -1,10 +1,15 @@
 import type { HighlightsTarget } from '@/hooks/use-highlights'
 import type {
   HighlightClip,
+  HighlightGame,
   HighlightGameRow,
+  HighlightPlayerCard,
   HighlightPosition,
+  HighlightRankedPlayer,
   HighlightsHub,
+  HighlightsPage,
   HighlightTopPlayer,
+  HighlightWaiverPlayer,
 } from '@/lib/highlights/types'
 import { getNflTeam, NFL_TEAMS, type NflTeamInfo } from '@/lib/nfl-teams'
 
@@ -36,7 +41,105 @@ export function highlightsTarget(params: Pick<URLSearchParams, 'get'>): Highligh
 }
 
 // ---------------------------------------------------------------------------
-// The hub's rows
+// The page's rows
+// ---------------------------------------------------------------------------
+
+export type PageRow =
+  | { kind: 'ranked'; key: 'players-of-the-week'; title: string; note: string | null; groups: RankedGroup[] }
+  | { kind: 'mine'; key: 'mine' }
+  | { kind: 'waiver'; key: 'waiver'; title: string; players: HighlightWaiverPlayer[] }
+  | { kind: 'clips'; key: string; title: string; note: string | null; clips: HighlightClip[]; playAll?: true }
+  | { kind: 'teams'; key: 'teams'; title: string; teams: NflTeamInfo[] }
+
+export interface RankedGroup {
+  position: 'QB' | 'RB' | 'WR'
+  title: string
+  players: HighlightRankedPlayer[]
+}
+
+const RANKED: readonly Omit<RankedGroup, 'players'>[] = [
+  { position: 'QB', title: 'Quarterbacks' },
+  { position: 'RB', title: 'Running backs' },
+  { position: 'WR', title: 'Wide receivers' },
+]
+
+/** §3's order. A row with nothing in it is left out; Teams is always there.
+ *  `mine` only marks the place of "Your players", which loads on its own. */
+export function pageRows(page: HighlightsPage): PageRow[] {
+  const clips = (key: string, title: string, list: HighlightClip[], note: string | null = null): PageRow[] =>
+    list.length > 0 ? [{ kind: 'clips', key, title, note, clips: list }] : []
+  const groups = RANKED.map((r) => ({ ...r, players: page.playersOfTheWeek[r.position] })).filter((g) => g.players.length > 0)
+  return [
+    ...(groups.length > 0
+      ? [
+          {
+            kind: 'ranked',
+            key: 'players-of-the-week',
+            title: 'Players of the week',
+            note: page.week === null ? null : `Week ${page.week}`,
+            groups,
+          } as const,
+        ]
+      : []),
+    { kind: 'mine', key: 'mine' },
+    ...(page.waiver.length > 0
+      ? [{ kind: 'waiver', key: 'waiver', title: 'Waiver wire pickups', players: page.waiver } as const]
+      : []),
+    ...clips('quick-clips', 'Quick clips', page.quickClips).map((r) => ({ ...r, playAll: true }) as PageRow),
+    ...page.games.flatMap((g) => clips(`game-${g.gameId}`, gameTitle(g), gameClips(g), gameNote(g))),
+    ...clips('best-plays', 'Best plays', page.bestPlays),
+    { kind: 'teams', key: 'teams', title: 'Teams', teams: HIGHLIGHT_TEAMS },
+    ...clips('new', 'New this week', page.newest),
+  ]
+}
+
+/** The game's clips, the full game's highlights last. */
+export function gameClips(game: Pick<HighlightGame, 'clips' | 'fullGame'>): HighlightClip[] {
+  return game.fullGame ? [...game.clips, game.fullGame] : game.clips
+}
+
+/** A row's cells, in order: a clip that plays here has one to itself; beside
+ *  those tall cards, YouTube's wide ones stack two to a cell. */
+export function rowCells(clips: readonly HighlightClip[]): HighlightClip[][] {
+  const mixed = clips.some((c) => c.playsHere)
+  const cells: HighlightClip[][] = []
+  for (const clip of clips) {
+    const last = cells[cells.length - 1]
+    if (mixed && !clip.playsHere && last?.length === 1 && !last[0]!.playsHere) last.push(clip)
+    else cells.push([clip])
+  }
+  return cells
+}
+
+/** Nothing has been indexed: no clip anywhere. */
+export function pageIsEmpty(page: HighlightsPage): boolean {
+  return (
+    page.quickClips.length === 0 &&
+    page.bestPlays.length === 0 &&
+    page.newest.length === 0 &&
+    page.waiver.length === 0 &&
+    page.games.every((g) => gameClips(g).length === 0) &&
+    RANKED.every((r) => page.playersOfTheWeek[r.position].every((p) => p.clip === null))
+  )
+}
+
+/** The clips the viewer can roll through, in the row's order. */
+export function playableClips(clips: readonly HighlightClip[]): HighlightClip[] {
+  return clips.filter((c) => c.playsHere)
+}
+
+/** What a player's card opens in the viewer: his clips, from the one it
+ *  shows. null = his clip doesn't play here. */
+export function playerRoll(card: Pick<HighlightPlayerCard, 'clip' | 'more'>): { clips: HighlightClip[]; start: number } | null {
+  const { clip } = card
+  if (!clip?.playsHere) return null
+  const clips = playableClips(card.more)
+  const start = clips.findIndex((c) => c.youtubeId === clip.youtubeId)
+  return start === -1 ? { clips: [clip, ...clips], start: 0 } : { clips, start }
+}
+
+// ---------------------------------------------------------------------------
+// The first version's rows (the phone, until it is on HighlightsPage)
 // ---------------------------------------------------------------------------
 
 export type HubRow =
@@ -131,6 +234,15 @@ export function clipContext(clip: Pick<HighlightClip, 'featured' | 'week'>): str
   return joined([clip.featured?.team, clip.week === null ? null : `Wk ${clip.week}`])
 }
 
+/** A Short's title without the run of hashtags it ends in. */
+export function clipTitle(title: string): string {
+  return title.replace(/(?:\s*#[\p{L}_][^\s#]*)+\s*$/u, '').trim() || title
+}
+
+export function addsLabel(adds: number): string {
+  return `Added ${adds.toLocaleString('en-US')} ${adds === 1 ? 'time' : 'times'}`
+}
+
 /** "24.3 pts"; null when there is no player or no stat line that week. */
 export function pointsLabel(points: number | null | undefined): string | null {
   return points === null || points === undefined || !Number.isFinite(points) ? null : `${points.toFixed(1)} pts`
@@ -157,6 +269,11 @@ export function clipLinkLabel(clip: HighlightClip): string {
   ]
     .filter(Boolean)
     .join(', ')
+}
+
+/** The accessible name of the button that plays a clip here. */
+export function clipPlayLabel(clip: HighlightClip): string {
+  return ['Play', [clipTitle(clip.title), clip.featured?.name, clip.week === null ? null : `Week ${clip.week}`].filter(Boolean).join(', ')].join(' ')
 }
 
 /** Every page's clips, each video once (a clip added between two reads can
