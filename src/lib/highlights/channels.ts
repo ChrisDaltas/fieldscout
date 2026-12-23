@@ -58,6 +58,15 @@ export const HIGHLIGHT_CHANNELS: readonly HighlightChannel[] = [
   channel('sea', 'UCzkFCRiMcOBeef8xcaqipmw', 'SEA', 'Seattle Seahawks'),
 ]
 
+/** Channels whose Shorts YouTube refuses to play inside other sites. On every
+ *  other channel here they play (measured on fieldscout.gg, 2026-12-23:
+ *  tasks-highlights §2). Longer videos are treated as refused everywhere. */
+const SHORTS_REFUSED: ReadonlySet<string> = new Set(['nfl', 'sea', 'sf'])
+
+export function clipPlaysHere(sourceKey: string, isShort: boolean): boolean {
+  return isShort && !SHORTS_REFUSED.has(sourceKey)
+}
+
 /** The channel's Shorts-only playlist. The Data API does not say which
  *  videos are Shorts, and length alone does not either: the NFL posts
  *  ordinary videos under a minute long. */

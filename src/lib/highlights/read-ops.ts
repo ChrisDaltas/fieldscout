@@ -8,6 +8,7 @@ import { normalizePosition } from '@/lib/leagues/scoring/score-week-worker'
 import { getPlayerImageUrl } from '@/lib/player-image'
 import { roundOneDecimal } from '@/lib/players/preset-scoring'
 
+import { clipPlaysHere } from './channels'
 import { namesAPlay } from './classify'
 import type {
   HighlightClip,
@@ -42,7 +43,7 @@ export interface ClipRow {
   season: number | null
   week: number | null
   game_id: string | null
-  source: { label: string; kind: string }
+  source: { key: string; label: string; kind: string }
   players: { focus: string; player: PlayerRow | null }[]
 }
 
@@ -146,6 +147,7 @@ export function toClip(row: ClipRow, points: PointsMap): HighlightClip {
     thumbnailUrl: row.thumbnail_url,
     durationSeconds: row.duration_s,
     isShort: row.is_short,
+    playsHere: clipPlaysHere(row.source.key, row.is_short),
     publishedAt: row.published_at,
     sourceLabel: row.source.label,
     season: row.season,

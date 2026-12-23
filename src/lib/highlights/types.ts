@@ -1,10 +1,10 @@
 /**
  * Highlights — the contract between the index, the read service and the two
- * layouts (docs/specs/tasks-highlights.md §3–§4). Types only.
+ * layouts (docs/specs/tasks-highlights.md §2–§4). Types only.
  *
- * A clip OPENS ON YOUTUBE: the NFL blocks its footage from playing inside
- * other sites (tasks-highlights §2, measured 2026-12-22), so there is no
- * "can it play here" field — it would be false for nearly every real clip.
+ * Most clips the page shows PLAY HERE: Shorts from the team channels and NFL
+ * Network. The rest open on YouTube, because the NFL blocks its other footage
+ * from playing inside other sites (§2, measured 2026-12-22 and 12-23).
  */
 
 /** What a video is, decided from its title and source. Anything else (press
@@ -29,6 +29,8 @@ export interface HighlightClip {
   thumbnailUrl: string
   durationSeconds: number | null
   isShort: boolean
+  /** Plays inside FieldScout (§2's rule); false = it opens on YouTube. */
+  playsHere: boolean
   /** ISO instant. */
   publishedAt: string
   /** "NFL", "Denver Broncos" — the channel it came from. */
@@ -57,7 +59,63 @@ export interface HighlightTopPlayer extends HighlightPlayer {
 
 export type HighlightPosition = 'QB' | 'RB' | 'WR' | 'TE'
 
-/** GET /api/highlights */
+/** A player and the clip his card shows. */
+export interface HighlightPlayerCard {
+  player: HighlightPlayer
+  /** null = no clip of his that week: the card is his photo. */
+  clip: HighlightClip | null
+  /** His clips that play here, this one included, best first: what the
+   *  viewer rolls through from his card. */
+  more: HighlightClip[]
+}
+
+export interface HighlightRankedPlayer extends HighlightPlayerCard {
+  /** 1–5 within his position. */
+  rank: number
+}
+
+export interface HighlightWaiverPlayer extends HighlightPlayerCard {
+  /** Times added across Sleeper in the week before the last Tuesday run. */
+  adds: number
+}
+
+export interface HighlightGame {
+  gameId: string
+  /** Team abbreviations (`src/lib/nfl-teams.ts`). */
+  awayTeam: string
+  homeTeam: string
+  awayScore: number | null
+  homeScore: number | null
+  kickoffAt: string
+  /** Clips that play here, best first. */
+  clips: HighlightClip[]
+  /** The full game's highlights, which open on YouTube. */
+  fullGame: HighlightClip | null
+}
+
+/** GET /api/highlights — the page (§3), the same for everybody. */
+export interface HighlightsPage {
+  season: number
+  /** The latest finished week the weekly rows are drawn from; null = nothing
+   *  has been indexed yet. */
+  week: number | null
+  playersOfTheWeek: Record<'QB' | 'RB' | 'WR', HighlightRankedPlayer[]>
+  waiver: HighlightWaiverPlayer[]
+  quickClips: HighlightClip[]
+  games: HighlightGame[]
+  bestPlays: HighlightClip[]
+  newest: HighlightClip[]
+}
+
+/** GET /api/highlights/mine — the signed-in person's rostered players. */
+export interface MyHighlights {
+  week: number | null
+  /** false = he has no team in any league this season. */
+  hasTeam: boolean
+  players: HighlightPlayerCard[]
+}
+
+/** The first version's answer. Goes when both layouts are on HighlightsPage. */
 export interface HighlightsHub {
   season: number
   /** The latest finished week every weekly row is drawn from; null = nothing

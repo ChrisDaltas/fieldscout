@@ -27,6 +27,7 @@ export function clip(youtubeId: string, title: string, over: Partial<HighlightCl
     thumbnailUrl: youTubeThumb(youtubeId),
     durationSeconds: 247,
     isShort: false,
+    playsHere: false,
     publishedAt: '2026-12-21T15:00:00Z',
     sourceLabel: 'NFL',
     season: 2026,

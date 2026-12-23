@@ -91,7 +91,7 @@ export function createHighlightsClient(): Supabase {
 const PLAYER_COLUMNS = 'id, full_name, position, team, headshot_url'
 const CLIP_COLUMNS =
   'youtube_id, title, type, thumbnail_url, duration_s, is_short, published_at, season, week, game_id, ' +
-  `source:video_sources!inner(label, kind), players:video_players(focus, player:players(${PLAYER_COLUMNS}))`
+  `source:video_sources!inner(key, label, kind), players:video_players(focus, player:players(${PLAYER_COLUMNS}))`
 
 type Rows<T> = { data: T[] | null; error: PostgrestErrorLike | null }
 

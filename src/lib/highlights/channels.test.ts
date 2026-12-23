@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { NFL_TEAMS } from '@/lib/nfl-teams'
 
-import { HIGHLIGHT_CHANNELS, shortsPlaylistId } from './channels'
+import { clipPlaysHere, HIGHLIGHT_CHANNELS, shortsPlaylistId } from './channels'
 
 describe('HIGHLIGHT_CHANNELS', () => {
   it('is the NFL plus all 32 teams, each with its own channel', () => {
@@ -25,5 +25,10 @@ describe('HIGHLIGHT_CHANNELS', () => {
     const ids = HIGHLIGHT_CHANNELS.map((c) => c.channelId)
     expect(ids).not.toContain('UCR2d39iN1i83fRT6m_u0QaA') // @denverbroncos
     expect(ids).not.toContain('UCpn2WAITh-6SP4PHBzj3seg') // @minnesotavikings
+  })
+
+  it('a Short plays here unless the NFL, the Seahawks or the 49ers posted it; longer videos never do', () => {
+    expect(HIGHLIGHT_CHANNELS.filter((c) => !clipPlaysHere(c.key, true)).map((c) => c.key).sort()).toEqual(['nfl', 'sea', 'sf'])
+    expect(HIGHLIGHT_CHANNELS.some((c) => clipPlaysHere(c.key, false))).toBe(false)
   })
 })

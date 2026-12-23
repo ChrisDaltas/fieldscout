@@ -15,35 +15,59 @@ Chris, 2026-12-22, in chat: "start building the highlights". This file is the ta
 | 2026-12-22 | On desktop, a player click still opens the small card first, with Expand going to the player page: "yes." | HL.6 |
 | 2026-12-22 | Player pages are visible to signed-out visitors: "yes visible." | HL.6 |
 
+| 2026-12-23 | "what we want are the games like you have, Seahawks at Eagles, Bears at Bills, and then then we want like a players of the week. So the best fantasy player performances, we will then pull the highlights for those players. And so that would be like the top 5 running backs, the top 5 wide receivers, the top 5 quarterbacks. We're not really trying to target top plays though. So I see a section called best plays. That's not really what we're going for. Although that's cool, it just should be less prominent." | Players of the week leads; Best plays drops near the bottom |
+| 2026-12-23 | "we're also not really trying to drive traffic back to YouTube. We're trying to keep people here." | Clips that play here fill the page (§2) |
+| 2026-12-23 | "have like the plays from my team. And then also plays from like waiver wire targets. So like the top waiver wire ads of the week, you want a section of those players' highlights as well." | Your players; Waiver wire pickups |
+| 2026-12-23 | "we also want to see the highlights on the player pages" | A Highlights section in the player view now; HL.6 keeps it |
+| 2026-12-23 | "One thing we don't really want is this big thing at the top. We don't need a big top 15 plays of the week at the very top." | No hero |
+| 2026-12-23 | "as the user hovers over videos, we'd ideally like them to start playing without the user having to click play" | Hover plays, muted |
+| 2026-12-23 | "I'm also wondering if we can have like clips or reels as well … a 3 to, 10-second clip of something. Just having one row of that on the page so that someone can just like hit play and then they just like keep going one at a time." | Quick clips, and one viewer that rolls through any row |
+
 **Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); no college videos yet; this season only on day one.
 
-## 2. NFL game footage does not play inside other sites (measured 2026-12-22)
+## 2. What plays inside FieldScout (measured 2026-12-22 and 2026-12-23)
 
-139 recent videos were loaded in YouTube's own player on `https://fieldscout.gg`, control video included:
+About 780 real videos were loaded in YouTube's own player on `https://fieldscout.gg`:
 
-- **NFL channel: blocked** (7 of 7 tried: top plays, every touchdown, game highlights, single plays, a Short), player error 150. YouTube's text: "This video contains content from NFL, who has blocked it from display on this website or application."
-- **Team channels:** full-game and player-highlight videos were blocked for nearly every team tried. What plays is mostly mic'd-up clips, press conferences and shows.
-- **YouTube's oEmbed lookup answers 200 for the blocked videos,** so a lookup cannot tell them apart. Only playback does.
-
-**So a clip opens on YouTube** (new tab on desktop, the YouTube app or a tab on the phone). There is no in-app player, reel queue, autoplay hero or "report unplayable" route. This replaces the PRD's "Playback" section and its "people never leave the app" line. Never try to get around the block (proxying, re-hosting, spoofing the referrer).
-
-## 3. The hub — `/app/highlights`, flag `highlights`
-
-Top to bottom, all from the latest finished NFL week unless noted:
-
-| Row | Contents |
+| Source | Plays here |
 |---|---|
-| Hero | "Best plays from Week N": the NFL channel's top-plays video of that week, else the first Best plays clip. Large thumbnail, title, play mark |
-| Best plays | Remaining `top_plays` videos, then `player_highlights` clips by the featured player's points that week; one clip per player; no Shorts |
-| Best players | Players with at least one clip, by points that week: headshot, name, team, points, clip count. Tap → that player's highlights |
-| One row per game | "Patriots at Chiefs", by kickoff: the game's `game_highlights` first, then its other clips |
-| Top QBs / RBs / WRs / TEs | The Best plays rule, one position each |
-| Teams | 32 logos → that team's clips, newest first |
-| New this week | Every clip, newest first |
+| **Shorts** from 30 team channels | 296 of 296 (35 more did not load in time; none of those was refused) |
+| **Shorts** from the NFL Network channel | 8 of 8 (same) |
+| Shorts from the Seahawks and the 49ers | 0 of 23 |
+| Longer team videos | 18 of 144 |
+| The NFL channel, Shorts included | 0 of 24 |
 
-Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows are not subject to it). **Search** at the top is the app's existing player search; picking a player shows every clip of his, featured first, then newest first. `?player=<id>` and `?team=<abbr>` are the two list views, so back and sharing work. On every other `/app` page `?player=` opens the full player window; `PlayerModalUrlSync` leaves it alone here.
+The refusal is player error 150: "This video contains content from NFL, who has blocked it from display on this website or application." YouTube's `embeddable` flag and oEmbed say yes to every one of them, so they are useless here.
 
-**Card:** 16:9 thumbnail, duration chip, play mark white or black (never red), two-line title, meta line (player · team · Wk N), points when it is a player clip, source name, and a small "opens YouTube" icon.
+**The rule, exact on everything measured: a Short plays here unless it comes from the NFL channel, the Seahawks or the 49ers.** Nothing else is treated as playing here. It is a constant per channel (`shortsPlayHere` in `channels.ts`). If YouTube refuses one anyway, the card stays a still and the viewer moves on; nothing is reported or stored.
+
+A clip that does not play here opens on YouTube and is only used where §3 says so. Never try to get around the block.
+
+**YouTube's player rules we keep:** the player is at least 200 × 200 px; it plays by itself only when more than half of it is visible, and only one at a time; nothing is drawn over it; the YouTube mark in the player stays.
+
+## 3. The page — `/app/highlights`, flag `highlights`
+
+No hero. Top to bottom, from the latest finished NFL week unless noted:
+
+| # | Row | Contents |
+|---|---|---|
+| 1 | **Players of the week** | Top 5 QBs, top 5 RBs, top 5 WRs by fantasy points (ESPN Standard), whether or not a clip exists. Each card: rank, name, team, points, and his clip |
+| 2 | **Your players** | Signed in with a league team: everyone on your rosters across your leagues who has a clip that plays here, most points first; clips from the last two finished weeks. No league or no clips: the row is absent |
+| 3 | **Waiver wire pickups** | The week's most-added players (Sleeper's public trending list, saved by the Tuesday run) with a clip that plays here from the last three weeks: name, team, "added by" count |
+| 4 | **Quick clips** | One row, up to 25 clips that play here, best fantasy performances first. A **Play all** button |
+| 5 | **One row per game** | "Seahawks at Eagles", by kickoff: clips that play here; the full game's highlights is the last card and opens YouTube |
+| 6 | **Best plays** | The old row, less prominent |
+| 7 | **Teams** · **New this week** | As before |
+
+**Which clip a player shows:** this week's that plays here (best title rank, then newest); else this week's that opens YouTube, as a still with the YouTube arrow; else his photo with no play mark.
+
+**A clip that plays here is a 9:16 card,** at least 200px wide. Desktop: resting on it for about a third of a second starts it, muted, with a mute button beside it; leaving stops it. One plays at a time. Clicking opens the viewer. Phone: tapping opens the viewer.
+
+**The viewer:** the clip large with sound (muted if the browser insists, with a clear unmute), who it is, his points, a link to his highlights and his player view. When a clip ends the next one in that row starts. Next and previous by button, arrow keys, or a swipe on the phone; Escape or swipe down closes. It says where you are ("3 of 25").
+
+**Search,** the player list (`?player=`) and the team list (`?team=`) stay: clips that play here first in one grid, then "More on YouTube".
+
+**The player view** (desktop pop-up and phone profile) gets a Highlights section: the same cards for that player, and nothing at all when he has none.
 
 **States:** loading = skeleton rows; error = rounded-rectangle notice with Retry (never an empty 200); nothing indexed = one line, "Highlights are added every Tuesday."
 
@@ -57,6 +81,10 @@ Rows with fewer than 3 clips are hidden (the hero, Teams and Best players rows a
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | built |
 | HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | built |
 | HL.5 | Preview on real clips, then Chris's look | — | — | on the local preview with real clips; waits for Chris |
+| HL.7a | **Redesign, data in:** NFL Network channel, `shortsPlayHere`, better names for Shorts, waiver adds (migration 229 amended: it has never left this branch) | `supabase/**`, `src/types/database.ts`, `src/lib/highlights/{channels,classify,match*,ingest*}`, `scripts/*highlights*` | FULL (production writes) | — |
+| HL.7b | **Redesign, data out:** the new hub answer, `/api/highlights/mine`, lists | `src/lib/highlights/read*`, `src/app/api/highlights/**` | FULL for `mine` (one person's rosters) | — |
+| HL.7c | **Redesign, desktop:** hover play, viewer, new rows, lists | `src/components/highlights/**`, `src/hooks/use-highlights.ts` | ONE PASS | — |
+| HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | — |
 | HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | separate breakdown after HL.5 | — | — |
 
 **Older schema (merge deploys before the database push):** with migration 229 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.

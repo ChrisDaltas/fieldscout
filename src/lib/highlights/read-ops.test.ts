@@ -14,8 +14,8 @@ import {
   pointsKey,
 } from './read-ops'
 
-const NFL = { label: 'NFL', kind: 'nfl' }
-const TEAM = { label: 'Denver Broncos', kind: 'team' }
+const NFL = { key: 'nfl', label: 'NFL', kind: 'nfl' }
+const TEAM = { key: 'den', label: 'Denver Broncos', kind: 'team' }
 
 const player = (id: string, position = 'WR', over: Partial<PlayerRow> = {}): PlayerRow => ({
   id,
