@@ -3,12 +3,13 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { useAuth } from '@/hooks/use-auth'
 import { MOBILE_SEARCH_PAGE, mobileSearchKeys } from '@/hooks/use-mobile-search'
-import type { HighlightsHub, HighlightsList } from '@/lib/highlights/types'
+import type { HighlightsHub, HighlightsList, HighlightsPage, MyHighlights } from '@/lib/highlights/types'
 
 /**
- * Highlights reads (docs/specs/tasks-highlights.md §3): the hub, and one
- * player's or team's clips a page at a time. A non-2xx answer throws with the
+ * Highlights reads (docs/specs/tasks-highlights.md §3): the page, the signed-in
+ * person's players, and one player's or team's clips a page at a time. A non-2xx answer throws with the
  * server's own message, and so does an answer of the wrong shape — never an
  * empty list.
  */
@@ -21,6 +22,8 @@ export type HighlightsTarget = { kind: 'player'; id: string } | { kind: 'team'; 
 export const highlightsKeys = {
   all: ['highlights'] as const,
   hub: () => ['highlights', 'hub'] as const,
+  page: () => ['highlights', 'page'] as const,
+  mine: (userId: string) => ['highlights', 'mine', userId] as const,
   clips: (target: HighlightsTarget) =>
     ['highlights', 'clips', target.kind, target.kind === 'player' ? target.id : target.abbr] as const,
 }
@@ -44,6 +47,23 @@ async function getJson(url: string, what: string): Promise<unknown> {
   return body
 }
 
+/** The page. The first version's answer is a failure here, not a page with
+ *  its new rows missing. */
+export async function readHighlightsPage(): Promise<HighlightsPage> {
+  const body = (await getJson('/api/highlights', 'Highlights')) as Partial<HighlightsPage> | null
+  const week = body?.playersOfTheWeek
+  const lists = [week?.QB, week?.RB, week?.WR, body?.waiver, body?.quickClips, body?.games, body?.bestPlays, body?.newest]
+  if (!lists.every(Array.isArray)) throw new Error('Highlights: unexpected answer')
+  return body as HighlightsPage
+}
+
+export async function readMyHighlights(): Promise<MyHighlights> {
+  const body = (await getJson('/api/highlights/mine', 'Your players’ highlights')) as MyHighlights | null
+  if (!body || !Array.isArray(body.players)) throw new Error('Your players’ highlights: unexpected answer')
+  return body
+}
+
+/** The first version's read, until the phone is on `useHighlightsPage`. */
 export async function readHighlightsHub(): Promise<HighlightsHub> {
   const body = (await getJson('/api/highlights', 'Highlights')) as HighlightsHub | null
   if (!body || !Array.isArray(body.bestPlays) || !Array.isArray(body.games) || !Array.isArray(body.newest)) {
@@ -60,6 +80,21 @@ export async function readHighlightClips(target: HighlightsTarget, cursor: strin
 
 export function useHighlightsHub() {
   return useQuery({ queryKey: highlightsKeys.hub(), queryFn: readHighlightsHub, staleTime: STALE_MS })
+}
+
+export function useHighlightsPage() {
+  return useQuery({ queryKey: highlightsKeys.page(), queryFn: readHighlightsPage, staleTime: STALE_MS })
+}
+
+/** Signed out, it never asks. */
+export function useMyHighlights() {
+  const userId = useAuth().user?.id
+  return useQuery({
+    queryKey: highlightsKeys.mine(userId ?? ''),
+    enabled: userId !== undefined,
+    queryFn: readMyHighlights,
+    staleTime: STALE_MS,
+  })
 }
 
 export function useHighlightClips(target: HighlightsTarget) {

@@ -2,6 +2,8 @@
 
 import { PageHeader } from '@/components/layout/app-header'
 
+import { ClipViewer } from './clip-viewer'
+import { ClipViewerProvider } from './clip-viewer-context'
 import { HighlightsHubView } from './highlights-hub'
 import { HighlightsListView } from './highlights-list'
 import { HighlightsSearch } from './highlights-search'
@@ -11,9 +13,9 @@ const SEARCH = <HighlightsSearch />
 
 export function DesktopHighlights() {
   return (
-    <>
+    <ClipViewerProvider viewer={(list, close) => <ClipViewer list={list} onClose={close} />}>
       <PageHeader title="Highlights" actions={SEARCH} />
       <HighlightsViews hub={<HighlightsHubView />} list={(target) => <HighlightsListView target={target} />} />
-    </>
+    </ClipViewerProvider>
   )
 }

@@ -12,15 +12,22 @@ export function ScrollRow({
   rowKey,
   title,
   note,
+  action,
+  level = 2,
   children,
 }: {
   rowKey: string
   title: string
   note?: string | null
+  /** A button beside the title. */
+  action?: React.ReactNode
+  /** 3 = one of several rows under a section's own title. */
+  level?: 2 | 3
   /** `<li>`s. */
   children: React.ReactNode
 }) {
   const headingId = useId()
+  const Heading = level === 2 ? 'h2' : 'h3'
   const listRef = useRef<HTMLUListElement>(null)
   const [ends, setEnds] = useState({ start: true, end: true })
 
@@ -47,10 +54,11 @@ export function ScrollRow({
   return (
     <section aria-labelledby={headingId} data-highlights-row={rowKey}>
       <div className="mb-1 flex min-h-btn-sm items-center gap-2">
-        <h2 id={headingId} className="text-h5 text-ink">
+        <Heading id={headingId} className={level === 2 ? 'text-h5 text-ink' : 'text-[13px] font-semibold tracking-[-0.01em] text-n-3'}>
           {title}
-        </h2>
+        </Heading>
         {note && <p className="truncate pt-0.5 text-[11px] font-medium text-n-6">{note}</p>}
+        {action}
         {!(ends.start && ends.end) && (
           <div className="ml-auto flex shrink-0 gap-1">
             <Button size="icon-sm" onClick={() => page(-1)} disabled={ends.start} aria-label={`Scroll ${title} back`}>
@@ -63,11 +71,12 @@ export function ScrollRow({
         )}
       </div>
       {/* The padding (taken back by the margins) keeps a hovered card's lift
-          from being cut off. */}
+          from being cut off. The gap narrows before a row of five 200px
+          cards stops fitting. */}
       <ul
         ref={listRef}
         onScroll={measure}
-        className="-mx-2 -mb-4 flex snap-x scroll-px-2 gap-3 overflow-x-auto px-2 pb-4 pt-1.5 scrollbar-none motion-safe:scroll-smooth"
+        className="-mx-2 -mb-4 flex snap-x scroll-px-2 gap-[clamp(6px,calc((100%_-_1000px)/4),12px)] overflow-x-auto px-2 pb-4 pt-1.5 scrollbar-none motion-safe:scroll-smooth"
       >
         {children}
       </ul>

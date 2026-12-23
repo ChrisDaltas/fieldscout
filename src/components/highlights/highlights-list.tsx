@@ -11,19 +11,27 @@ import type { HighlightPlayer } from '@/lib/highlights/types'
 import { getNflTeam } from '@/lib/nfl-teams'
 
 import { ClipCard } from './clip-card'
-import { EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, pagedClips, teamFullName } from './highlights-ops'
-import { ClipCardSkeletons } from './highlights-hub'
+import { useOpenViewer } from './clip-viewer-context'
+import { EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, pagedClips, playableClips, teamFullName } from './highlights-ops'
+import { ReelSkeletons } from './highlights-hub'
 import { HighlightsError } from './highlights-notice'
+import { ClipReelCard } from './reel-card'
 import { TeamLogo } from './team-logo'
 
+const REELS = 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3'
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
 
-/** Every clip of one player or one team on desktop, a page at a time. */
+/** Every clip of one player or one team on desktop, a page at a time: those
+ *  that play here, which the viewer rolls through, then "More on YouTube". */
 export function HighlightsListView({ target }: { target: HighlightsTarget }) {
   const goBack = useGoBack()
   const read = useHighlightClips(target)
   const clips = read.data ? pagedClips(read.data.pages) : []
+  const reels = playableClips(clips)
+  const onYouTube = clips.filter((c) => !c.playsHere)
   const player = read.data?.pages[0]?.player ?? null
+  const openViewer = useOpenViewer()
+  const linkPlayer = target.kind === 'team'
 
   return (
     <div>
@@ -54,8 +62,8 @@ export function HighlightsListView({ target }: { target: HighlightsTarget }) {
             onRetry={() => void read.refetch()}
           />
         ) : (
-          <div className={GRID} aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
-            <ClipCardSkeletons count={8} />
+          <div className={REELS} aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
+            <ReelSkeletons count={5} />
           </div>
         )
       ) : (
@@ -65,13 +73,29 @@ export function HighlightsListView({ target }: { target: HighlightsTarget }) {
               No highlights yet. {EMPTY_COPY}
             </p>
           ) : (
-            <ul className={GRID}>
-              {clips.map((clip) => (
-                <li key={clip.youtubeId}>
-                  <ClipCard clip={clip} linkPlayer={target.kind === 'team'} />
-                </li>
-              ))}
-            </ul>
+            <>
+              {reels.length > 0 && (
+                <ul className={REELS} data-highlights-reels>
+                  {reels.map((clip, i) => (
+                    <li key={clip.youtubeId}>
+                      <ClipReelCard clip={clip} onOpen={() => openViewer(reels, i)} linkPlayer={linkPlayer} />
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {onYouTube.length > 0 && (
+                <section className={reels.length > 0 ? 'mt-8' : undefined} data-highlights-youtube>
+                  <h3 className="mb-2.5 text-h5 text-ink">More on YouTube</h3>
+                  <ul className={GRID}>
+                    {onYouTube.map((clip) => (
+                      <li key={clip.youtubeId}>
+                        <ClipCard clip={clip} linkPlayer={linkPlayer} />
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </>
           )}
           {read.isFetchNextPageError ? (
             <div className="mt-5">

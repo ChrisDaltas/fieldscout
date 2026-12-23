@@ -9,8 +9,8 @@ import { ClipThumb } from './clip-thumb'
 import { clipContext, clipLinkLabel, playerHighlightsHref, pointsLabel } from './highlights-ops'
 
 /**
- * One clip, used by every desktop row and list. The title's link covers the
- * whole card and opens the video on YouTube; the player's name sits above it
+ * One clip that opens on YouTube (its arrow says so), on a 16:9 card. One that
+ * plays here is a `ClipReelCard`. The title's link covers the whole card; the player's name sits above it
  * and opens his highlights (`linkPlayer={false}` on his own list).
  */
 export function ClipCard({
