@@ -113,7 +113,7 @@ function StatsContent({ leagueId, detail }: { leagueId: string; detail: LeagueDe
             ) : (
               // v7 stats table: 10px grey heads over a hairline, 11px rows on
               // hairlines with a grey hover, bold tabular numbers.
-              <div className="border-t border-n-4 px-1.5">
+              <div className="border-t border-n-4">
                 <Table className="text-[11px]">
                   <TableHeader>
                     <TableRow>

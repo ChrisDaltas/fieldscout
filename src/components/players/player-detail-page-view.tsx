@@ -476,13 +476,14 @@ export function SeasonTable({
   return (
     <div>
       {season !== undefined && <h2 className="mb-[7px] text-[14px] font-bold tracking-[-0.015em]">{season} season</h2>}
+      <div className="overflow-hidden rounded-xl bg-white shadow-panel">
     <table className="w-full table-fixed text-[11px]" data-season-table>
       <thead className="bg-surface-sunken">
         <tr className="text-left text-[10px] font-semibold text-n-6">
-          <th className="w-12 px-[7px] py-[7px] font-semibold">Wk</th>
+          <th className="w-14 py-[7px] pl-3.5 pr-[7px] font-semibold">Wk</th>
           <th className="py-[7px] font-semibold">Opp</th>
           <th className="w-14 py-[7px] text-right font-semibold">Proj</th>
-          <th className="w-[84px] px-[7px] py-[7px] text-right font-semibold">Pts</th>
+          <th className="w-[92px] py-[7px] pl-[7px] pr-3.5 text-right font-semibold">Pts</th>
         </tr>
       </thead>
       <tbody>
@@ -496,7 +497,7 @@ export function SeasonTable({
               data-season-week={r.week}
               data-current={r.current || undefined}
             >
-              <td className="fs-num px-[7px] py-2 font-semibold text-n-6">{r.week}</td>
+              <td className="fs-num py-2 pl-3.5 pr-[7px] font-semibold text-n-6">{r.week}</td>
               <td className="truncate py-2 font-semibold">
                 {oppCell(r)}
                 {!bye && r.oprk !== null && r.tone && r.oprk > 0 && (
@@ -509,7 +510,7 @@ export function SeasonTable({
                 )}
               </td>
               <td className={cn('fs-num py-2 text-right font-medium', PROJ_TEXT)}>{bye ? '' : pts(r.proj)}</td>
-              <td className="fs-num truncate px-[7px] py-2 text-right font-bold">
+              <td className="fs-num truncate py-2 pl-[7px] pr-3.5 text-right font-bold">
                 {bye ? '' : kickoff ? <span className="text-[10px] font-medium text-n-3">{kickoff}</span> : pts(r.points)}
               </td>
             </tr>
@@ -517,6 +518,7 @@ export function SeasonTable({
         })}
       </tbody>
     </table>
+      </div>
     </div>
   )
 }

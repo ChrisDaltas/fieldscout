@@ -118,8 +118,8 @@ function TableSkeleton() {
 // ---------------------------------------------------------------------------
 
 const CELL: Record<CellKind, string> = {
-  plain: 'bg-m-b1 text-m-t1',
-  dash: 'bg-m-b1 text-m-t5',
+  plain: 'text-m-t1',
+  dash: 'text-m-t5',
   bye: 'bg-m-b3s',
   good: 'bg-m-gg text-m-tg',
   mid: 'bg-m-go text-m-to',
@@ -139,18 +139,18 @@ const K2: Record<TableRow['k2Tone'], string> = {
  *  labels, 26px column headers, 30px rows of 24px cells. Scrolls sideways. */
 export function StatsTableView({ table }: { table: StatsTable }) {
   return (
-    <div className="overflow-x-auto scrollbar-none" data-stats-table>
-      <div className="inline-flex min-w-full flex-col pr-4">
-        <div className="flex items-end">
-          <div className="sticky left-0 z-[1] flex-none self-stretch bg-m-b0" style={{ width: STICKY_W }} />
+    <div className="mx-4 overflow-x-auto rounded-2xl bg-m-b1 scrollbar-none" data-stats-table>
+      <div className="inline-flex min-w-full flex-col pb-1.5">
+        <div className="flex items-end bg-m-b2 pt-1.5">
+          <div className="sticky left-0 z-[1] flex-none self-stretch bg-m-b2" style={{ width: STICKY_W }} />
           {table.groups.map((g) => (
             <div key={g.label} className="flex-none whitespace-nowrap px-1 pb-1 text-[11px] font-semibold text-m-t1" style={{ width: g.cols * COL_W }}>
               {g.label}
             </div>
           ))}
         </div>
-        <div className="flex h-[26px] items-center border-b border-m-b3">
-          <div className="sticky left-0 z-[1] flex h-full flex-none items-center bg-m-b0 pl-4 text-[10px] font-semibold text-m-t3" style={{ width: STICKY_W }}>
+        <div className="flex mb-1 h-[26px] items-center border-b border-m-b3 bg-m-b2">
+          <div className="sticky left-0 z-[1] flex h-full flex-none items-center bg-m-b2 pl-3 text-[10px] font-semibold text-m-t3" style={{ width: STICKY_W }}>
             <span className="flex-none" style={{ width: table.k1Width }}>
               {table.k1Label}
             </span>
@@ -164,7 +164,7 @@ export function StatsTableView({ table }: { table: StatsTable }) {
         </div>
         {table.rows.map((r) => (
           <div key={r.key} className="flex h-[30px] items-center" data-table-row={r.key}>
-            <div className="sticky left-0 z-[1] flex h-full flex-none items-center bg-m-b0 pl-4 text-[12px] font-semibold" style={{ width: STICKY_W }}>
+            <div className="sticky left-0 z-[1] flex h-full flex-none items-center bg-m-b1 pl-3 text-[12px] font-semibold" style={{ width: STICKY_W }}>
               <span className="flex-none text-m-t3" style={{ width: table.k1Width }}>
                 {r.k1}
               </span>

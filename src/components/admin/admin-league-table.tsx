@@ -170,6 +170,7 @@ export function LeagueTableBody({
         {pageWords(list)}
         {list.include_deleted ? ' (archived included)' : ''}
       </p>
+      <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
       <Table>
         <TableHeader>
           <TableRow>
@@ -206,6 +207,7 @@ export function LeagueTableBody({
           ))}
         </TableBody>
       </Table>
+      </div>
       {cut && (
         <div className="flex flex-wrap items-center gap-2" data-overflow="league-table">
           <Button size="sm" variant="stroke" disabled={list.offset === 0} onClick={() => onPage(Math.max(0, list.offset - limit))}>
@@ -371,6 +373,7 @@ export function LeagueDetailBody({
         {detail.members.length === 0 ? (
           <AdminEmpty label="league-members">No one has joined this league.</AdminEmpty>
         ) : (
+          <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
           <Table>
             <TableHeader>
               <TableRow>
@@ -423,6 +426,7 @@ export function LeagueDetailBody({
               ))}
             </TableBody>
           </Table>
+          </div>
         )}
       </AdminSection>
 
