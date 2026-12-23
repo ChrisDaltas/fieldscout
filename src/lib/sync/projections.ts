@@ -131,6 +131,9 @@ export async function syncProjections(
   let written = 0
   for (let i = 0; i < all.length; i += BATCH) {
     const batch = all.slice(i, i + BATCH)
+    // Stamped per batch: the shared stats copies are replaced when a player's
+    // `updated_at` moves (stats-cache.ts), so the last batch must move it.
+    const updated_at = new Date().toISOString()
     const results = await Promise.all(
       batch.map((row) =>
         supabase
@@ -144,6 +147,7 @@ export async function syncProjections(
             projected_stats: row.projected_stats,
             projections_season: row.projections_season,
             projections_updated_at: row.projections_updated_at,
+            updated_at,
           })
           .eq('id', row.id),
       ),

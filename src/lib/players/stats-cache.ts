@@ -21,9 +21,9 @@ import type { Database } from '@/types/database'
  * WHEN A COPY IS REPLACED: each is stored under the stats' own version — how
  * many rows there are and when one last changed (`statsVersion`). New stats
  * are a new version, so the next reader gets them; between games nothing
- * changes and the copy keeps serving. `BACKSTOP_SECONDS` covers the few
- * writes that stamp no time (a projection, a bye week): past it, the next
- * reader still gets the copy at once and a new one is made behind them.
+ * changes and the copy keeps serving. So EVERY write to a column read here
+ * must move the row's `updated_at` — a write that doesn't stays unseen until
+ * the copy runs out (`KEEP_SECONDS`).
  *
  * WHAT MUST STAY TRUE: everything here is read with the public key and no
  * sign-in, never the viewer's client and never the service role, so a shared
@@ -32,14 +32,22 @@ import type { Database } from '@/types/database'
  * membership check, and are part of the key; league names, members and
  * rosters never come in. A failed read throws and is not stored.
  */
-const BACKSTOP_SECONDS = 300
+/**
+ * On Vercel a copy past this age is GONE, not served while a new one is made
+ * (measured 2026-12-23: at five minutes, a quiet site worked everything out
+ * again for almost every visitor, 2–5 s each). The version is what keeps the
+ * stats right; this only clears out old copies.
+ */
+const KEEP_SECONDS = 24 * 60 * 60
 
 /**
  * A stats update lands in batches that all carry one time, so a copy made
  * between two batches would look like the finished one. A copy made this soon
  * after a change is kept under its own key, and made again once it settles.
+ * Longer than the gap between live-game polls, so a game in progress makes one
+ * copy per poll, not two.
  */
-const WRITING_MS = 20_000
+const WRITING_MS = 60_000
 
 /** The stored copies outlive a deploy, so each deploy keeps its own: a scoring
  *  fix or a new season must not be answered from the old code's copy. */
@@ -80,7 +88,7 @@ async function shared<T>(key: string[], compute: (supabase: SupabaseClient<Datab
   const id = JSON.stringify(parts)
   const running = inFlight.get(id) as Promise<T> | undefined
   if (running) return running
-  const run = unstable_cache(() => compute(supabase), parts, { revalidate: BACKSTOP_SECONDS })()
+  const run = unstable_cache(() => compute(supabase), parts, { revalidate: KEEP_SECONDS })()
   inFlight.set(id, run)
   try {
     return await run

@@ -11,6 +11,7 @@ import { fakeSupabase, storedGame } from '@/lib/players/preset-scoring.fixtures'
 
 const h = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
+  keptFor: [] as (number | undefined)[],
   tables: {} as Record<string, Record<string, unknown>[]>,
   clientKeys: [] as string[],
   fail: false,
@@ -18,7 +19,8 @@ const h = vi.hoisted(() => ({
 }))
 
 vi.mock('next/cache', () => ({
-  unstable_cache: (run: () => Promise<unknown>, parts: string[]) => async () => {
+  unstable_cache: (run: () => Promise<unknown>, parts: string[], opts?: { revalidate?: number }) => async () => {
+    h.keptFor.push(opts?.revalidate)
     const key = JSON.stringify(parts)
     if (!h.store.has(key)) h.store.set(key, await run())
     return h.store.get(key)
@@ -88,11 +90,17 @@ describe('the shared pool', () => {
       expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(10)
       // The second batch: same row count, same time.
       h.tables.player_stats = [wr(150, '2026-12-20T18:00:00Z')]
-      vi.setSystemTime(new Date('2026-12-20T18:00:30Z'))
+      vi.setSystemTime(new Date('2026-12-20T18:01:05Z'))
       expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(15)
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('lasts through a quiet spell: an expired copy is gone, not served while a new one is made', async () => {
+    h.keptFor.length = 0
+    await sharedPlayerPool('ppr')
+    expect(h.keptFor).toEqual([24 * 60 * 60])
   })
 
   it('keeps each scoring apart', async () => {
