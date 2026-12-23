@@ -31,7 +31,9 @@
 --     the per-minute jobs and the pings are the rest. The schedule as it
 --     stands with this file adds up to 29,167 runs a day (17,280 of them
 --     `draft-tick`); the day before the second measurement wrote 29,049.
---     Only 7 of the 3.3 million rows are not `succeeded`.
+--     Only 7 of the 3.3 million rows are not `succeeded`: three failed runs,
+--     and four left at `connecting` with no start and no end time — the runs
+--     the scheduler was holding when the server went down on 2026-12-10.
 --   * `net._http_response` is NOT a retention problem: `pg_net.ttl` is
 --     '6 hours' and it works — a handful of live rows each time it was
 --     measured. It is DEAD SPACE. pg_net's worker deletes the expired rows,
@@ -41,8 +43,9 @@
 --     never reach the statistics autovacuum decides from, so the table is
 --     never vacuumed and every response ever stored still occupies its page.
 --     It fell from 184 MB to nothing only because the server restarted on
---     2026-12-10 — a restart empties an unlogged table — and it was back to
---     16 MB thirteen days later. The same row of zeroes is on
+--     2026-12-10 and the table came back empty (an unlogged table does not
+--     survive an unclean restart) — and it was back to 16 MB thirteen days
+--     later. The same row of zeroes is on
 --     `cron.job_run_details` (pg_cron's launcher writes it), which has never
 --     been vacuumed either. (`pg_net.ttl` itself needs ALTER SYSTEM, which
 --     `postgres` does not hold on the hosted project — measured — and it does
@@ -56,7 +59,8 @@
 --      * a `succeeded` run            older than 7 days;
 --      * any other run (failed, …)    older than 30 days;
 --      * a run with NO start and NO end time (one the scheduler was holding
---        when the server restarted): once a timed run with a higher runid has
+--        when the server restarted — hosted has four, above): once a timed
+--        run with a higher runid has
 --        aged past the 7-day window — runids only ever rise, so that run
 --        proves this one is older still;
 --      * NEVER the newest run of a job that is still scheduled, however old.
@@ -67,9 +71,10 @@
 --    backlog is.
 -- 2. `cron-log-prune` — pg_cron, hourly at :17, `SELECT public.cron_log_prune()`.
 -- 3. `cron-log-vacuum` — pg_cron, daily at 09:23Z (01:23 Pacific / 04:23
---    Eastern in winter), `VACUUM (ANALYZE) cron.job_run_details`.
+--    Eastern in winter),
+--    `VACUUM (ANALYZE, INDEX_CLEANUP ON) cron.job_run_details`.
 -- 4. `pg-net-log-vacuum` — pg_cron, daily at 09:33Z,
---    `VACUUM (ANALYZE) net._http_response`.
+--    `VACUUM (ANALYZE, INDEX_CLEANUP ON) net._http_response`.
 --
 -- ALL THREE JOBS ARE PURE SQL. None calls `cron_ping_route`, pg_net or any
 -- route — nothing here wakes Vercel (Chris 2026-11-14, 224's banner: "Why are
@@ -126,33 +131,45 @@
 -- thirteen runs instead of thirteen days. After that an hourly run deletes
 -- ~1,200 rows. A failed run is retried in an hour, not a day.
 --
--- AND NO READ IS LEFT TO THE PLANNER. The table has never been analyzed, and
--- the same query — "the rule over the rows below the mark, ORDER BY runid
--- LIMIT 250,001" — was measured twice on hosted (read-only EXPLAIN ANALYZE):
+-- AND THE BATCH READ IS NOT LEFT TO THE PLANNER. The table has never been
+-- analyzed, and the same query — "the rule over the rows below the mark,
+-- ORDER BY runid LIMIT 250,001" — was measured twice on hosted (read-only
+-- EXPLAIN ANALYZE):
 --   * 2026-11-17, 2.3 million rows: a walk of the primary key that stopped at
 --     the batch — 7.6 s with the walk that finds the mark;
 --   * 2026-12-23, 3.3 million rows: a pass over the WHOLE table and a sort of
 --     3.1 million ids on disk — 11.8 s with a parallel worker, which a
 --     statement inside a function does not get. It grows with the backlog.
 -- So the function gathers the batch a WINDOW of runids at a time, from the
--- oldest run up: every read is a two-sided primary-key range of at most
+-- oldest run up: each read is a two-sided primary-key range of at most
 -- `p_max_rows + 1` runids, whatever the planner believes about the table. A
 -- window that holds only runs to keep is stepped over — the next window
 -- starts at the next run that exists — so a kept row older than everything
--- cannot stop the batch. The "jobs with a run inside the window" read is a
--- two-sided range for the same reason. Measured that way on hosted,
--- 2026-12-23: the mark, one 250,001-row window and the recent-jobs read
--- together took 6.8 s, all three on the primary key.
---   * ONE read is still a pass, and only happens when a scheduled job has no
---     run inside the window: finding that job's newest run reads the rows
---     below the mark (6.8 s against 2.1 million of them in November). It is
---     one pass however many such jobs there are, and next to nothing once
---     the backlog is gone.
+-- cannot stop the batch, and a gap of any size costs one step. Measured that
+-- way on hosted, 2026-12-23: the mark, one 250,001-runid window and the
+-- "jobs with a run inside the window" read together took 6.8 s, all three on
+-- the primary key.
+--
+-- WHAT STILL DEPENDS ON THE PLAN, said out loud:
+--   * The "jobs with a run inside the window" read is written as a two-sided
+--     range, which keeps it on the primary key while the table has no
+--     statistics (above). Once the nightly ANALYZE has given it statistics,
+--     and for as long as the file keeps its old size, the planner reads the
+--     WHOLE FILE for it instead — a replica shows a Seq Scan of all 60,710
+--     pages for 168,000 live rows. One pass a call, several seconds on
+--     hosted, until the file is truncated or repacked (below).
+--   * Finding a scheduled job's newest run when it has none inside the window
+--     is a pass over the file too (6.8 s against 2.1 million rows in
+--     November). It only happens when there is such a job, and it is one pass
+--     however many there are.
 --   * NOT measured: the DELETE itself (this work may only read the hosted
 --     database). It removes the batch by primary key, inside the range the
 --     batch spans.
 -- A call is on the order of fifteen to thirty seconds against 120 for the
--- thirteen runs the backlog lasts, and well under a second afterwards.
+-- thirteen runs the backlog lasts; about ten while the file keeps its old
+-- size; and a few seconds after that — the mark walk and the recent-jobs read
+-- each visit the window's ~204,000 rows, on a server that reads about a
+-- hundred thousand rows a second.
 --
 -- ---------------------------------------------------------------------------
 -- WHY A SCHEDULED VACUUM, AND WHAT IT DOES NOT DO
@@ -169,6 +186,13 @@
 -- without it only WARNS and the job would read `succeeded` having done
 -- nothing.
 --
+-- `INDEX_CLEANUP ON`, because the default leaves the file its size. When few
+-- pages hold dead rows — every night after the first — a plain VACUUM skips
+-- the index pass, the dead rows' slots stay, and a trailing page with a slot
+-- left in it cannot be handed back. On a replica with every old row gone:
+-- plain VACUUM, "0 pages removed, 60,710 remain"; with INDEX_CLEANUP ON,
+-- "60,179 removed, 531 remain".
+--
 -- ONE TABLE PER JOB, because of the same 120 s `statement_timeout`: a single
 -- `VACUUM a, b` is one statement with one budget, and the first night the run
 -- log alone is 509 MB of never-vacuumed heap. Apart, each table has its
@@ -184,22 +208,28 @@
 --
 -- WHEN THE DISK SPACE COMES BACK (rehearsed on a 300,000-row copy of the
 -- table's shape, local PG 17.6: DELETE and the first VACUUM left the file at
--- 38 MB; once the last pre-prune rows had aged out, the next plain VACUUM cut
--- it to 7.5 MB; VACUUM FULL packed it to 2.8 MB):
+-- 38 MB; once the last pre-prune rows had aged out, the next VACUUM cut it to
+-- 7.5 MB; VACUUM FULL packed it to 2.8 MB):
 --   * `net._http_response`: its live rows sit at the end of the file (block
 --     1,987 of 1,988 when last measured), so the first nightly VACUUM frees
 --     the pages and the second — once those rows have expired — truncates the
 --     file. Small today; the point is that it stays small.
---   * `cron.job_run_details`: the same, on a 7-day clock. New rows fill the
---     freed pages at the front; the rows at the end age out a week after the
---     backlog clears; the VACUUM after that truncates the heap. Its primary
---     key stays at 72 MB (a B-tree file does not shrink without a rebuild).
---   * NOT DONE HERE: `VACUUM FULL cron.job_run_details;` repacks the table
---     and its index at once (to ~37 MB) instead of a week later. It cannot run
---     inside a migration's transaction, and it locks the table against the
---     scheduler for the second or two it takes, so it is left as an optional
---     one-line step for Chris, run by hand once the backlog is gone. Nothing
---     depends on it.
+--   * `cron.job_run_details`: the same, but a file can only be cut back to
+--     its LAST KEPT ROW. New rows fill the freed pages at the front; the
+--     window's rows at the end age out a week after the backlog clears — and
+--     then the cut waits for whatever else is kept back there. On hosted that
+--     is a failed `draft-tick` run of 2026-12-19, in block 62,891 of 65,212:
+--     kept 30 days, so the heap stays near its size until about 2026-01-18
+--     (a failure between now and the push moves that out to 30 days after
+--     it). Its primary key stays at 72 MB either way (a B-tree file does not
+--     shrink without a rebuild).
+--   * NOT DONE HERE — AND THE STEP THAT BRINGS THE FILE DOWN SOON:
+--     `VACUUM FULL cron.job_run_details;` repacks the table and its index at
+--     once (to ~37 MB). It cannot run inside a migration's transaction, and
+--     it locks the table against the scheduler for the seconds it takes, so
+--     it is left as a one-line step for Chris, run by hand once the backlog
+--     is gone. Nothing breaks without it; the space just comes back weeks
+--     later instead of the same day.
 --
 -- ---------------------------------------------------------------------------
 -- MERGE BEFORE PUSH
@@ -226,12 +256,13 @@
 --
 -- Staging rehearsal: R6 waiver — no staging clone. Rehearsal evidence = this
 -- file applied in one transaction to the local stack (at 229); pgTAP 179 and
--- its break probes; three review passes, the last two comparing the function
--- against an independent oracle over thousands of random run logs; all three
--- job commands run end to end by the local pg_cron (same libpq mode as
--- hosted), with `pg_stat_all_tables` showing both tables vacuumed and
--- analyzed. The from-nothing replay and the full pgTAP suite are CI's `db`
--- workflow on the PR.
+-- its break probes; three independent review passes — the last, on this
+-- form, compared the function with an oracle written from this banner over
+-- 19,500 random run logs (67,665 calls) and found no difference in what a
+-- call deletes, in `more`, or in what 186's reader reports; the job commands
+-- run end to end by the local pg_cron (same libpq mode as hosted). The
+-- from-nothing replay and the full pgTAP suite are CI's `db` workflow on the
+-- PR.
 -- No table is created or altered: one new function, three cron rows.
 -- ============================================================================
 
@@ -311,8 +342,9 @@ BEGIN
   -- `op_cron_last_runs_internal` would report (its ORDER BY, verbatim) is set
   -- aside.
   -- (The upper bound changes nothing — it is the newest run there is — but it
-  -- makes the read a two-sided primary-key range, which no plan turns into a
-  -- pass over the whole table.)
+  -- makes the read a two-sided primary-key range, which keeps it on the index
+  -- while the table has no statistics. With statistics and an oversized file
+  -- the planner may still read the whole file for it: see the banner.)
   SELECT max(d.runid) INTO v_max FROM cron.job_run_details d;
 
   SELECT COALESCE(array_agg(DISTINCT d.jobid) FILTER (WHERE d.jobid IS NOT NULL), '{}')
@@ -329,7 +361,10 @@ BEGIN
 
   IF cardinality(v_quiet) > 0 THEN
     -- ONE pass for all of them, and only over the rows at or below the mark
-    -- (a job with no timed run above it has every timed run below it).
+    -- (a job with no timed run above it has every timed run below it). For a
+    -- job with no STARTED run at all this can set aside one row that 186
+    -- would not report — it reports the job's highest runid, which may be
+    -- above the mark. One row kept too long; never one deleted too soon.
     SELECT COALESCE(array_agg(top.runid), '{}')
       INTO v_protected
       FROM (
@@ -434,12 +469,12 @@ BEGIN
     PERFORM cron.unschedule('cron-log-vacuum');
   END IF;
   PERFORM cron.schedule('cron-log-vacuum', '23 9 * * *',
-    'VACUUM (ANALYZE) cron.job_run_details');
+    'VACUUM (ANALYZE, INDEX_CLEANUP ON) cron.job_run_details');
 
   IF EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'pg-net-log-vacuum') THEN
     PERFORM cron.unschedule('pg-net-log-vacuum');
   END IF;
   PERFORM cron.schedule('pg-net-log-vacuum', '33 9 * * *',
-    'VACUUM (ANALYZE) net._http_response');
+    'VACUUM (ANALYZE, INDEX_CLEANUP ON) net._http_response');
 END;
 $do$;
