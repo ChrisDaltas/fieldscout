@@ -81,13 +81,18 @@ describe('the viewer', () => {
     renderToStaticMarkup(createElement(Viewer, { rootRef: createRef<HTMLDivElement>(), list: { clips, start }, onClose: () => {}, onLeave: () => {} }))
   it('says who, his team, week and points, and where you are; buttons for everything a swipe does', () => {
     const at = html(0)
-    expect(at).toContain('WR · NYG · Week 15 · 24.3 pts')
+    expect(at.replace(/<[^>]*>/g, '')).toContain('WR · NYG · Wk 15 · 24.3 pts')
     expect(at).toContain('1 of 3')
     expect(at).toContain('data-viewer-profile="p-nabers"')
     expect(at).toContain('href="/app/highlights?player=p-nabers"')
     expect(at).toMatch(/disabled="" aria-label="Previous clip"/)
     for (const label of ['Next clip', 'Mute', 'Close']) expect(at).toContain(`aria-label="${label}"`)
     expect(at).not.toContain('youtube.com')
+  })
+  it('on a narrow phone: his points are never cut, and the count is not squeezed by Unmute', () => {
+    const at = html(0)
+    expect(at).toMatch(/<span class="flex-none" data-viewer-points="true"> · 24\.3 pts</)
+    expect(at).toMatch(/<\/h2><p class="[^"]*flex-none whitespace-nowrap[^"]*"[^>]*data-viewer-position/)
   })
   it('puts nothing in or over the player’s box', () => {
     expect(html(0)).toMatch(/<div class="[^"]*aspect-\[9\/16\][^"]*" data-viewer-player="true"><\/div><\/div>/)

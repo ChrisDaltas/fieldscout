@@ -116,16 +116,13 @@ export function Viewer({
             <RoundKey icon="arrow-prev" label="Previous clip" onClick={roll.previous} disabled={!state.hasPrevious} />
             <RoundKey icon={moving ? 'pause' : 'play'} label={play} onClick={roll.togglePlay} disabled={state.status === 'loading' || state.status === 'failed'} />
             <RoundKey icon="arrow-next" label="Next clip" onClick={roll.next} disabled={!state.hasNext} />
-            <p className="fs-num flex-1 text-center text-[13px] font-semibold text-white/70" aria-live="polite" data-viewer-position>
-              {state.index + 1} of {count}
-            </p>
             <SoundButton
               muted={state.muted}
               onClick={roll.toggleMute}
               label={state.soundBlocked}
               variant={state.soundBlocked ? 'blue' : 'stroke'}
               size={state.soundBlocked ? 'default' : 'icon'}
-              className={state.soundBlocked ? 'h-10 text-[15px]' : cn(KEY, 'size-10 hover:bg-white/[.16]')}
+              className={cn('ml-auto', state.soundBlocked ? 'h-10 text-[15px]' : cn(KEY, 'size-10 hover:bg-white/[.16]'))}
             />
             <RoundKey icon="close" label="Close" onClick={onClose} />
           </div>
@@ -134,7 +131,7 @@ export function Viewer({
               This clip couldn’t be played.
             </p>
           )}
-          <About clip={clip} onClose={onClose} onLeave={onLeave} />
+          <About clip={clip} position={`${state.index + 1} of ${count}`} onClose={onClose} onLeave={onLeave} />
         </div>
       </div>
     </div>
@@ -151,11 +148,12 @@ function RoundKey({ icon, label, onClick, disabled }: { icon: IconName; label: s
 
 /** Who and what the clip is. The height is the same for every clip, so the
  *  player above keeps its size. */
-function About({ clip, onClose, onLeave }: { clip: HighlightClip; onClose: () => void; onLeave: () => void }) {
+function About({ clip, position, onClose, onLeave }: { clip: HighlightClip; position: string; onClose: () => void; onLeave: () => void }) {
   const player = clip.featured
   // Opened from his own profile: it is right underneath, clips and all.
   const here = usePlayerModalStore((s) => s.target?.playerId === player?.id)
-  const week = clip.week === null ? null : `Week ${clip.week}`
+  const week = clip.week === null ? null : `Wk ${clip.week}`
+  const points = pointsLabel(clip.featured?.points)
   const openProfile = () => {
     onClose()
     if (player && !here) usePlayerModalStore.getState().openPlayerView(player.id)
@@ -180,8 +178,10 @@ function About({ clip, onClose, onLeave }: { clip: HighlightClip; onClose: () =>
                 <span className="truncate text-[17px] font-bold leading-5 tracking-[-0.02em]">{player.name}</span>
                 <MIcon name="chevronRight" size={11} stroke={2.2} className="flex-none text-white/70" />
               </span>
-              <span className="truncate text-[12px] font-medium leading-4 text-white/70">
-                {[posLabel(player.position), player.team, week, pointsLabel(player.points)].filter(Boolean).join(' · ')}
+              <span className="flex whitespace-pre text-[12px] font-medium leading-4 text-white/70">
+                <span className="truncate">{[posLabel(player.position), player.team, week].filter(Boolean).join(' · ')}</span>
+                {/* Never the part that is cut. */}
+                {points && <span className="flex-none" data-viewer-points>{` · ${points}`}</span>}
               </span>
             </span>
           </button>
@@ -201,7 +201,13 @@ function About({ clip, onClose, onLeave }: { clip: HighlightClip; onClose: () =>
           )}
         </div>
       )}
-      <DialogPrimitive.Title className="line-clamp-2 text-[14px] font-medium leading-[18px] tracking-[-0.01em]">{clipTitle(clip.title)}</DialogPrimitive.Title>
+      <div className="flex items-start gap-3">
+        <DialogPrimitive.Title className="line-clamp-2 min-w-0 flex-1 text-[14px] font-medium leading-[18px] tracking-[-0.01em]">{clipTitle(clip.title)}</DialogPrimitive.Title>
+        {/* Here, not among the buttons: Unmute needs that room. */}
+        <p className="fs-num flex-none whitespace-nowrap text-[13px] font-semibold leading-[18px] text-white/70" aria-live="polite" data-viewer-position>
+          {position}
+        </p>
+      </div>
       {!player && <p className="text-[12px] font-medium text-white/70">{[clip.sourceLabel, week].filter(Boolean).join(' · ')}</p>}
     </div>
   )
