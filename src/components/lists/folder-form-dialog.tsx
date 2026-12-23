@@ -133,7 +133,7 @@ export function FolderFormDialog({
               type="button"
               onClick={() => fileInputRef.current?.click()}
               aria-label="Change folder thumbnail"
-              className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-sunken transition-colors hover:bg-surface-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+              className="group relative flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-surface-control transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               {thumbnailSrc ? (
                 // eslint-disable-next-line @next/next/no-img-element

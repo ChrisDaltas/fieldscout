@@ -339,7 +339,7 @@ export function cellBg(cell: Cell, sorted: boolean): string {
   if (cell.sort !== null && cell.tier === 'good') return 'bg-m-gg'
   if (cell.sort !== null && cell.tier === 'mid') return 'bg-m-go'
   if (cell.sort !== null && cell.tier === 'bad') return 'bg-m-gr'
-  return sorted ? 'bg-m-gb' : 'bg-m-b1'
+  return sorted ? 'bg-m-gb' : ''
 }
 
 // ---------------------------------------------------------------------------

@@ -191,7 +191,7 @@ describe('attachSheetSwipe — the gesture on a panel', () => {
     pull(panel, 50, { steps: 10, stepMs: 40 })
     expect(onClose).not.toHaveBeenCalled()
     expect(panel.style.transform).toBe('')
-    expect(panel.style.transition).toBe(`transform ${SWIPE_SETTLE_MS}ms linear`)
+    expect(panel.style.transition).toBe(`transform ${SWIPE_SETTLE_MS}ms ease-out`)
     vi.advanceTimersByTime(SWIPE_SETTLE_MS + 20)
     expect(panel.style.transition).toBe('')
   })

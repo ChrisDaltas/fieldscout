@@ -193,7 +193,7 @@ function ReportBody({
         </div>
         <dl className="grid grid-cols-2 gap-2" data-report-stats>
           {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col gap-0.5 rounded-[14px] bg-m-b1 px-3.5 py-2.5">
+            <div key={stat.label} className="flex flex-col gap-0.5 rounded-2xl bg-m-b1 px-3.5 py-2.5">
               <dt className="text-[12px] font-medium text-m-t3">{stat.label}</dt>
               <dd className="text-[20px] font-semibold tabular-nums leading-6 tracking-[-0.02em] text-m-t1">{stat.value}</dd>
             </div>
@@ -207,7 +207,7 @@ function ReportBody({
   )
 }
 
-const ACTION = 'flex h-12 w-full flex-none items-center justify-center rounded-[14px] text-[15px] font-semibold'
+const ACTION = 'flex h-12 w-full flex-none items-center justify-center rounded-2xl text-[15px] font-semibold'
 
 /** Delete asks first (desktop's dialog, as a phone sheet). A delete that
  *  fails says why in the sheet and leaves it open to try again. */
@@ -275,8 +275,8 @@ function ReportSkeleton() {
       <div className="flex flex-col gap-3 px-4 pt-3">
         <span className="mx-1 block h-5 w-40 animate-pulse rounded-md bg-m-b1" />
         <div className="grid grid-cols-2 gap-2">
-          <span className="block h-[62px] animate-pulse rounded-[14px] bg-m-b1" />
-          <span className="block h-[62px] animate-pulse rounded-[14px] bg-m-b1" />
+          <span className="block h-[62px] animate-pulse rounded-2xl bg-m-b1" />
+          <span className="block h-[62px] animate-pulse rounded-2xl bg-m-b1" />
         </div>
       </div>
       <div className="px-4 pt-3">

@@ -105,7 +105,7 @@ export function LeagueMessageBoard({ leagueId, data, viewerId }: { leagueId: str
         {isMember && (
           <form
             onSubmit={onSubmit}
-            className="flex h-[34px] items-center gap-[7px] rounded-lg bg-white pl-1 pr-[5px] shadow-ring-chip transition-shadow focus-within:shadow-field"
+            className="flex h-[34px] items-center gap-[7px] rounded-md bg-surface-sunken pl-1 pr-[5px] shadow-well transition-shadow focus-within:shadow-field"
             data-message-composer
           >
             <Input

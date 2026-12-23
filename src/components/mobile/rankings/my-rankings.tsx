@@ -169,7 +169,7 @@ export function MyRankingsBody({
       </div>
 
       {boards.isPending ? (
-        Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[104px] rounded-[16px] bg-m-b1" />)
+        Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[104px] rounded-2xl bg-m-b1" />)
       ) : boards.isError ? (
         <div className="flex flex-col items-center gap-2 py-9 text-center">
           <span className="text-[13px] font-medium text-m-t3">Couldn&apos;t load your rankings.</span>
@@ -211,7 +211,7 @@ function RankingCard({ card, onOpen }: { card: RankCard; onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="flex flex-col gap-2 rounded-[16px] px-3.5 py-3 text-left shadow-m-outline"
+      className="flex flex-col gap-2 rounded-2xl px-3.5 py-3 text-left shadow-m-outline"
     >
       <span className="flex w-full items-center gap-2">
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-m-t1">{card.title}</span>
@@ -253,7 +253,7 @@ function EmptyPeriodCard({
       )}
     </>
   )
-  const cls = 'flex items-center gap-2 rounded-[16px] px-3.5 py-3 text-left shadow-m-outline'
+  const cls = 'flex items-center gap-2 rounded-2xl px-3.5 py-3 text-left shadow-m-outline'
   return open ? (
     <button type="button" onClick={onStart} className={cls}>
       {body}

@@ -8,7 +8,7 @@ export function ScoutDot({ size = 8, className }: { size?: number; className?: s
     <span
       aria-hidden="true"
       className={cn(
-        'inline-block flex-none rounded-full bg-fs-blue animate-fs-scout motion-reduce:animate-none',
+        'inline-block flex-none rounded-full bg-fs-blue animate-fs-scout',
         className,
       )}
       style={{ width: size, height: size }}

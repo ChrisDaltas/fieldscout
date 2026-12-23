@@ -242,7 +242,7 @@ export function LandingPage() {
                 ] as const
               ).map((g, i) => (
                 <div key={g.pos} className={cn('flex items-center gap-3 py-3', i < 3 && 'border-b-1 border-fs-line')}>
-                  <PosTag pos={g.pos} className="h-[22px] rounded-[6px] px-2 text-[12px]" />
+                  <PosTag pos={g.pos} className="h-[22px] rounded px-2 text-[12px]" />
                   <span className="text-[16px] font-semibold">{g.label}</span>
                   <span
                     className={cn(

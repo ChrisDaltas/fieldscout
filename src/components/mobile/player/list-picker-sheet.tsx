@@ -104,9 +104,9 @@ export function ListPickerSheet({
             type="button"
             onClick={removal.remove}
             disabled={removal.pending}
-            className="flex min-h-[52px] items-center gap-3 rounded-[14px] px-2 text-left text-m-red active:bg-m-b2 disabled:opacity-40"
+            className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 text-left text-m-red active:bg-m-b2 disabled:opacity-40"
           >
-            <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-gr">
+            <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-gr">
               <MIcon name="drop" size={14} stroke={2.2} />
             </span>
             <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
@@ -117,7 +117,7 @@ export function ListPickerSheet({
         {isPending ? (
           <div className="flex flex-col gap-1.5 px-2 py-1">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-11 animate-pulse rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-11 animate-pulse rounded-2xl bg-m-b1" />
             ))}
           </div>
         ) : isError ? (
@@ -131,9 +131,9 @@ export function ListPickerSheet({
               type="button"
               disabled={working}
               onClick={() => void addTo(l.id, l.title)}
-              className="flex min-h-[52px] items-center gap-3 rounded-[14px] px-2 text-left active:bg-m-b2 disabled:opacity-40"
+              className="flex min-h-[52px] items-center gap-3 rounded-2xl px-2 text-left active:bg-m-b2 disabled:opacity-40"
             >
-              <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b1 text-m-t2">
+              <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-b1 text-m-t2">
                 <MIcon name="lists" size={15} stroke={1.8} />
               </span>
               <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-m-t1">{l.title}</span>
@@ -145,9 +145,9 @@ export function ListPickerSheet({
           type="button"
           disabled={working}
           onClick={() => void createAndAdd()}
-          className={cn('flex min-h-[52px] items-center gap-3 rounded-[14px] px-2 text-left text-accent active:bg-m-b2 disabled:opacity-40')}
+          className={cn('flex min-h-[52px] items-center gap-3 rounded-2xl px-2 text-left text-accent active:bg-m-b2 disabled:opacity-40')}
         >
-          <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-gb">
+          <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-gb">
             <MIcon name="add" size={14} stroke={2.4} />
           </span>
           <span className="text-[15px] font-semibold">Create new list</span>

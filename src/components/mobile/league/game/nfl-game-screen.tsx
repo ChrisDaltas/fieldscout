@@ -249,7 +249,7 @@ function PickerCard({ game, on, tz, onPick }: { game: MobileWeekGame; on: boolea
       type="button"
       onClick={onPick}
       aria-pressed={on}
-      className={cn('flex w-[130px] flex-none flex-col gap-1.5 rounded-[14px] px-3 py-2.5 text-left', on ? 'bg-m-gb ring-[1.5px] ring-inset ring-accent' : 'bg-m-b1')}
+      className={cn('flex w-[130px] flex-none flex-col gap-1.5 rounded-2xl px-3 py-2.5 text-left', on ? 'bg-m-gb ring-[1.5px] ring-inset ring-accent' : 'bg-m-b1')}
       data-picker-game={game.id}
     >
       <span className="flex items-center justify-between gap-1.5 text-[13px] font-semibold text-m-t1">
@@ -273,7 +273,7 @@ function TeamTile({ team }: { team: string }) {
   const color = NFL_TEAM_COLORS[team]?.primary
   return (
     <span
-      className={cn('flex size-[34px] flex-none items-center justify-center rounded-[10px] text-[11px] font-semibold text-white', !color && 'bg-m-ink')}
+      className={cn('flex size-[34px] flex-none items-center justify-center rounded-xl text-[11px] font-semibold text-white', !color && 'bg-m-ink')}
       // A team colour is data (the app's NFL team colour table), not a theme value.
       style={color ? { backgroundColor: color } : undefined}
     >

@@ -538,9 +538,9 @@ function BasicsStep({
           <div className="flex items-center gap-3">
             {avatarPreview ? (
               // eslint-disable-next-line @next/next/no-img-element -- local object-URL preview
-              <img src={avatarPreview} alt="League photo preview" className="size-14 flex-none rounded-[14px] object-cover" />
+              <img src={avatarPreview} alt="League photo preview" className="size-14 flex-none rounded-2xl object-cover" />
             ) : (
-              <span className="flex size-14 flex-none items-center justify-center rounded-[14px] bg-m-b2 text-m-t4" aria-hidden>
+              <span className="flex size-14 flex-none items-center justify-center rounded-2xl bg-m-b2 text-m-t4" aria-hidden>
                 <MIcon name="plus" size={18} stroke={1.8} />
               </span>
             )}
@@ -594,10 +594,10 @@ function BasicsStep({
             <img
               src={avatarPreview}
               alt="League avatar preview"
-              className="h-14 w-14 shrink-0 rounded-[14px] border border-n-4 object-cover"
+              className="h-14 w-14 shrink-0 rounded-2xl border border-n-4 object-cover"
             />
           ) : (
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-[14px] bg-surface-control text-n-6">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-surface-control text-n-6">
               <Icon name="cup" size={18} />
             </span>
           )}
@@ -733,7 +733,7 @@ function OptionCard({
       className={cn(
         'flex flex-col items-start gap-0.5 rounded-xl px-3.5 py-3 text-left transition-[background-color,box-shadow] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         // Selected is a resting FILL + the v7 1px blue inset ring, never a lift.
-        selected ? 'bg-accent-soft shadow-ring-accent' : 'bg-white shadow-ring-chip hover:bg-surface-sunken',
+        selected ? 'bg-accent-soft shadow-ring-accent' : 'bg-white bg-key shadow-key hover:bg-surface-hover',
       )}
     >
       <span className={cn('flex w-full items-center justify-between text-[13px] font-bold tracking-[-0.01em]', selected ? 'text-accent-deep' : 'text-ink')}>

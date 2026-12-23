@@ -30,7 +30,7 @@ export function DraftedBox({ on }: { on: boolean }) {
     <span
       aria-hidden
       className={cn(
-        'flex size-5 flex-none items-center justify-center rounded-[6px]',
+        'flex size-5 flex-none items-center justify-center rounded',
         on ? 'bg-accent' : 'bg-m-b0 ring-[1.5px] ring-inset ring-m-b4m',
       )}
     >
@@ -223,7 +223,7 @@ export function ComparePickSheet({
             onClick={show}
             disabled={!ready}
             className={cn(
-              'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+              'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
               ready ? 'bg-accent text-white active:bg-accent-strong' : 'bg-m-b3s text-m-t3',
             )}
           >

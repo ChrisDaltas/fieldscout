@@ -111,7 +111,7 @@ export function ScoutAiCard({
   children?: React.ReactNode
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-[14px] bg-m-b1 px-3.5 py-3" data-scout-ai-card>
+    <div className="flex flex-col gap-1 rounded-2xl bg-m-b1 px-3.5 py-3" data-scout-ai-card>
       <span className="flex items-center gap-1.5 text-[11px] font-semibold text-m-t3">
         <span className="size-1.5 rounded-full bg-accent" aria-hidden />
         {label}
@@ -143,9 +143,9 @@ export function SettingsSkeleton({ blocks }: { blocks: ReadonlyArray<'avatar' | 
         block === 'avatar' ? (
           <span key={i} className="mx-auto mb-3 size-24 rounded-full bg-m-b1" />
         ) : block === 'card' ? (
-          <span key={i} className="h-28 rounded-[14px] bg-m-b1" />
+          <span key={i} className="h-28 rounded-2xl bg-m-b1" />
         ) : (
-          <span key={i} className="h-12 rounded-[12px] bg-m-b1" />
+          <span key={i} className="h-12 rounded-xl bg-m-b1" />
         ),
       )}
     </div>

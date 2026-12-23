@@ -213,7 +213,7 @@ export function LeaguePlayersList({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span tabIndex={0} aria-label={ownerTooltip(a.teamName, manager)} data-rail-owner={a.teamId}>
-                    <Crest name={crest?.name ?? a.teamName} src={null} className="h-5 w-5 rounded-[6px]" />
+                    <Crest name={crest?.name ?? a.teamName} src={null} className="h-5 w-5 rounded" />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="left">{ownerTooltip(a.teamName, manager)}</TooltipContent>

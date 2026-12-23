@@ -135,7 +135,7 @@ export function FilterBar({
           sideOffset={3}
           avoidCollisions={false}
           onOpenAutoFocus={(e) => e.preventDefault()}
-          className="flex max-h-[340px] flex-col gap-2.5 overflow-y-auto rounded-[16px] bg-m-b0 p-3 text-m-t1 shadow-m-menu duration-0 scrollbar-none data-[state=closed]:animate-none data-[state=open]:animate-none"
+          className="flex max-h-[340px] flex-col gap-2.5 overflow-y-auto rounded-2xl bg-m-b1 p-3 text-m-t1 shadow-m-menu duration-0 scrollbar-none data-[state=closed]:animate-none data-[state=open]:animate-none"
           style={{ width: 'calc(var(--radix-popover-trigger-width) - 24px)' }}
           aria-label={menu.title}
           data-pill-menu={menu.key}
@@ -168,7 +168,7 @@ export function FilterBar({
                     onOpenChange(null)
                   }}
                   className={cn(
-                    'flex h-9 items-center justify-center whitespace-nowrap rounded-[10px] px-2 text-[13px] font-semibold',
+                    'flex h-9 items-center justify-center whitespace-nowrap rounded-xl px-2 text-[13px] font-semibold',
                     selected ? 'bg-m-ink text-white' : 'bg-m-b2 text-m-t1',
                   )}
                 >
@@ -195,7 +195,7 @@ function SearchField({ search }: { search: BarSearch }) {
         inputRef.current?.blur()
       }}
     >
-      <label className="flex h-[38px] min-w-0 items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+      <label className="flex h-[38px] min-w-0 items-center gap-2 rounded-xl bg-m-b2 px-3">
         <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
         <input
           ref={inputRef}
@@ -320,7 +320,7 @@ export function Notice({
   return (
     <div
       className={cn(
-        'mx-3 mt-2.5 flex items-center gap-3 rounded-[12px] px-3 py-2 text-[12px] font-medium leading-[1.4]',
+        'mx-3 mt-2.5 flex items-center gap-3 rounded-xl px-3 py-2 text-[12px] font-medium leading-[1.4]',
         tone === 'caution' ? 'bg-m-go text-m-to' : tone === 'negative' ? 'bg-m-gr text-m-tr' : 'bg-m-b1 text-m-t3',
       )}
       role={tone === 'neutral' ? undefined : 'alert'}
@@ -340,7 +340,7 @@ export function RowsSkeleton({ rows = 8 }: { rows?: number }) {
   return (
     <div className="flex flex-col gap-2 px-3 pt-2" data-skeleton="players">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="h-[52px] animate-pulse rounded-[14px] bg-m-b1" />
+        <div key={i} className="h-[52px] animate-pulse rounded-2xl bg-m-b1" />
       ))}
     </div>
   )

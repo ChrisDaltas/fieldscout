@@ -218,7 +218,7 @@ export function RosterSlotBuilder({
           <div
             className={
               m
-                ? 'flex min-h-12 items-center gap-3 rounded-[12px] bg-m-b1 py-1.5 pl-3.5 pr-2'
+                ? 'flex min-h-12 items-center gap-3 rounded-xl bg-m-b1 py-1.5 pl-3.5 pr-2'
                 : 'flex min-h-[43px] items-center gap-3 rounded-xl border border-n-4 bg-white py-1.5 pl-3 pr-2'
             }
           >
@@ -381,7 +381,7 @@ function Stepper({
     <div
       className={cn(
         'flex items-center',
-        tile ? 'justify-between gap-0.5' : 'gap-[3px] rounded-pill bg-surface-control p-[3px]',
+        tile ? 'justify-between gap-0.5' : 'gap-[3px] rounded-pill bg-surface-pressed p-[3px] shadow-well',
       )}
     >
       <Button
@@ -486,7 +486,7 @@ function SlotRow({
 }) {
   if (useSettingsSkin() === 'mobile') {
     return (
-      <div className={cn('flex flex-col gap-1.5 rounded-[12px] bg-m-b1 p-2', ghost && 'opacity-60')}>
+      <div className={cn('flex flex-col gap-1.5 rounded-xl bg-m-b1 p-2', ghost && 'opacity-60')}>
         <div className="flex h-5 min-w-0 items-center gap-1.5">
           <MPosChip pos={position} />
           {/* The chip already names a preset slot; a renamed one keeps its label. */}
@@ -518,7 +518,7 @@ function FlexRow({
 }) {
   if (useSettingsSkin() === 'mobile') {
     return (
-      <div className={cn('flex min-h-12 items-center gap-2.5 rounded-[12px] bg-m-b1 py-1.5 pl-2.5 pr-1.5', slot.count === 0 && 'opacity-60')}>
+      <div className={cn('flex min-h-12 items-center gap-2.5 rounded-xl bg-m-b1 py-1.5 pl-2.5 pr-1.5', slot.count === 0 && 'opacity-60')}>
         <MPosChip pos="FLEX" />
         <div className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-[14px] font-semibold text-m-t1">{slot.label}</span>
@@ -604,7 +604,7 @@ function AddCustomFlex({
       )
     }
     return (
-      <div className="flex flex-col gap-3 rounded-[14px] bg-m-b1 p-3">
+      <div className="flex flex-col gap-3 rounded-2xl bg-m-b1 p-3">
         <div className="text-[15px] font-semibold text-m-t1">New flex slot</div>
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Flex slot positions">
           {ROSTER_POSITIONS.map((p) => (
@@ -726,7 +726,7 @@ function HotSwapRow({
   if (useSettingsSkin() === 'mobile') {
     const on = value.swap_spots === 1
     return (
-      <div className="flex items-center justify-between gap-3 rounded-[12px] bg-m-b1 px-3.5 py-3">
+      <div className="flex items-center justify-between gap-3 rounded-xl bg-m-b1 px-3.5 py-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <label htmlFor="hot-swap-toggle" className="text-[14px] font-semibold text-m-t1">
             Hot Swap
@@ -786,7 +786,7 @@ function IrSpotRow({
   if (useSettingsSkin() === 'mobile') {
     const name = spot.label ?? `IR ${index + 1}`
     return (
-      <div className="flex flex-col gap-2.5 rounded-[14px] bg-m-b1 p-3">
+      <div className="flex flex-col gap-2.5 rounded-2xl bg-m-b1 p-3">
         <div className="flex items-start gap-2">
           <span
             className={cn(

@@ -141,7 +141,7 @@ export function ImportSheet({
         onClick={() => void choose(option)}
         disabled={line.disabled || (busy !== null && !loading)}
         aria-busy={loading || undefined}
-        className="flex w-full items-center gap-3 rounded-[14px] bg-m-b1 px-3.5 py-3 text-left active:bg-m-b2h disabled:opacity-40"
+        className="flex w-full items-center gap-3 rounded-2xl bg-m-b1 px-3.5 py-3 text-left active:bg-m-b2h disabled:opacity-40"
       >
         {option.kind === 'ranking' ? (
           // The design's "D" on #0088FF: the user's own avatar (photo, or
@@ -150,7 +150,7 @@ export function ImportSheet({
             kind="team"
             src={profile?.avatar_url ?? null}
             name={profile?.username ?? 'You'}
-            className="size-[34px] flex-none rounded-[10px]"
+            className="size-[34px] flex-none rounded-xl"
             fallbackClassName="bg-accent text-[11px] font-bold text-white"
           />
         ) : (
@@ -161,7 +161,7 @@ export function ImportSheet({
             imageUrl={option.list?.thumbnail_url ?? null}
             players={option.list?.first_players}
             size={34}
-            className="flex-none rounded-[10px]"
+            className="flex-none rounded-xl"
           />
         )}
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -175,7 +175,7 @@ export function ImportSheet({
   const skeleton = (what: string) => (
     <div className="flex flex-col gap-2" aria-busy="true" aria-label={`Loading your ${what}`}>
       {[0, 1].map((i) => (
-        <div key={i} className="h-[58px] animate-pulse rounded-[14px] bg-m-b1" />
+        <div key={i} className="h-[58px] animate-pulse rounded-2xl bg-m-b1" />
       ))}
     </div>
   )

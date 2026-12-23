@@ -161,11 +161,11 @@ function PersonSkeleton() {
         <span className="h-[22px] w-36 rounded-md bg-m-b1" />
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2">
-        <span className="h-[56px] rounded-[14px] bg-m-b1" />
-        <span className="h-[56px] rounded-[14px] bg-m-b1" />
+        <span className="h-[56px] rounded-2xl bg-m-b1" />
+        <span className="h-[56px] rounded-2xl bg-m-b1" />
       </div>
       {/* The Cred card's height. */}
-      <span className="mt-2 block h-[77px] rounded-[14px] bg-m-b1" />
+      <span className="mt-2 block h-[77px] rounded-2xl bg-m-b1" />
       <PreviewBody loading error={null} emptyCopy="" count={0}>
         {null}
       </PreviewBody>

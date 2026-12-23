@@ -41,7 +41,7 @@ export function ScoutsToFollowShelf() {
       {scouts.isPending ? (
         <div className="flex flex-col" aria-busy="true" aria-label="Loading scouts to follow">
           {[0, 1, 2].map((i) => (
-            <span key={i} className="my-2 h-[34px] animate-pulse rounded-[14px] bg-m-b1" />
+            <span key={i} className="my-2 h-[34px] animate-pulse rounded-2xl bg-m-b1" />
           ))}
         </div>
       ) : scouts.isError ? (
@@ -134,7 +134,7 @@ export function TrendingTagsShelf({
 
 function ShelfError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <p className="rounded-[14px] bg-m-b1 px-4 py-4 text-center text-[13px] font-medium text-m-t3">
+    <p className="rounded-2xl bg-m-b1 px-4 py-4 text-center text-[13px] font-medium text-m-t3">
       {message}{' '}
       <button type="button" onClick={onRetry} className="font-semibold text-accent">
         Try again

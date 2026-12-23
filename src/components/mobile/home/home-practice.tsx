@@ -79,7 +79,7 @@ export function PracticeCard({
       type="button"
       onClick={onStart}
       disabled={disabled}
-      className={cn('flex w-full items-center gap-3 rounded-[18px] bg-m-b1 p-[14px] text-left disabled:opacity-50', className)}
+      className={cn('flex w-full items-center gap-3 rounded-3xl bg-m-b1 p-[14px] text-left disabled:opacity-50', className)}
       data-practice-card
     >
       <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-m-ink text-white" aria-hidden>

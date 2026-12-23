@@ -103,7 +103,7 @@ export function TradeBuilderOverlay(props: TradeBuilderOverlayProps) {
         <div className="h-8 w-3/4 rounded-pill bg-m-b1" />
         <div className="grid grid-cols-2 gap-[10px] pt-2">
           {Array.from({ length: 8 }, (_, i) => (
-            <div key={i} className="h-[62px] rounded-[12px] bg-m-b1" />
+            <div key={i} className="h-[62px] rounded-xl bg-m-b1" />
           ))}
         </div>
       </div>
@@ -374,7 +374,7 @@ function BuilderBody({
         const p = player(id, team)
         if (!p) return null
         return (
-          <div key={id} className="flex min-w-0 items-center gap-2 rounded-[12px] bg-m-b1 p-2">
+          <div key={id} className="flex min-w-0 items-center gap-2 rounded-xl bg-m-b1 p-2">
             <MHeadshot player={{ id, full_name: p.full_name, team: p.nfl_team, position: p.position, headshot_url: identity.playerById.get(id)?.headshot_url ?? null }} size={30} />
             <span className="flex min-w-0 flex-col">
               <span className="truncate text-[13px] font-semibold">{shortPlayerName(p.full_name, p.position)}</span>
@@ -386,7 +386,7 @@ function BuilderBody({
         )
       })}
       {faab !== null && faab > 0 && (
-        <div className="flex min-w-0 items-center gap-2 rounded-[12px] bg-m-b1 p-2">
+        <div className="flex min-w-0 items-center gap-2 rounded-xl bg-m-b1 p-2">
           <FaabDisc size={30} />
           <span className="flex min-w-0 flex-col">
             <span className="truncate text-[13px] font-semibold">${faab}</span>
@@ -430,7 +430,7 @@ function BuilderBody({
         </button>
 
         {locked && (
-          <div className="flex flex-col gap-1 rounded-[14px] bg-m-go px-3 py-2.5" role="status">
+          <div className="flex flex-col gap-1 rounded-2xl bg-m-go px-3 py-2.5" role="status">
             <p className="text-[13px] font-semibold text-m-to">{DEADLINE_PASSED_TITLE}</p>
             <p className="text-[12px] font-medium text-m-t2">{userFacingMessage(locked)}</p>
           </div>
@@ -473,7 +473,7 @@ function BuilderBody({
             maxLength={500}
             rows={2}
             placeholder="A word to the other manager (optional)"
-            className="resize-none rounded-[14px] bg-m-b2 px-3 py-2.5 text-[14px] font-medium text-m-t1 placeholder:text-m-t4 focus:outline-none"
+            className="resize-none rounded-2xl bg-m-b2 px-3 py-2.5 text-[14px] font-medium text-m-t1 placeholder:text-m-t4 focus:outline-none"
           />
         </label>
 
@@ -482,7 +482,7 @@ function BuilderBody({
         </ToggleRow>
 
         {refusal && !locked && (
-          <div className="flex flex-col gap-1 rounded-[14px] bg-m-gr px-3 py-2.5" role="alert">
+          <div className="flex flex-col gap-1 rounded-2xl bg-m-gr px-3 py-2.5" role="alert">
             <p className="text-[13px] font-semibold text-m-tr">The offer wasn’t sent.</p>
             <p className="text-[12px] font-medium text-m-t2">{userFacingMessage(refusal)}</p>
           </div>
@@ -518,7 +518,7 @@ function Tile({ p, on, age, onToggle, compact = false }: { p: RosterPlayer; on: 
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className={cn('relative flex min-w-0 flex-col gap-px rounded-[12px] px-[10px] py-2 text-left', on ? 'bg-m-gb ring-[1.5px] ring-inset ring-accent' : 'bg-m-b1')}
+      className={cn('relative flex min-w-0 flex-col gap-px rounded-xl px-[10px] py-2 text-left', on ? 'bg-m-gb ring-[1.5px] ring-inset ring-accent' : 'bg-m-b1')}
       data-trade-tile={p.player_id}
     >
       <span className={cn('truncate pr-[22px] text-[10px] font-semibold', posTextClass(p.position))}>
@@ -540,7 +540,7 @@ function Tile({ p, on, age, onToggle, compact = false }: { p: RosterPlayer; on: 
 
 function FaabBox({ label, text, onChange, balance, over }: { label: string; text: string; onChange: (t: string) => void; balance: number | null; over: boolean }) {
   return (
-    <label className={cn('flex flex-col gap-0.5 rounded-[12px] px-[10px] py-2', over ? 'bg-m-gr' : 'bg-m-b1')}>
+    <label className={cn('flex flex-col gap-0.5 rounded-xl px-[10px] py-2', over ? 'bg-m-gr' : 'bg-m-b1')}>
       <span className="text-[10px] font-semibold text-m-t3">FAAB · {label}</span>
       <span className="flex items-center gap-1 text-[14px] font-semibold">
         $

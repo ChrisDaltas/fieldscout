@@ -580,19 +580,19 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
           {/* border-separate (not the ui/table root's border-collapse) so the
               sticky lead columns keep their borders while scrolling. */}
           <table className="w-full min-w-max border-separate border-spacing-0 text-body">
-            <thead className="bg-white">
+            <thead className="bg-surface-sunken">
               <tr>
                 {/* One empty band cell spans the 3 sticky lead columns. */}
                 <th
                   colSpan={3}
-                  className="sticky left-0 z-[11] border-b border-n-4 bg-white"
+                  className="sticky left-0 z-[11] border-b border-n-4 bg-surface-sunken"
                 />
                 {bands.map((b, i) => (
                   <th
                     key={`${b.group}:${i}`}
                     colSpan={b.count}
                     className={cn(
-                      'whitespace-nowrap border-b border-n-4 bg-white px-[9px] pb-1 pt-2 text-center text-[10px] font-semibold text-n-6',
+                      'whitespace-nowrap border-b border-n-4 bg-surface-sunken px-[9px] pb-1 pt-2 text-center text-[10px] font-semibold text-n-6',
                       i > 0 && 'border-l border-n-4',
                     )}
                   >
@@ -756,7 +756,7 @@ function PlayerTableRow({
     .join('')
 
   return (
-    <tr className="group transition-colors hover:bg-surface-sunken">
+    <tr className="lift-row group">
       <StickyTd width="72px">
         <span className="flex items-center gap-1">
           {/* Pin/favorite quick-save + add-to-a-list. */}
@@ -928,7 +928,7 @@ function SortableTh({
   return (
     <TableHead
       className={cn(
-        'h-auto whitespace-nowrap border-b border-n-4 bg-white px-[9px] py-2 text-right align-bottom',
+        'h-auto whitespace-nowrap border-b border-n-4 bg-surface-sunken px-[9px] py-2 text-right align-bottom',
         groupBoundary && 'border-l border-n-4',
         active && 'text-accent',
       )}
@@ -1100,7 +1100,7 @@ function SearchAutocomplete({
 
   return (
     <div ref={containerRef} className="relative max-w-[272px]">
-      <div className="flex h-input items-center gap-2 rounded-md bg-surface-control px-2.5 transition-[background-color,box-shadow] hover:bg-surface-hover focus-within:bg-white focus-within:shadow-field">
+      <div className="flex h-input items-center gap-2 rounded-md bg-surface-sunken px-2.5 shadow-well transition-[background-color,box-shadow] hover:bg-surface-control focus-within:bg-white focus-within:shadow-field">
         <Icon name="search" size={13} className="text-n-6" />
         <input
           type="text"
@@ -1217,7 +1217,7 @@ function StickyTh({
     <TableHead
       style={{ width, position: 'sticky', left: leftOffset ?? 0, zIndex: 11 }}
       className={cn(
-        'h-auto border-b border-n-4 bg-white px-[9px] py-2 align-bottom',
+        'h-auto border-b border-n-4 bg-surface-sunken px-[9px] py-2 align-bottom',
         // v7 lead inset: the first column starts ~21px in.
         leftOffset == null && 'pl-5 pr-0',
         align === 'right' ? 'text-right' : 'text-left',

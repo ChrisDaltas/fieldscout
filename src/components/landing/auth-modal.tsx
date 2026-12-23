@@ -92,7 +92,7 @@ export function AuthError({ message }: { message: string | null }) {
 }
 
 const inputClass =
-  'mt-1.5 h-12 w-full rounded-fs-md bg-fs-page px-4 text-[15px] font-medium text-fs-ink outline-none transition-shadow placeholder:text-fs-text-4 focus:bg-white focus:ring-2 focus:ring-fs-blue'
+  'mt-1.5 h-12 w-full rounded-fs-md bg-fs-page px-4 shadow-well text-[15px] font-medium text-fs-ink outline-none transition-shadow placeholder:text-fs-text-4 focus:bg-white focus:ring-2 focus:ring-fs-blue'
 
 /** Label + input. `aside` sits right of the label (e.g. "Forgot password?"). */
 export function AuthField({

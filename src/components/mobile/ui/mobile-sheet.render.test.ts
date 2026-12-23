@@ -128,23 +128,21 @@ describe('MobileSheet pull-down and slide (gap list §4 item 3)', () => {
 
   const src = (rel: string) => readFileSync(path.join(process.cwd(), rel), 'utf8')
 
-  it('the phone panel slides up to open and down to close, 200ms linear, and not at all under reduced motion', () => {
+  it('the phone panel slides up to open and down to close, 200ms linear', () => {
     const sheet = src('src/components/ui/sheet.tsx')
     const mobile = sheet.match(/mobile:\s*"([^"]+)"/)?.[1] ?? ''
     expect(mobile).toContain('data-[state=open]:slide-in-from-bottom')
     expect(mobile).toContain('data-[state=closed]:slide-out-to-bottom')
-    expect(mobile).toContain('motion-reduce:!animate-none')
     expect(mobile).not.toContain('animate-none data-')
     // The shared base supplies the 200ms linear animate-in / animate-out.
     expect(sheet).toMatch(/transition ease-linear data-\[state=closed\]:duration-200 data-\[state=open\]:duration-200 data-\[state=open\]:animate-in data-\[state=closed\]:animate-out/)
   })
 
-  it('the backdrop fades with it (and not under reduced motion)', () => {
+  it('the backdrop fades with it', () => {
     const own = src('src/components/mobile/ui/mobile-sheet.tsx')
     const overlay = own.match(/overlayClassName="([^"]+)"/)?.[1] ?? ''
     expect(overlay).toContain('bg-black/[0.32]')
     expect(overlay).toContain('ease-linear')
-    expect(overlay).toContain('motion-reduce:!animate-none')
     expect(overlay).not.toContain('animate-none data-')
   })
 

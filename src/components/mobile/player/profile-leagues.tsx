@@ -71,7 +71,7 @@ function RowsSkeleton() {
   return (
     <div className="flex flex-col gap-2 px-4 py-3">
       {[0, 1, 2].map((i) => (
-        <div key={i} className="h-[46px] animate-pulse rounded-[12px] bg-m-b1" />
+        <div key={i} className="h-[46px] animate-pulse rounded-xl bg-m-b1" />
       ))}
     </div>
   )
@@ -168,7 +168,7 @@ function LeagueRow({
   const draftId = detail.data?.active_draft?.id ?? null
   return (
     <div className="flex min-h-[58px] items-center gap-3 border-b border-m-b2" data-profile-league-row={league.id}>
-      <span className={cn('flex size-8 flex-none items-center justify-center rounded-[9px] text-[11px] font-semibold', leagueAvClass(index))}>
+      <span className={cn('flex size-8 flex-none items-center justify-center rounded-md text-[11px] font-semibold', leagueAvClass(index))}>
         {initials(league.name)}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-px">
@@ -336,7 +336,7 @@ export function TransactionsTab({
       {loading ? (
         <div className="flex flex-col gap-2 px-4 py-2">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-[44px] animate-pulse rounded-[12px] bg-m-b1" />
+            <div key={i} className="h-[44px] animate-pulse rounded-xl bg-m-b1" />
           ))}
         </div>
       ) : (
@@ -431,7 +431,7 @@ export function MovesCards({ playerId, leagueIds }: { playerId: string; leagueId
         />
       ))}
       {done && total === 0 && (
-        <div className="flex items-center gap-2.5 rounded-[12px] bg-m-b1 px-3 py-2.5">
+        <div className="flex items-center gap-2.5 rounded-xl bg-m-b1 px-3 py-2.5">
           <span className="flex h-[22px] flex-none items-center rounded-pill bg-m-b0 px-2 text-[11px] font-semibold text-m-t3">None</span>
           <span className="min-w-0 flex-1 text-[12px] font-medium text-m-t2">No transactions this season</span>
         </div>
@@ -444,14 +444,14 @@ function LeagueMoveCards({ leagueId, playerId, report }: { leagueId: string; pla
   const moves = useMobileProfileLeagueMoves(leagueId, playerId)
   const count = moves.state === 'ready' ? moves.moves.length : null
   useEffect(() => report(count), [count, report])
-  if (moves.state === 'loading') return <div className="h-[42px] animate-pulse rounded-[12px] bg-m-b1" />
+  if (moves.state === 'loading') return <div className="h-[42px] animate-pulse rounded-xl bg-m-b1" />
   if (moves.state === 'error') {
     return <p className="text-[12px] font-medium text-m-red">Couldn’t read {moves.leagueName ?? 'this league'}’s moves.</p>
   }
   return (
     <>
       {moves.moves.map((m) => (
-        <div key={m.id} className="flex items-center gap-2.5 rounded-[12px] bg-m-b1 px-3 py-2.5" data-history-move={m.kind}>
+        <div key={m.id} className="flex items-center gap-2.5 rounded-xl bg-m-b1 px-3 py-2.5" data-history-move={m.kind}>
           <span className={cn('flex h-[22px] flex-none items-center rounded-pill bg-m-b0 px-2 text-[11px] font-semibold', KIND_TEXT[m.kind])}>{m.kind}</span>
           <span className="min-w-0 flex-1 text-[12px] font-medium text-m-t2">
             <MoveText move={m} />

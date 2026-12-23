@@ -34,7 +34,7 @@ const TableHeader = React.forwardRef<
   <thead
     ref={ref}
     className={cn(
-      "[&_tr]:border-b [&_tr]:border-n-4 [&_tr]:hover:bg-transparent",
+      "bg-surface-sunken [&_tr]:border-b [&_tr]:border-n-4 [&_tr]:hover:bg-transparent",
       className
     )}
     {...props}

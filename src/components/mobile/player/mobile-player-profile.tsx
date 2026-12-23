@@ -254,15 +254,15 @@ function ProfileLoading({ nav }: { nav: ProfileNav }) {
         <div className="flex items-center gap-3">
           <span className="size-16 flex-none animate-pulse rounded-full bg-m-b2" />
           <span className="flex flex-1 flex-col gap-2">
-            <span className="h-[22px] w-2/3 animate-pulse rounded-[8px] bg-m-b2" />
-            <span className="h-3 w-1/2 animate-pulse rounded-[6px] bg-m-b2" />
+            <span className="h-[22px] w-2/3 animate-pulse rounded-md bg-m-b2" />
+            <span className="h-3 w-1/2 animate-pulse rounded bg-m-b2" />
           </span>
         </div>
       </div>
       <div className="flex flex-col gap-3 px-4 py-[14px]">
-        <div className="h-[52px] animate-pulse rounded-[14px] bg-m-b1" />
-        <div className="h-9 animate-pulse rounded-[12px] bg-m-b1" />
-        <div className="h-[140px] animate-pulse rounded-[14px] bg-m-b1" />
+        <div className="h-[52px] animate-pulse rounded-2xl bg-m-b1" />
+        <div className="h-9 animate-pulse rounded-xl bg-m-b1" />
+        <div className="h-[140px] animate-pulse rounded-2xl bg-m-b1" />
       </div>
     </div>
   )
@@ -696,7 +696,7 @@ function ProfileHeader({
             {player.full_name}
           </DialogPrimitive.Title>
           <span className="flex items-center gap-1.5 text-[12px] font-semibold">
-            <MPosChip pos={player.position} className="h-[17px] min-w-0 rounded-[5px] px-[5px] text-[10px] font-semibold" />
+            <MPosChip pos={player.position} className="h-[17px] min-w-0 rounded px-[5px] text-[10px] font-semibold" />
             {door && player.team ? (
               <>
                 {/* His NFL team's page (audit frame-2; desktop's header

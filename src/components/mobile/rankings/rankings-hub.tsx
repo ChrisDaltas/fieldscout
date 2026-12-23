@@ -480,7 +480,7 @@ function RowsState({
     return (
       <div className="flex flex-col gap-1.5 pt-3.5" aria-busy="true" aria-label="Loading ranking">
         {Array.from({ length: 8 }, (_, i) => (
-          <div key={i} className="h-[54px] rounded-[14px] bg-m-b1" />
+          <div key={i} className="h-[54px] rounded-2xl bg-m-b1" />
         ))}
       </div>
     )
@@ -654,10 +654,10 @@ function BreakdownPanel({ player, breakdown }: { player: HubPlayer; breakdown: B
     cells.push({ v: spread ? spread.sd.toFixed(1) : '–', l: 'Std dev' })
   }
   return (
-    <div className="mb-2 mt-1.5 flex flex-col gap-2 rounded-[12px] bg-m-b1 p-2.5">
+    <div className="mb-2 mt-1.5 flex flex-col gap-2 rounded-xl bg-m-b1 p-2.5">
       <div className="grid grid-cols-3 gap-1.5">
         {cells.map((c) => (
-          <div key={c.l} className="flex min-w-0 flex-col gap-px rounded-[10px] bg-m-b0 p-2">
+          <div key={c.l} className="flex min-w-0 flex-col gap-px rounded-xl bg-m-b0 p-2">
             <span className="text-[15px] font-bold text-m-t1">{c.v}</span>
             <span className="truncate text-[10px] font-medium text-m-t3">{c.l}</span>
           </div>
@@ -829,7 +829,7 @@ function AuthorCard({ board, title }: { board: ExpertBoard; title: string }) {
     <span className="truncate text-[14px] font-semibold text-m-t1">{name}</span>
   )
   return (
-    <div className="mx-4 mt-3 flex flex-col gap-2.5 rounded-[16px] bg-m-b1 p-3.5">
+    <div className="mx-4 mt-3 flex flex-col gap-2.5 rounded-2xl bg-m-b1 p-3.5">
       <div className="flex items-center gap-2.5">
         <span
           className={cn(
@@ -972,7 +972,7 @@ function FilterBar({ nav, onPick }: { nav: RankingsNav; onPick: () => void }) {
           <div
             role="dialog"
             aria-label={menu === 'type' ? 'Ranking type' : 'Scoring'}
-            className="absolute inset-x-4 top-[calc(100%+4px)] flex flex-col gap-2 rounded-[16px] bg-m-b0 p-3 shadow-m-menu"
+            className="absolute inset-x-4 top-[calc(100%+4px)] flex flex-col gap-2 rounded-2xl bg-m-b1 p-3 shadow-m-menu"
           >
             <span className="text-[12px] font-semibold text-m-t3">{menu === 'type' ? 'Ranking type' : 'Scoring'}</span>
             <div className="grid grid-cols-2 gap-1.5">
@@ -987,7 +987,7 @@ function FilterBar({ nav, onPick }: { nav: RankingsNav; onPick: () => void }) {
                     setMenu(null)
                   }}
                   className={cn(
-                    'flex h-[38px] items-center justify-center rounded-[10px] px-2.5 text-[13px] font-semibold',
+                    'flex h-[38px] items-center justify-center rounded-xl px-2.5 text-[13px] font-semibold',
                     o.on ? 'bg-m-ink text-white' : 'bg-m-b2 text-m-t1',
                   )}
                 >

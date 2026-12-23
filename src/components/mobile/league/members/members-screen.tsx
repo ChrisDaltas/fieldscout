@@ -164,7 +164,7 @@ function MembersScreen({ leagueId, detail, header }: { leagueId: string; detail:
               </MNotice>
             </div>
           )}
-          <ul className="flex flex-col rounded-[16px] bg-m-b1 px-3.5" aria-label="Seats">
+          <ul className="flex flex-col rounded-2xl bg-m-b1 px-3.5" aria-label="Seats">
             {model.seats.map((seat) => {
               const action = actionFor(seat)
               return (
@@ -308,7 +308,7 @@ function LeaveFoot({ mustTransferFirst, onLeave }: { mustTransferFirst: boolean;
         onClick={onLeave}
         disabled={mustTransferFirst}
         aria-haspopup="dialog"
-        className="flex h-12 items-center justify-center rounded-[14px] bg-m-b1 text-[15px] font-semibold text-m-red active:bg-m-b2 disabled:text-m-t5 disabled:active:bg-m-b1"
+        className="flex h-12 items-center justify-center rounded-2xl bg-m-b1 text-[15px] font-semibold text-m-red active:bg-m-b2 disabled:text-m-t5 disabled:active:bg-m-b1"
         data-leave-league
       >
         Leave league

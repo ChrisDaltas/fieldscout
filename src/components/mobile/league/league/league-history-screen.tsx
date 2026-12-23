@@ -185,7 +185,7 @@ function HistoryBody({ leagueId, detail }: { leagueId: string; detail: LeagueDet
 /** A G4 card: 11/600 label, 20/700 value, 11/500 sub-line, on b1. */
 function Kpi({ label, value, sub, className }: { label: string; value: string; sub: string | null; className?: string }) {
   return (
-    <div className={cn('flex min-w-0 flex-col gap-[3px] rounded-[14px] bg-m-b1 p-3', className)} data-history-kpi={label}>
+    <div className={cn('flex min-w-0 flex-col gap-[3px] rounded-2xl bg-m-b1 p-3', className)} data-history-kpi={label}>
       <span className="text-[11px] font-semibold text-m-t3">{label}</span>
       <span className="text-[20px] font-bold tracking-[-0.02em] text-m-t1">{value}</span>
       {sub && <span className="text-[11px] font-medium text-m-t3">{sub}</span>}
@@ -237,16 +237,16 @@ function BodySkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading">
       <div className="grid grid-cols-2 gap-2 px-4 pt-3">
-        <span className="col-span-2 h-[76px] animate-pulse rounded-[14px] bg-m-b1" />
-        <span className="h-[76px] animate-pulse rounded-[14px] bg-m-b1" />
-        <span className="h-[76px] animate-pulse rounded-[14px] bg-m-b1" />
+        <span className="col-span-2 h-[76px] animate-pulse rounded-2xl bg-m-b1" />
+        <span className="h-[76px] animate-pulse rounded-2xl bg-m-b1" />
+        <span className="h-[76px] animate-pulse rounded-2xl bg-m-b1" />
       </div>
       <div className="px-4 pt-[22px]">
         {Array.from({ length: 7 }, (_, i) => (
           <div key={i} className="flex min-h-[46px] items-center gap-2 border-b border-m-b2">
             <span className="size-[26px] flex-none animate-pulse rounded-full bg-m-b1" />
-            <span className="h-4 flex-1 animate-pulse rounded-[6px] bg-m-b1" />
-            <span className="h-3 w-24 flex-none animate-pulse rounded-[4px] bg-m-b1" />
+            <span className="h-4 flex-1 animate-pulse rounded bg-m-b1" />
+            <span className="h-3 w-24 flex-none animate-pulse rounded-sm bg-m-b1" />
           </div>
         ))}
       </div>

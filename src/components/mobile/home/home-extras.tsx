@@ -57,9 +57,9 @@ export function HomeRecentlyViewed() {
                   />
                 ) : entry.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- stored thumbnail URL from the history entry
-                  <img src={entry.imageUrl} alt="" className="size-9 flex-none rounded-[10px] object-cover" />
+                  <img src={entry.imageUrl} alt="" className="size-9 flex-none rounded-xl object-cover" />
                 ) : (
-                  <span className="flex size-9 flex-none items-center justify-center rounded-[10px] bg-m-b1 text-m-t3" aria-hidden>
+                  <span className="flex size-9 flex-none items-center justify-center rounded-xl bg-m-b1 text-m-t3" aria-hidden>
                     <svg viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round">
                       <path d="M3 4h10M3 8h10M3 12h6" />
                     </svg>

@@ -103,7 +103,7 @@ const ROLE_LABEL: Record<string, string> = {
 
 /** League crest — v7 rounded square; the league's avatar when it has one. */
 function Crest({ name, avatarUrl, size }: { name: string; avatarUrl: string | null; size: 20 | 26 }) {
-  const box = size === 20 ? 'size-5 rounded-[6px]' : 'size-[26px] rounded-[7px]'
+  const box = size === 20 ? 'size-5 rounded' : 'size-[26px] rounded-md'
   if (avatarUrl) {
     // eslint-disable-next-line @next/next/no-img-element -- tiny crest; next/image is overkill
     return <img src={avatarUrl} alt="" className={cn('shrink-0 object-cover', box)} />
@@ -139,7 +139,7 @@ function LeagueSwitcher() {
         <button
           type="button"
           className={cn(
-            'ml-[7px] hidden h-btn-md shrink-0 items-center gap-[7px] whitespace-nowrap rounded-[9px] pr-[9px] text-[11px] font-semibold text-ink shadow-ring-chip transition-colors hover:bg-surface-sunken data-[state=open]:bg-surface-sunken desk:flex',
+            'ml-[7px] hidden h-btn-md shrink-0 items-center gap-[7px] whitespace-nowrap rounded-md bg-surface-control pr-[9px] text-[11px] font-semibold text-ink desk:flex',
             current ? 'pl-[3px]' : 'pl-2.5',
           )}
         >

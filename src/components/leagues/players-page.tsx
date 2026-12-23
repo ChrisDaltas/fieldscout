@@ -659,7 +659,7 @@ export function PoolTable({
         <TableHeader>
           <TableRow>
             {/* v7 players table: the Player column stays put while the stats scroll. */}
-            <TableHead className="sticky left-0 z-[2] bg-white pl-4">Player</TableHead>
+            <TableHead className="sticky left-0 z-[2] bg-surface-sunken pl-4">Player</TableHead>
             {values && (
               <>
                 <TableHead title={`Week ${values.week} opponent`}>Opp</TableHead>
@@ -682,7 +682,7 @@ export function PoolTable({
                 data-pool-row={row.player.id}
                 data-availability={row.availability.kind}
                 data-locked={row.lock.locked || undefined}
-                className={cn('group', selected && 'bg-accent-soft hover:bg-accent-soft')}
+                className={cn('lift-row group', selected && 'bg-accent-soft hover:bg-accent-soft')}
               >
                 <TableCell className={cn('sticky left-0 z-[1] pl-4 transition-colors', selected ? 'bg-accent-soft' : 'bg-white group-hover:bg-surface-sunken')}>
                   <span className="flex items-center gap-2.5">

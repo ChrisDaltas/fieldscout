@@ -273,13 +273,13 @@ function ConfirmLeaveSheet({
       subtitle={subtitle}
       footer={
         <div className="flex flex-col gap-2 px-4 pb-[max(30px,env(safe-area-inset-bottom))] pt-1">
-          <button type="button" onClick={onStay} className="flex h-12 items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white active:bg-accent-strong">
+          <button type="button" onClick={onStay} className="flex h-12 items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white active:bg-accent-strong">
             Keep editing
           </button>
           <button
             type="button"
             onClick={onLeave}
-            className="flex h-12 items-center justify-center rounded-[14px] bg-m-b2 text-[15px] font-semibold text-m-red active:bg-m-b2h"
+            className="flex h-12 items-center justify-center rounded-2xl bg-m-b2 text-[15px] font-semibold text-m-red active:bg-m-b2h"
             data-settings-leave
           >
             {leaveLabel}

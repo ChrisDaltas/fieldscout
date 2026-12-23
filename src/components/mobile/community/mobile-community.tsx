@@ -352,7 +352,7 @@ function CommunityScreen({ currentWeek }: { currentWeek: number }) {
                       onSeeAll={() => setTab('poll')}
                       className="mb-[10px] mt-[22px]"
                     />
-                    <p className="rounded-[18px] bg-m-b1 px-4 py-6 text-center text-[13px] font-medium text-m-t3">
+                    <p className="rounded-3xl bg-m-b1 px-4 py-6 text-center text-[13px] font-medium text-m-t3">
                       No start or sit questions yet
                     </p>
                   </>
@@ -529,7 +529,7 @@ function SearchRow() {
   }, [])
   return (
     <div className="flex h-12 items-center gap-[10px]">
-      <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+      <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3">
         <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
         <input
           ref={inputRef}
@@ -586,21 +586,21 @@ function ChipRow<V extends string>({
 function FeedSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading Community">
-      <span className="mb-[10px] mt-[22px] block h-[22px] w-28 animate-pulse rounded-[14px] bg-m-b1" />
+      <span className="mb-[10px] mt-[22px] block h-[22px] w-28 animate-pulse rounded-2xl bg-m-b1" />
       {/* The Latest shelf: cards running off the right edge. */}
       <div className="-mx-4 flex gap-[10px] overflow-hidden px-4">
         {[0, 1, 2].map((i) => (
           <span key={i} className="flex w-[150px] flex-none flex-col gap-2">
-            <span className="h-[150px] animate-pulse rounded-[14px] bg-m-b1" />
-            <span className="h-3.5 w-4/5 animate-pulse rounded-[14px] bg-m-b1" />
-            <span className="h-3 w-1/2 animate-pulse rounded-[14px] bg-m-b1" />
+            <span className="h-[150px] animate-pulse rounded-2xl bg-m-b1" />
+            <span className="h-3.5 w-4/5 animate-pulse rounded-2xl bg-m-b1" />
+            <span className="h-3 w-1/2 animate-pulse rounded-2xl bg-m-b1" />
           </span>
         ))}
       </div>
-      <span className="mb-[10px] mt-[22px] block h-[22px] w-32 animate-pulse rounded-[14px] bg-m-b1" />
+      <span className="mb-[10px] mt-[22px] block h-[22px] w-32 animate-pulse rounded-2xl bg-m-b1" />
       <div className="grid grid-cols-2 gap-[10px]">
-        <span className="h-[180px] animate-pulse rounded-[14px] bg-m-b1" />
-        <span className="h-[150px] animate-pulse rounded-[14px] bg-m-b1" />
+        <span className="h-[180px] animate-pulse rounded-2xl bg-m-b1" />
+        <span className="h-[150px] animate-pulse rounded-2xl bg-m-b1" />
       </div>
     </div>
   )

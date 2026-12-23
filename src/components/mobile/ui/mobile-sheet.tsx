@@ -71,7 +71,7 @@ export function MobileSheet({
         side="mobile"
         hideClose
         className={size === 'tall' ? 'h-[86%]' : undefined}
-        overlayClassName="bg-black/[0.32] ease-linear motion-reduce:!animate-none"
+        overlayClassName="bg-black/[0.32] ease-linear"
       >
         {/* The grab zone: a mouse pulls the sheet from here (a finger can
             pull from anywhere on it). */}

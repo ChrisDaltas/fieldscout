@@ -79,7 +79,7 @@ export function TeamsPanel({ onClose, teams, pathname }: TeamsPanelProps) {
         {loading &&
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="flex h-crest-row items-center gap-2 px-3">
-              <Skeleton className="h-5 w-5 shrink-0 rounded-[6px]" />
+              <Skeleton className="h-5 w-5 shrink-0 rounded" />
               <Skeleton className="h-3 w-32" />
             </div>
           ))}
@@ -105,7 +105,7 @@ export function TeamsPanel({ onClose, teams, pathname }: TeamsPanelProps) {
                 kind="team"
                 src={team.crestUrl}
                 name={team.name}
-                className="h-5 w-5 shrink-0 rounded-[6px]"
+                className="h-5 w-5 shrink-0 rounded"
                 fallbackClassName="text-[9px]"
               />
               <span className="min-w-0 flex-1">
@@ -167,7 +167,7 @@ export function LeagueTeamsList({ leagueId }: { leagueId: string }) {
           All teams
         </button>
         <div className="flex items-center gap-2 border-b border-n-4 px-3 py-2.5">
-          <Crest name={team.name} src={null} className="h-[26px] w-[26px] rounded-[7px]" />
+          <Crest name={team.name} src={null} className="h-[26px] w-[26px] rounded-md" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[13px] font-bold tracking-[-0.01em] text-ink">{team.name}</span>
             <span className="block truncate text-[10px] font-medium text-n-6">{managerOf.get(team.team_id) ?? 'No manager'}</span>
@@ -212,7 +212,7 @@ export function LeagueTeamsList({ leagueId }: { leagueId: string }) {
           data-rail-team={r.id}
         >
           <span className="fs-num w-4 shrink-0 text-[10px] font-semibold text-n-6">{r.rank}</span>
-          <Crest name={r.name} src={null} className="h-5 w-5 rounded-[6px]" />
+          <Crest name={r.name} src={null} className="h-5 w-5 rounded" />
           <span className="min-w-0 flex-1">
             <span className="block truncate text-[11px] font-semibold leading-tight text-ink">{r.name}</span>
             <span className="block truncate text-[10px] font-medium leading-tight text-n-6">{managerOf.get(r.id) ?? 'No manager'}</span>

@@ -131,7 +131,7 @@ function NavRow({
       href={item.href}
       title={collapsed ? item.label : undefined}
       className={cn(
-        'flex h-nav-tile items-center gap-[9px] rounded-[9px] px-[9px] text-[11px] text-ink transition-colors',
+        'flex h-nav-tile items-center gap-[9px] rounded-md px-[9px] text-[11px] text-ink transition-colors',
         collapsed && 'justify-center px-0',
         active ? 'bg-surface-selected font-semibold' : 'font-medium hover:bg-surface-hover',
       )}
@@ -237,7 +237,7 @@ export function Sidebar() {
             onClick={() => setMoreOpen((o) => !o)}
             title={isCollapsed ? (moreOpen ? 'Less' : 'More') : undefined}
             className={cn(
-              'flex h-nav-tile items-center gap-[9px] rounded-[9px] px-[9px] text-[11px] font-medium text-ink transition-colors hover:bg-surface-hover',
+              'flex h-nav-tile items-center gap-[9px] rounded-md px-[9px] text-[11px] font-medium text-ink transition-colors hover:bg-surface-hover',
               isCollapsed && 'justify-center px-0',
             )}
           >
@@ -279,7 +279,7 @@ export function Sidebar() {
                     href={`/app/leagues/${lg.id}`}
                     title={isCollapsed ? lg.name : undefined}
                     className={cn(
-                      'flex h-crest-row items-center gap-[9px] rounded-[9px] px-[7px] text-ink transition-colors',
+                      'flex h-crest-row items-center gap-[9px] rounded-md px-[7px] text-ink transition-colors',
                       isCollapsed && 'justify-center px-0',
                       leagueActive ? 'bg-surface-selected' : 'hover:bg-surface-hover',
                     )}
@@ -289,10 +289,10 @@ export function Sidebar() {
                       <img
                         src={lg.avatar_url}
                         alt=""
-                        className="size-5 shrink-0 rounded-[6px] object-cover"
+                        className="size-5 shrink-0 rounded object-cover"
                       />
                     ) : (
-                      <span className="flex size-5 shrink-0 items-center justify-center rounded-[6px] bg-ink text-[9px] font-bold text-white">
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded bg-ink text-[9px] font-bold text-white">
                         {leagueInitials(lg.name)}
                       </span>
                     )}

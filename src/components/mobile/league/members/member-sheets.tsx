@@ -46,7 +46,7 @@ import { INVITE_MODES, INVITE_MODE_ORDER, inviteStatusLine, manageOptions, type 
  * tests can mount it outside a (portalled) sheet.
  */
 
-const ACTION = 'flex h-12 w-full flex-none items-center justify-center rounded-[14px] text-[15px] font-semibold'
+const ACTION = 'flex h-12 w-full flex-none items-center justify-center rounded-2xl text-[15px] font-semibold'
 const PRIMARY = 'bg-accent text-white active:bg-accent-strong disabled:bg-m-b3s disabled:text-m-t3'
 const QUIET = 'bg-m-b2 text-m-t1 active:bg-m-b2h disabled:text-m-t5'
 /** A destructive action: red WORDS on the quiet fill — the bright red is

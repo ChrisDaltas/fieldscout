@@ -28,9 +28,9 @@ export function MobileTeamScreen({ leagueId, teamId }: { leagueId: string; teamI
     return (
       <MobileScreen header={<div className="h-[49px] border-b border-m-b3" />}>
         <div className="flex flex-col gap-2 px-3 pt-3" aria-busy="true" data-skeleton="team">
-          <div className="h-[157px] rounded-[18px] bg-m-b1" />
+          <div className="h-[157px] rounded-3xl bg-m-b1" />
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-[58px] rounded-[14px] bg-m-b1" />
+            <div key={i} className="h-[58px] rounded-2xl bg-m-b1" />
           ))}
         </div>
       </MobileScreen>

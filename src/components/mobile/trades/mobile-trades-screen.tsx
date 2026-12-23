@@ -81,11 +81,11 @@ export function MobileTradesScreen({
     return (
       <MobileScreen header={header}>
         <div className="flex flex-col gap-3 px-4 pt-2" aria-busy="true">
-          <div className="h-4 w-3/4 rounded-[6px] bg-m-b1" />
+          <div className="h-4 w-3/4 rounded bg-m-b1" />
           <div className="h-11 rounded-pill bg-m-b1" />
-          <div className="h-9 rounded-[10px] bg-m-b1" />
-          <div className="h-[68px] rounded-[14px] bg-m-b1" />
-          <div className="h-[68px] rounded-[14px] bg-m-b1" />
+          <div className="h-9 rounded-xl bg-m-b1" />
+          <div className="h-[68px] rounded-2xl bg-m-b1" />
+          <div className="h-[68px] rounded-2xl bg-m-b1" />
         </div>
       </MobileScreen>
     )
@@ -165,11 +165,11 @@ function TradesBody({
       </div>
 
       {!inSeason ? (
-        <p className="rounded-[14px] bg-m-b1 px-3 py-2.5 text-[13px] font-medium text-m-t3">{NOT_IN_SEASON_TRADE_COPY}</p>
+        <p className="rounded-2xl bg-m-b1 px-3 py-2.5 text-[13px] font-medium text-m-t3">{NOT_IN_SEASON_TRADE_COPY}</p>
       ) : !myTeamId ? (
-        <p className="rounded-[14px] bg-m-b1 px-3 py-2.5 text-[13px] font-medium text-m-t3">{NO_TEAM_TRADE_COPY}</p>
+        <p className="rounded-2xl bg-m-b1 px-3 py-2.5 text-[13px] font-medium text-m-t3">{NO_TEAM_TRADE_COPY}</p>
       ) : pastDeadline && deadlineView ? (
-        <div className="flex flex-col gap-1 rounded-[14px] bg-m-go px-3 py-2.5" role="status">
+        <div className="flex flex-col gap-1 rounded-2xl bg-m-go px-3 py-2.5" role="status">
           <p className="text-[13px] font-semibold text-m-to">{DEADLINE_PASSED_TITLE}</p>
           <p className="text-[12px] font-medium text-m-t2">{deadlinePassedCopy(deadlineView, fmt)}</p>
         </div>
@@ -189,7 +189,7 @@ function TradesBody({
         label="Trades"
         value={tab}
         onChange={setTab}
-        className="h-9 rounded-[10px]"
+        className="h-9 rounded-xl"
         itemClassName="h-8"
         options={[
           { value: 'pending', label: trades.data ? `Pending · ${pending.length}` : 'Pending' },
@@ -205,7 +205,7 @@ function TradesBody({
       ) : trades.isPending ? (
         <div className="flex flex-col gap-2" aria-busy="true">
           {Array.from({ length: 3 }, (_, i) => (
-            <div key={i} className="h-[68px] rounded-[14px] bg-m-b1" />
+            <div key={i} className="h-[68px] rounded-2xl bg-m-b1" />
           ))}
         </div>
       ) : trades.isError && !trades.data ? (
@@ -279,7 +279,7 @@ function TradeRow({ trade, myTeamId, order, now, onOpen }: { trade: TradeView; m
   const names = (list: typeof receives) => (list.length === 0 ? 'nothing' : list.length === 1 ? list[0].name : `${list[0].name} +${list.length - 1}`)
   const sub = `${meIn ? 'Get' : `${trade.proposer.name ?? 'They'} get`} ${names(receives)} for ${names(sends)}`
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-[14px] bg-m-b1 p-3 text-left active:bg-m-b2" data-trade-row={trade.id}>
+    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 rounded-2xl bg-m-b1 p-3 text-left active:bg-m-b2" data-trade-row={trade.id}>
       <span className="flex flex-none items-center">
         <TeamAvatar teamId={trade.proposer.team_id} name={trade.proposer.name} teamIds={order} myTeamId={myTeamId} size={28} fontSize={11} />
         <TeamAvatar teamId={trade.recipient.team_id} name={trade.recipient.name} teamIds={order} myTeamId={myTeamId} size={28} fontSize={11} className="-ml-2 ring-2 ring-m-b1" />

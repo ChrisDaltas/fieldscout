@@ -64,7 +64,7 @@ const config: Config = {
       },
       colors: {
         /* ---- FieldScout palette — v7 values ---- */
-        page: '#FFFFFF', // v7 page is white; sunken fills use n-5 / muted
+        page: '#F1F1F4', // light grey, so white panels read as a layer on top of it (Chris, 2026-12-22)
         ink: { DEFAULT: '#1D1D1F', 2: '#3A3A3C' },
         // Grey ramp: 1 ink, 2 strong secondary, 3 secondary text, 4 hairline,
         // 5 sunken fill, 6 tertiary text (v7's most-used grey).
@@ -73,12 +73,12 @@ const config: Config = {
         // secondary/segment track, quiet hover, secondary hover / switch off,
         // switch-off hover.
         surface: {
-          sunken: '#F5F5F7',
-          control: '#F2F2F4',
-          hover: '#EDEDF0',
-          pressed: '#E5E5EA',
-          strong: '#D8D8DD',
-          selected: '#E8E8ED', // v7 active nav row
+          sunken: '#F1F1F4',
+          control: '#EBEBEF',
+          hover: '#E8E8EC',
+          pressed: '#E1E1E6',
+          strong: '#D3D3D9',
+          selected: '#E3E3E8', // v7 active nav row
         },
         // v7 blue — "do a thing": buttons, tabs, selection, links, AI.
         accent: {
@@ -216,6 +216,8 @@ const config: Config = {
           'b2h': 'rgb(var(--m-b2h) / <alpha-value>)',
           'b3': 'rgb(var(--m-b3) / <alpha-value>)',
           'b3s': 'rgb(var(--m-b3s) / <alpha-value>)',
+          'knob': '#ffffff', // a switch's knob: white in light and dark
+          'tray': 'rgb(var(--m-tray) / <alpha-value>)', // the groove a tab or switch sits in
           'b4': 'rgb(var(--m-b4) / <alpha-value>)',
           'b4m': 'rgb(var(--m-b4m) / <alpha-value>)',
           'b4l': 'rgb(var(--m-b4l) / <alpha-value>)',
@@ -337,17 +339,21 @@ const config: Config = {
       borderColor: {
         ink: '#EBEBEE',
       },
-      // v7 soft geometry: position tags 4, chips 6, controls 8, menus 10,
-      // cards 12, panels 14, big surfaces 18. Buttons are pills.
+      // Tight geometry (Chris, 2026-12-22: "sometimes we're overly rounding
+      // corners … cutting into the usable screen real estate"): tags 4, chips 5,
+      // fields and rows 6, menus and stat boxes 8, panels 10, big surfaces 12.
+      // Buttons, tabs and switches stay pills. Never an arbitrary
+      // `rounded-[Npx]` — pick the step (ui/depth-rule.test.ts).
       borderRadius: {
         none: '0',
         sm: '4px',
-        DEFAULT: '6px',
-        md: '8px',
-        lg: '10px',
-        xl: '12px',
-        '2xl': '14px',
-        '3xl': '18px',
+        DEFAULT: '5px',
+        md: '6px',
+        lg: '8px',
+        xl: '8px',
+        '2xl': '10px',
+        '3xl': '12px',
+        sheet: '16px', // top corners of a phone sheet
         // Every system message — toast, banner, inline notice/alert, refusal
         // box — is a rounded RECTANGLE, desktop and phone, however short it
         // is (Chris, 2026-10-18: "we don't want the ends of a system message
@@ -355,14 +361,14 @@ const config: Config = {
         // radius; older ones on another rectangle radius already comply.
         // Never `rounded-pill` / `rounded-full` for a message; buttons and
         // chips inside one stay pills. Pinned by ui/system-message-rule.test.ts.
-        message: '12px',
+        message: '8px',
         pill: '999px',
         // v13 look — soft rounded geometry (see colors.fs).
-        'fs-xs': '5px', // position tags
-        'fs-sm': '9px', // nav rows, segmented controls
-        'fs-md': '13px', // inputs, list rows, popovers
-        'fs-lg': '18px', // inner cards
-        'fs-xl': '25px', // feature cards, demo windows
+        'fs-xs': '4px', // position tags
+        'fs-sm': '6px', // nav rows, segmented controls
+        'fs-md': '8px', // inputs, list rows, popovers
+        'fs-lg': '12px', // inner cards
+        'fs-xl': '16px', // feature cards, demo windows
       },
       // v7 soft shadows. The `hard-*` NAMES are kept from the previous
       // system (113 call sites) and now resolve to v7's soft lifts; rename
@@ -376,6 +382,15 @@ const config: Config = {
       // rest. Everything in normal page flow rests flat.
       // See CLAUDE.md → "Elevation" and docs/design/lists/README.md §Geometry.
       boxShadow: {
+        // DEPTH (Chris, 2026-12-22) — values in globals.css so the phone's
+        // dark mode can switch them. key / key-fill = raised, you can press
+        // it. key-down = the same key pressed. well = cut in, you read or
+        // type in it. panel = a sheet lying on the page.
+        key: 'var(--key-shadow)',
+        'key-fill': 'var(--key-fill-shadow)',
+        'key-down': 'var(--key-down-shadow)',
+        well: 'var(--well-shadow)',
+        panel: 'var(--panel-shadow)',
         'hard-4': '0 0 0 1px rgba(0,0,0,.06), 0 4px 12px -4px rgba(0,0,0,.16)',
         'hard-6': '0 0 0 1px rgba(0,0,0,.06), 0 9px 24px -12px rgba(0,0,0,.22)',
         'hard-8': '0 0 0 1px rgba(0,0,0,.06), 0 15px 34px -9px rgba(0,0,0,.22)',
@@ -507,6 +522,11 @@ const config: Config = {
         'count-chip': '14px',
       },
       // v7 hairlines: 1px in the light --border grey.
+      // The lit face of a key: a light one, and a gloss over any colour.
+      backgroundImage: {
+        key: 'linear-gradient(var(--key-a), var(--key-b))',
+        'key-fill': 'linear-gradient(rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.13))',
+      },
       borderWidth: {
         DEFAULT: '1px',
         '0': '0',
@@ -515,10 +535,14 @@ const config: Config = {
       },
       transitionDuration: {
         DEFAULT: '200ms',
+        spring: 'var(--spring-ms)',
       },
       transitionTimingFunction: {
-        // Motion is linear, 200ms, functional only — no bounce, no flourish.
+        // Colour changes are linear. Things that MOVE (a press, a switch knob,
+        // a sliding tab) use the soft spring, so motion explains the action
+        // (Chris, 2026-12-22). Pair `ease-spring` with `duration-spring`.
         DEFAULT: 'linear',
+        spring: 'var(--spring)',
       },
       keyframes: {
         'accordion-down': {

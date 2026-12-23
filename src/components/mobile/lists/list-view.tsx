@@ -180,7 +180,7 @@ export function ListView({ listId }: { listId: string }) {
             <div className="h-6 w-2/3 animate-pulse rounded-md bg-m-b1" />
             <div className="h-3 w-1/2 animate-pulse rounded-md bg-m-b1" />
             {[0, 1, 2, 3, 4].map((i) => (
-              <div key={i} className="mt-2 h-11 animate-pulse rounded-[14px] bg-m-b1" />
+              <div key={i} className="mt-2 h-11 animate-pulse rounded-2xl bg-m-b1" />
             ))}
           </div>
         )}

@@ -68,9 +68,9 @@ export function CreateSheet({ open, onOpenChange }: { open: boolean; onOpenChang
             key={o.label}
             type="button"
             onClick={o.onSelect}
-            className="flex min-h-16 items-center gap-3 rounded-[14px] p-2 text-left active:bg-m-b2"
+            className="flex min-h-16 items-center gap-3 rounded-2xl p-2 text-left active:bg-m-b2"
           >
-            <span className={cn('flex h-11 w-11 flex-none items-center justify-center rounded-[12px] text-white', o.tile)}>
+            <span className={cn('flex h-11 w-11 flex-none items-center justify-center rounded-xl text-white', o.tile)}>
               <svg
                 viewBox="0 0 16 16"
                 width={20}

@@ -97,7 +97,7 @@ export function MobileOverrideTools({
 
   return (
     <section
-      className="flex flex-col gap-3 rounded-[18px] border border-confirm bg-m-b1 p-3.5"
+      className="flex flex-col gap-3 rounded-3xl border border-confirm bg-m-b1 p-3.5"
       aria-label={OVERRIDE_PANEL_TITLE}
       data-matchup-override={row.id}
       data-override-panel
@@ -110,12 +110,12 @@ export function MobileOverrideTools({
         </p>
       )}
       {lock.kind === 'locked' && (
-        <p role="status" className="rounded-[12px] bg-m-go px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-to" data-override-lock="locked">
+        <p role="status" className="rounded-xl bg-m-go px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-to" data-override-lock="locked">
           {lock.message}
         </p>
       )}
       {lock.kind === 'unknown' && (
-        <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-tr" data-override-lock="unknown">
+        <p role="alert" className="rounded-xl bg-m-gr px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-tr" data-override-lock="unknown">
           {lock.message}
         </p>
       )}
@@ -171,7 +171,7 @@ export function MobileOverrideTools({
                   disabled={pending !== null}
                   onClick={() => declare(side)}
                   aria-pressed={confirming === side}
-                  className="flex h-10 w-full items-center justify-center rounded-[12px] bg-m-b0 px-3 text-[13px] font-semibold text-m-t1 active:bg-m-b2 disabled:text-m-t5"
+                  className="flex h-10 w-full items-center justify-center rounded-xl bg-m-b0 px-3 text-[13px] font-semibold text-m-t1 active:bg-m-b2 disabled:text-m-t5"
                   data-declare-winner={side}
                 >
                   <span className="truncate">{`Declare ${side === 'home' ? homeName : awayName} the winner`}</span>
@@ -183,7 +183,7 @@ export function MobileOverrideTools({
                 </span>
               )}
               {confirm && (
-                <div role="group" aria-label={confirm.title} className="flex flex-col gap-1.5 rounded-[12px] bg-m-go px-3 py-2.5" data-declare-confirm>
+                <div role="group" aria-label={confirm.title} className="flex flex-col gap-1.5 rounded-xl bg-m-go px-3 py-2.5" data-declare-confirm>
                   <p className="text-[13px] font-semibold text-m-t1">{confirm.title}</p>
                   <p className="text-[12px] font-medium leading-[1.4] text-m-t1" data-confirm-before>
                     {confirm.before}
@@ -212,7 +212,7 @@ export function MobileOverrideTools({
       )}
 
       {refusal && (
-        <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-tr" data-override-refusal>
+        <p role="alert" className="rounded-xl bg-m-gr px-3 py-2.5 text-[13px] font-medium leading-[1.4] text-m-tr" data-override-refusal>
           {refusal}
         </p>
       )}
@@ -220,7 +220,7 @@ export function MobileOverrideTools({
         <div
           role="status"
           className={cn(
-            'flex flex-col gap-1 rounded-[12px] px-3 py-2.5 text-[13px] font-medium leading-[1.4]',
+            'flex flex-col gap-1 rounded-xl px-3 py-2.5 text-[13px] font-medium leading-[1.4]',
             said.tone === 'positive' && 'bg-m-gg text-m-tg',
             said.tone === 'caution' && 'bg-m-go text-m-to',
             said.tone === 'neutral' && 'bg-m-b2 text-m-t1',
@@ -269,7 +269,7 @@ function ScoreField({
         disabled={disabled}
         aria-describedby={describedBy}
         onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-full min-w-0 rounded-[12px] bg-m-b0 px-3 text-[15px] font-semibold tabular-nums text-m-t1 outline-none focus:shadow-m-select disabled:text-m-t5"
+        className="h-11 w-full min-w-0 rounded-xl bg-m-b0 px-3 text-[15px] font-semibold tabular-nums text-m-t1 outline-none focus:shadow-m-select disabled:text-m-t5"
         data-score-input={side}
       />
     </div>

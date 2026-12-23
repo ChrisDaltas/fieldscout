@@ -195,7 +195,7 @@ describe('Mock drafts — the phone’s practice home (gap list §4 item 110)', 
 
   it('opens with Home’s Mock draft card — the launcher — live while under the cap', () => {
     const card = out.slice(out.indexOf('<button'), out.length)
-    expect(out).toMatch(/<button type="button" class="[^"]*rounded-\[18px\] bg-m-b1[^"]*" data-practice-card="true">/)
+    expect(out).toMatch(/<button type="button" class="[^"]*rounded-3xl bg-m-b1[^"]*" data-practice-card="true">/)
     expect(card).toContain('Practice against AI drafters')
     expect(out).not.toMatch(/data-practice-card[^>]*disabled|disabled=""[^>]*data-practice-card/)
     expect(out).not.toContain('practice drafts running')

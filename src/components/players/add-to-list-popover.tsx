@@ -181,7 +181,7 @@ export function AddToListPopover({
         </div>
 
         <div className="px-2.5 py-1.5">
-          <div className="flex h-btn-md items-center gap-[7px] rounded-pill bg-surface-control px-2.5 transition-[background-color,box-shadow] focus-within:bg-white focus-within:shadow-field">
+          <div className="flex h-btn-md items-center gap-[7px] rounded-md bg-surface-sunken px-2.5 shadow-well transition-[background-color,box-shadow] focus-within:bg-white focus-within:shadow-field">
             <Icon name="search" size={12} className="text-n-6" />
             <input
               type="text"

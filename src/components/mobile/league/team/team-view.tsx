@@ -153,7 +153,7 @@ export function TeamView({ leagueId, teamId, detail }: { leagueId: string; teamI
 
         <div className="mt-4 grid grid-cols-4 gap-2">
           {tiles.map((t) => (
-            <div key={t.label} className="flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-m-b1 p-[10px]">
+            <div key={t.label} className="flex min-w-0 flex-col gap-0.5 rounded-2xl bg-m-b1 p-[10px]">
               <span className={cn('whitespace-nowrap text-[15px] font-bold tabular-nums', t.cls)}>{t.value}</span>
               <span className="whitespace-nowrap text-[10px] font-medium text-m-t3">{t.label}</span>
             </div>
@@ -178,7 +178,7 @@ export function TeamView({ leagueId, teamId, detail }: { leagueId: string; teamI
         {rosters.isPending || schedule.isPending || lineup.isPending ? (
           <div className="mt-[22px] flex flex-col gap-2" aria-busy="true">
             {Array.from({ length: 6 }, (_, i) => (
-              <div key={i} className="h-[50px] rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-[50px] rounded-2xl bg-m-b1" />
             ))}
           </div>
         ) : (rosters.isError && !rosters.data) || (lineup.isError && lineup.data === undefined) ? (
@@ -229,7 +229,7 @@ export function TeamView({ leagueId, teamId, detail }: { leagueId: string; teamI
           recent.rows.length > 0 ? (
             recent.rows.map((r) => <MoveRowView key={r.id} row={r} leagueId={leagueId} />)
           ) : (
-            <div className="mt-2 h-10 rounded-[14px] bg-m-b1" aria-busy="true" />
+            <div className="mt-2 h-10 rounded-2xl bg-m-b1" aria-busy="true" />
           )
         ) : recent.rows.length === 0 ? (
           <p className="py-[10px] text-[13px] font-medium text-m-t3">No moves this season</p>

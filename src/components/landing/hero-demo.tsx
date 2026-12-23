@@ -35,7 +35,7 @@ export function HeroDemo({ week }: { week?: number }) {
               'h-9 rounded-pill px-4 text-[14px] font-semibold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fs-blue',
               question === q.key
                 ? 'bg-fs-ink text-white'
-                : 'bg-white text-fs-ink shadow-fs-ring hover:bg-fs-fill',
+                : 'bg-white bg-key text-fs-ink shadow-key hover:bg-fs-fill',
             )}
           >
             {q.chip}

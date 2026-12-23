@@ -24,7 +24,7 @@ import { cn } from '@/lib/utils'
 export function CredCardView({ credScore }: { credScore: number }) {
   const card = credCard(credScore)
   return (
-    <div className="mt-2 flex flex-col rounded-[14px] bg-m-b1 px-3 py-2.5" data-profile-cred>
+    <div className="mt-2 flex flex-col rounded-2xl bg-m-b1 px-3 py-2.5" data-profile-cred>
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-1.5">
           {/* The tier's own colour, from the tier table (desktop's badge dot). */}
@@ -55,7 +55,7 @@ export function CredCardView({ credScore }: { credScore: number }) {
  * Followers / Following) and takes the pressed tint.
  */
 export function StatCard({ value, label, href }: { value: string; label: string; href?: string }) {
-  const cls = 'flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-m-b1 px-3 py-2.5'
+  const cls = 'flex min-w-0 flex-col gap-0.5 rounded-2xl bg-m-b1 px-3 py-2.5'
   const body = (
     <>
       <span className="truncate text-[17px] font-bold tabular-nums">{value}</span>
@@ -89,7 +89,7 @@ export function PreviewBody({
       <div className="mt-1.5 flex flex-col" aria-busy="true" aria-label="Loading">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-center gap-3 border-b border-m-b2 py-3">
-            <span className="size-10 flex-none rounded-[12px] bg-m-b1" />
+            <span className="size-10 flex-none rounded-xl bg-m-b1" />
             <span className="flex flex-1 flex-col gap-1.5">
               <span className="h-[15px] w-3/5 rounded-md bg-m-b1" />
               <span className="h-3 w-2/5 rounded-md bg-m-b1" />
@@ -131,7 +131,7 @@ export function PreviewRow({
 }) {
   return (
     <Link href={href} className="flex items-center gap-3 border-b border-m-b2 py-3 text-m-t1">
-      <span className="flex size-10 flex-none items-center justify-center rounded-[12px] bg-m-b2">
+      <span className="flex size-10 flex-none items-center justify-center rounded-xl bg-m-b2">
         <svg
           viewBox="0 0 16 16"
           width={18}

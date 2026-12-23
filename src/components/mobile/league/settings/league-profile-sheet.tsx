@@ -121,7 +121,7 @@ function ProfileForm({
           text={initials(draft.trim() || name)}
           src={avatarUrl}
           sizeClass="size-24"
-          radiusClass="rounded-[24px]"
+          radiusClass="rounded-sheet"
           colorClass={tileClass}
           fgClass="text-inherit"
           textClass="text-[34px]"
