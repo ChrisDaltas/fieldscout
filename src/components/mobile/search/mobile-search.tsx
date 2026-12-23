@@ -450,7 +450,7 @@ export function Results({
 function PlayerRow({ player, owner, onOpen }: { player: PoolPlayer; owner: OwnerLabel | null; onOpen: () => void }) {
   const meta = [posLabel(player.position), player.team].filter(Boolean).join(' · ')
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-[10px] border-b border-m-b2 py-2 text-left">
+    <button type="button" onClick={onOpen} data-warm-player={player.id} className="flex w-full items-center gap-[10px] border-b border-m-b2 py-2 text-left">
       <MHeadshot player={player} size={34} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[14px] font-semibold text-m-t1">{player.full_name}</span>

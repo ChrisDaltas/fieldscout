@@ -98,7 +98,7 @@ function seeded() {
   })
   qc.setQueryData(leagueRosterKeys.all('A'), { league_id: 'A', season: 2026, teams: [{ team_id: 't1', name: 'Touchdown Tacos', roster: [{ player_id: 'p9' }] }] })
   qc.setQueryData(leagueRosterKeys.all('C'), { league_id: 'C', season: 2026, teams: [{ team_id: 'w1', name: 'Work Team', roster: [] }] })
-  qc.setQueryData(['home', 'players', 'ppr'], {
+  qc.setQueryData(['player-pool', 'ppr'], {
     players: [
       { id: 'p1', full_name: 'Roschon Johnson', position: 'RB', team: 'CHI', headshot_url: null, status: 'Active', current_pts: 0, current_games: 0, last_pts: 100, last_games: 16, projected_pts: 160 },
       { id: 'p2', full_name: 'Jahan Dotson', position: 'WR', team: 'PHI', headshot_url: null, status: 'Active', current_pts: 0, current_games: 0, last_pts: 180, last_games: 16, projected_pts: 120 },

@@ -3,7 +3,6 @@
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 import { useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
 
 import { HomePlayerRow } from '@/components/home/home-player-row'
 import type { BuilderPlayer } from '@/components/lists/builder/types'
@@ -11,6 +10,7 @@ import { CollapsibleCard } from '@/components/layout/two-column-layout'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useOpenPlayer } from '@/hooks/use-open-player'
+import { usePlayerPool } from '@/hooks/use-player-pool'
 
 /**
  * Trending players (package screen 01, right column) — Risers/Fallers tabs
@@ -26,24 +26,6 @@ import { useOpenPlayer } from '@/hooks/use-open-player'
 const RELEVANCE_FLOOR_PTS = 50
 const MIN_LAST_SEASON_GAMES = 8
 const ROWS_PER_TAB = 4
-
-interface HomePlayersResponse {
-  players: BuilderPlayer[]
-}
-
-/** Same query the pre-reskin home shelves used — cache-compatible on purpose. */
-function useHomePlayers() {
-  return useQuery({
-    queryKey: ['home', 'players', 'ppr'],
-    queryFn: () =>
-      // No limit: this card ranks by a dimension orthogonal to the query's
-      // ordering, so a truncated fetch would hide legitimate leaders.
-      fetch('/api/players/builder?scoring=ppr').then(
-        (res) => res.json() as Promise<HomePlayersResponse>,
-      ),
-    staleTime: 5 * 60 * 1000,
-  })
-}
 
 interface TrendEntry {
   player: BuilderPlayer
@@ -78,6 +60,7 @@ function TrendRows({
             position={player.position}
             headshotUrl={player.headshot_url}
             team={player.team}
+            playerId={player.id}
             onOpen={() => onOpenPlayer(player.id)}
             meta={
               <>
@@ -110,7 +93,7 @@ function TrendRows({
 }
 
 export function TrendingPlayersCard() {
-  const { data, isLoading, isError } = useHomePlayers()
+  const { data, isLoading, isError } = usePlayerPool('ppr')
   const openPlayer = useOpenPlayer()
 
   const { risers, fallers } = useMemo(() => {
@@ -149,7 +132,7 @@ export function TrendingPlayersCard() {
               <Skeleton key={i} className="h-8 w-full rounded-md bg-surface-control" />
             ))}
           </div>
-        ) : isError ? (
+        ) : isError && !data ? (
           <p className="border-t border-n-4 px-[15px] py-6 text-center text-[11px] font-medium text-negative-strong">
             Couldn&apos;t load trending players. Refresh to try again.
           </p>

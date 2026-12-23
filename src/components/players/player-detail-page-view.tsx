@@ -52,6 +52,7 @@ import {
   systemLabel,
 } from '@/lib/players/core-stats-ops'
 import { keyStats, type KeyStatTile } from '@/lib/players/key-stats-ops'
+import { CURRENT_SEASON } from '@/lib/stats/seasons'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
@@ -85,6 +86,7 @@ export function PlayerView({
   if (isLoading) {
     return (
       <div className="space-y-4 p-6">
+        <ReadAhead playerId={playerId} leagueId={leagueId} />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-60 w-full" />
@@ -108,6 +110,15 @@ export function PlayerView({
   )
 }
 
+/** While his row is still being read, starts the reads that don't need it —
+ *  his points and ranks, and the matchup ranks — so the view waits for one
+ *  round of loading, not two. Draws nothing. */
+function ReadAhead({ playerId, leagueId }: { playerId: string; leagueId: string | null }) {
+  useScoredStats(playerId, leagueId)
+  useDefenseSplits(CURRENT_SEASON)
+  return null
+}
+
 function readStoredChoice(): string | null {
   try {
     return window.localStorage.getItem(SCORING_CHOICE_STORAGE_KEY)
@@ -126,22 +137,23 @@ function writeStoredChoice(v: string) {
 
 /** The scoring choice (D486(11)) and the core-stats read under it — one
  *  read feeds the key numbers AND the season table, so they always agree. */
-function useScoredStats(player: PlayerStatsPlayer, leagueId: string | null) {
+function useScoredStats(playerId: string, leagueId: string | null) {
   // R1501's fallback: a `?league=` the viewer can't read scores by default.
   const league = useLeague(featureFlags.leagues && leagueId ? leagueId : undefined)
   const leagueParam = leagueId && !league.isError ? leagueId : null
   const leagues = useLeagues({ enabled: featureFlags.leagues })
   const myLeagues = featureFlags.leagues ? (leagues.isError ? [] : (leagues.data ?? null)) : []
   const [picked, setPicked] = useState<string | null>(null)
-  const [stored, setStored] = useState<string | null>(null)
-  useEffect(() => setStored(readStoredChoice()), [])
+  // Read at once (the view only ever draws in the browser), so the default
+  // scoring isn't read first and thrown away.
+  const [stored] = useState(readStoredChoice)
   const choice = resolveChoice({ picked, leagueParam, stored, leagues: myLeagues })
   const options = scoringOptions(myLeagues ?? [])
   // The ?league= league shows as an option even before the list loads.
   if (leagueParam && !options.some((o) => o.value === `league:${leagueParam}`)) {
     options.push({ value: `league:${leagueParam}`, label: league.data?.league.name ?? 'This league' })
   }
-  const stats = usePlayerCoreStats(player.id, choice)
+  const stats = usePlayerCoreStats(playerId, choice)
   const label = stats.data
     ? basisLabel(stats.data.basis)
     : stats.isError
@@ -208,7 +220,7 @@ export function PlayerBody({
   const season = data.seasons.current.season
   const games = useNflTeamSchedule(season, player.team)
   const splits = useDefenseSplits(season)
-  const scored = useScoredStats(player, leagueId)
+  const scored = useScoredStats(player.id, leagueId)
   const schedule = scheduleRows(player.team, player.position, games.data ?? [], splits.data ?? [], player.bye_week)
   const tw = games.data ? thisWeek(player.team, player.position, games.data, splits.data ?? [], player.bye_week) : null
   const table = seasonTable(schedule, games.data ?? [], scored.stats.data?.weekly ?? [], tw?.week ?? scored.stats.data?.week ?? null)

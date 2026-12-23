@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { PROFILE_SCORING_SYSTEMS, profileScoringOptions } from '@/components/mobile/player/profile-ops'
@@ -74,8 +74,9 @@ export function useProfileScoring(playerId: string, leagueId: string | null) {
   // Only leagues whose scoring is set (drafted) — a pre-draft one can't be read.
   const myLeagues = featureFlags.leagues ? (leagues.isError ? [] : leagues.data ? scoredLeagues(leagues.data) : null) : []
   const [picked, setPicked] = useState<string | null>(null)
-  const [stored, setStored] = useState<string | null>(null)
-  useEffect(() => setStored(readStoredChoice()), [])
+  // Read at once (the profile only ever draws in the browser), so the default
+  // scoring isn't read first and thrown away.
+  const [stored] = useState(readStoredChoice)
   const choice = resolveChoice({ picked, leagueParam, stored, leagues: myLeagues, systems: PROFILE_SCORING_SYSTEMS })
   const options = profileScoringOptions(myLeagues ?? [])
   // The league he was opened in shows as a choice even before the list loads.

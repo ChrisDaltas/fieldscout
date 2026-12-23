@@ -8,9 +8,11 @@ import { BASS_2026_WK1, BOSWELL_2026_WK8, cowboysThroughKickoff, storedGame } fr
 
 const tables = vi.hoisted(() => ({ current: {} as Record<string, readonly Record<string, unknown>[]> }))
 
-vi.mock('@/lib/supabase/server', async () => {
+// The pool is read with the public key and shared (stats-cache.ts).
+vi.mock('next/cache', () => ({ unstable_cache: (run: () => Promise<unknown>) => run }))
+vi.mock('@supabase/supabase-js', async () => {
   const { fakeSupabase } = await import('@/lib/players/preset-scoring.fixtures')
-  return { createServerClient: async () => fakeSupabase(tables.current) }
+  return { createClient: () => fakeSupabase(tables.current) }
 })
 
 import { GET } from './route'
@@ -39,6 +41,8 @@ async function read(): Promise<Map<string, PoolPlayer>> {
 }
 
 beforeEach(() => {
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'http://test')
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test')
   tables.current = {
     players: pool,
     player_stats: [
@@ -66,5 +70,18 @@ describe('/api/players/builder', () => {
     const sea = (await read()).get('SEA')
     expect(sea).toMatchObject({ current_pts: 0, current_games: 0, projected_pts: 106 })
     expect(sea?.stats_current.def_sacks).toBeUndefined()
+  })
+
+  it('cuts the shared pool to the positions, teams and limit asked for', async () => {
+    const ids = async (query: string) => {
+      const res = await GET(new Request(`http://x.test/api/players/builder?${query}`))
+      return ((await res.json()) as { players: PoolPlayer[] }).players.map((p) => p.id)
+    }
+    // Projection order: K1 178.5, SEA 106, DAL 25.5.
+    expect(await ids('scoring=ppr')).toEqual(['K1', 'SEA', 'DAL'])
+    expect(await ids('scoring=ppr&positions=DEF')).toEqual(['SEA', 'DAL'])
+    expect(await ids('scoring=ppr&positions=k,def&teams=dal')).toEqual(['DAL'])
+    expect(await ids('scoring=ppr&limit=1')).toEqual(['K1'])
+    expect(await ids('scoring=ppr&teams=GB')).toEqual([])
   })
 })

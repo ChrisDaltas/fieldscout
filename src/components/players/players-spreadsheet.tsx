@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -36,28 +37,14 @@ import {
   useToggleFavorite,
 } from '@/hooks/use-favorites'
 import { useOpenPlayer } from '@/hooks/use-open-player'
+import { playerPoolQuery, usePlayerPool, type PoolPlayerRow } from '@/hooks/use-player-pool'
 import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { shownStatsSeason, type StatsSeason } from '@/lib/players/stats-season'
+import { CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
 
-interface PlayerRow {
-  id: string
-  full_name: string
-  position: string
-  team: string | null
-  headshot_url: string | null
-  status: string | null
-  depth_chart_order: number | null
-  depth_chart_position: string | null
-  current_pts: number
-  current_games: number
-  last_pts: number
-  last_games: number
-  projected_pts: number | null
-  stats_last: Record<string, number>
-  stats_current: Record<string, number>
-}
+type PlayerRow = PoolPlayerRow
 
 type ColumnKey =
   | 'projected'
@@ -242,8 +229,6 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
   const [scoring, setScoring] = useState<ScoringKey>('ppr')
   // The viewer's season pick; null = follow the read's default.
   const [seasonPick, setSeasonPick] = useState<SeasonKey | null>(null)
-  const [defaultSeason, setDefaultSeason] = useState<SeasonKey | null>(null)
-  const season = shownStatsSeason(seasonPick, defaultSeason)
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   const [visibleCols, setVisibleCols] = useState<Set<ColumnKey>>(
@@ -256,58 +241,29 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const { data: favoritedIds } = useFavoritePlayerIds()
   const toggleFavorite = useToggleFavorite()
-  const [rows, setRows] = useState<PlayerRow[]>([])
-  const [seasons, setSeasons] = useState<{ current: number; last: number }>({
-    current: 2026,
-    last: 2025,
-  })
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // The whole pool in this scoring, one copy for the app: the position and
+  // team pickers below filter rows already here, so they answer at once.
+  const queryClient = useQueryClient()
+  const pool = usePlayerPool(scoring)
+  const defaultSeason = pool.data?.season.default ?? null
+  const season = shownStatsSeason(seasonPick, defaultSeason)
+  const seasons = pool.data?.season ?? { current: CURRENT_SEASON, last: LAST_SEASON }
+  const isLoading = pool.isPending
+  // With rows on screen, a refresh that failed leaves them as they are.
+  const error = pool.isError && !pool.data ? pool.error.message : null
+  const rows = useMemo<PlayerRow[]>(
+    () =>
+      (pool.data?.players ?? []).filter(
+        (p) => (position === 'All' || p.position === position) && (!team || p.team === team),
+      ),
+    [pool.data, position, team],
+  )
   const openPlayer = useOpenPlayer()
-  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(query.trim()), 200)
     return () => clearTimeout(id)
   }, [query])
-
-  useEffect(() => {
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setIsLoading(true)
-    setError(null)
-
-    // No limit — the whole pool. This grid sorts and filters client-side, so
-    // any bound here makes players unreachable rather than merely unlisted.
-    const params = new URLSearchParams({ scoring })
-    if (position !== 'All') params.set('positions', position)
-    if (team) params.set('teams', team)
-
-    fetch(`/api/players/builder?${params}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Players failed (${res.status})`)
-        return res.json() as Promise<{
-          players: PlayerRow[]
-          season?: { current: number; last: number; default?: SeasonKey }
-        }>
-      })
-      .then((data) => {
-        setRows(data.players ?? [])
-        if (data.season) {
-          setSeasons({ current: data.season.current, last: data.season.last })
-          if (data.season.default) setDefaultSeason(data.season.default)
-        }
-        setIsLoading(false)
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.message)
-        setIsLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [position, team, scoring])
 
   const statsOf = (row: PlayerRow) =>
     season === 'current' ? row.stats_current : row.stats_last
@@ -533,6 +489,11 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
             <Select
               value={scoring}
               onValueChange={(v) => setScoring(v as ScoringKey)}
+              // Opening the menu starts loading the other scorings.
+              onOpenChange={(open) => {
+                if (!open) return
+                for (const s of SCORING_OPTIONS) void queryClient.prefetchQuery(playerPoolQuery(s.id))
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -641,7 +602,7 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
                   </td>
                 </tr>
               )}
-              {!isLoading && sortedRows.length === 0 && (
+              {!isLoading && !error && sortedRows.length === 0 && (
                 <tr>
                   <td
                     colSpan={visibleColumns.length + 3}
@@ -798,6 +759,7 @@ function PlayerTableRow({
             <button
               type="button"
               onClick={onOpenPlayer}
+              data-warm-player={row.id}
               className="block max-w-full truncate text-left text-body font-semibold text-ink transition-colors hover:text-accent focus:outline-none focus-visible:underline"
             >
               {row.full_name}

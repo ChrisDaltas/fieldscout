@@ -77,7 +77,7 @@ const LISTS = [
 function seeded(term = 'a', opts: { players?: unknown[]; users?: unknown[]; lists?: unknown[]; community?: boolean } = {}) {
   // A failed read stays failed on mount (no optimistic refetch in a static render).
   const qc = new QueryClient({ defaultOptions: { queries: { retryOnMount: false, staleTime: Infinity } } })
-  qc.setQueryData(['home', 'players', 'ppr'], {
+  qc.setQueryData(['player-pool', 'ppr'], {
     players: [
       { ...P('r1', 'Rome Odunze', 'WR', 'CHI', 40), current_pts: 0, current_games: 0, last_pts: 100, last_games: 16, projected_pts: 190 },
       { ...P('r2', 'Brock Bowers', 'TE', 'LV', 20), current_pts: 0, current_games: 0, last_pts: 150, last_games: 16, projected_pts: 200 },

@@ -108,9 +108,9 @@ const TOTALS_SCORER_NAMED: Record<string, { count: number; why: string }> = {
 }
 
 const SYSTEM_RULES_NAMED: Record<string, { count: number; why: string }> = {
-  'src/app/api/players/[id]/core-stats/route.ts': { count: 2, why: 'the import, then the cached pool standings, with presetLines' },
   'src/lib/players/core-stats-service.ts': { count: 3, why: 'the import, the re-export, then the player page in preset mode, with presetLines' },
   'src/lib/players/preset-scoring.ts': { count: 3, why: 'the definition and its two scorers' },
+  'src/lib/players/stats-cache.ts': { count: 2, why: 'the import, then the shared pool standings, with presetLines' },
 }
 
 function sourceFiles(dir: string): string[] {

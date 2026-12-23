@@ -13,6 +13,8 @@ import { Icon } from '@/components/ui/icon'
 import { Input } from '@/components/ui/input'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Segment, SegmentItem } from '@/components/ui/tabs'
+import { poolPositions } from '@/hooks/use-mobile-lists-pool'
+import { poolAt, usePlayerPool } from '@/hooks/use-player-pool'
 import { cn } from '@/lib/utils'
 import {
   LIST_VIEWS,
@@ -256,8 +258,8 @@ interface BuilderPlayer {
 /**
  * `Add players` — search the pool and add to this list.
  *
- * Uses the existing `/api/players/builder` endpoint and `useAddPlayer`, the
- * same pair today's list detail uses. No new route (plan §1).
+ * Uses the app's one copy of the player pool (`usePlayerPool`) and
+ * `useAddPlayer`. No new route (plan §1).
  */
 export function AddPlayersPopover({
   open,
@@ -273,25 +275,15 @@ export function AddPlayersPopover({
   onAdd: (player: BuilderPlayer) => void
 }) {
   const [query, setQuery] = React.useState('')
-  const [pool, setPool] = React.useState<BuilderPlayer[] | null>(null)
-  const [failed, setFailed] = React.useState(false)
-  const fetched = React.useRef(false)
-
-  React.useEffect(() => {
-    if (!open || fetched.current) return
-    fetched.current = true
-    const params = new URLSearchParams({ scoring: 'ppr' })
-    if (positionFilter) params.set('positions', positionFilter)
-    fetch(`/api/players/builder?${params.toString()}`)
-      .then((res) => {
-        if (!res.ok) throw new Error(String(res.status))
-        return res.json() as Promise<{ players: BuilderPlayer[] }>
-      })
-      .then((data) => setPool(data.players ?? []))
-      // A failed fetch must not read as "no players match" — that is the
-      // false-empty-state shape CLAUDE.md names outright.
-      .catch(() => setFailed(true))
-  }, [open, positionFilter])
+  // The app's one copy of the player pool, asked for when this opens.
+  const read = usePlayerPool('ppr', open)
+  const pool = React.useMemo(
+    () => (read.data ? poolAt(read.data.players, poolPositions(positionFilter)) : null),
+    [read.data, positionFilter],
+  )
+  // A failed read must not read as "no players match" — that is the
+  // false-empty-state shape CLAUDE.md names outright.
+  const failed = read.isError && !read.data
 
   const needle = query.trim().toLowerCase()
   const matches = (pool ?? [])

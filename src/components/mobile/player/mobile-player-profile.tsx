@@ -40,9 +40,11 @@ import { useDefenseSplits } from '@/hooks/use-defense-splits'
 import { useLeague } from '@/hooks/use-league'
 import { useMobileProfileStatLines } from '@/hooks/use-mobile-pprofile-stat-lines'
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
+import { playerInHand, type PoolPlayerRow } from '@/hooks/use-player-pool'
 import { usePlayerStats, type PlayerStatsPlayer, type PlayerStatsResponse } from '@/hooks/use-player-stats'
 import { toast } from '@/hooks/use-toast'
 import { featureFlags } from '@/lib/feature-flags'
+import { CURRENT_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore, type PlayerModalTarget } from '@/stores/player-modal-store'
 
@@ -189,7 +191,7 @@ function ProfileBody({
     if (pathname !== origin) onClose()
   }, [pathname, origin, onClose])
 
-  if (isLoading) return <ProfileLoading nav={nav} />
+  if (isLoading) return <ProfileLoading nav={nav} target={target} />
   if (error || !data) {
     // The stats route's 404 reads "Player not found"; anything else is a
     // failed read — said in plain words (never the raw error), with a retry.
@@ -245,20 +247,31 @@ function NavButton({ nav, className }: { nav: ProfileNav; className: string }) {
   )
 }
 
-function ProfileLoading({ nav }: { nav: ProfileNav }) {
+/**
+ * While his row is being read: his face, name, position and team when the
+ * player list is already on the phone (grey blocks when it isn't), and the
+ * reads that don't need his row already under way.
+ */
+function ProfileLoading({ nav, target }: { nav: ProfileNav; target: PlayerModalTarget }) {
+  const known = playerInHand(useQueryClient(), target.playerId)
   return (
     <div aria-busy="true" className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-none flex-col gap-2.5 bg-m-b1 px-4 pb-3 pt-2">
-        <DialogPrimitive.Title className="sr-only">Loading player</DialogPrimitive.Title>
-        <NavButton nav={nav} className={cn('bg-m-b2 text-m-t1', PRESS.control)} />
-        <div className="flex items-center gap-3">
-          <span className="size-16 flex-none animate-pulse rounded-full bg-m-b2" />
-          <span className="flex flex-1 flex-col gap-2">
-            <span className="h-[22px] w-2/3 animate-pulse rounded-md bg-m-b2" />
-            <span className="h-3 w-1/2 animate-pulse rounded bg-m-b2" />
-          </span>
+      <ReadAhead target={target} team={known?.team ?? null} />
+      {known ? (
+        <KnownHeader player={known} nav={nav} />
+      ) : (
+        <div className="flex flex-none flex-col gap-2.5 bg-m-b1 px-4 pb-3 pt-2">
+          <DialogPrimitive.Title className="sr-only">Loading player</DialogPrimitive.Title>
+          <NavButton nav={nav} className={cn('bg-m-b2 text-m-t1', PRESS.control)} />
+          <div className="flex items-center gap-3">
+            <span className="size-16 flex-none animate-pulse rounded-full bg-m-b2" />
+            <span className="flex flex-1 flex-col gap-2">
+              <span className="h-[22px] w-2/3 animate-pulse rounded-md bg-m-b2" />
+              <span className="h-3 w-1/2 animate-pulse rounded bg-m-b2" />
+            </span>
+          </div>
         </div>
-      </div>
+      )}
       <div className="flex flex-col gap-3 px-4 py-[14px]">
         <div className="h-[52px] animate-pulse rounded-2xl bg-m-b1" />
         <div className="h-9 animate-pulse rounded-xl bg-m-b1" />
@@ -266,6 +279,46 @@ function ProfileLoading({ nav }: { nav: ProfileNav }) {
       </div>
     </div>
   )
+}
+
+/** The profile header's identity block before the rest of it has loaded: the
+ *  same team colour, face, name and chip in the same places. */
+function KnownHeader({ player, nav }: { player: PoolPlayerRow; nav: ProfileNav }) {
+  const colors = headerColors(player.team)
+  const light = colors?.light ?? false
+  return (
+    <div
+      className={cn('flex flex-none flex-col gap-2.5 px-4 pb-3 pt-2', !colors && 'bg-fs-ink-3', light ? 'text-ink' : 'text-white')}
+      // The team colour is data (the app's NFL colour table).
+      style={colors ? { background: colors.bg } : undefined}
+      data-profile-known
+    >
+      <NavButton nav={nav} className={light ? 'bg-black/[.08] active:bg-black/[.16]' : 'bg-white/[.16] active:bg-white/[.28]'} />
+      <div className="flex items-center gap-3">
+        <MHeadshot player={player} size={64} />
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <DialogPrimitive.Title className="truncate text-[22px] font-bold leading-[1.1] tracking-[-0.02em]">{player.full_name}</DialogPrimitive.Title>
+          <span className="flex h-[18px] items-center gap-1.5 text-[12px] font-semibold">
+            <MPosChip pos={player.position} className="h-[17px] min-w-0 rounded px-[5px] text-[10px] font-semibold" />
+            {player.team ?? 'FA'}
+          </span>
+          {/* The line his age, height and weight will take. */}
+          <span aria-hidden className="h-[14px]" />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** Starts what the loaded profile reads and his row isn't needed for. Draws
+ *  nothing. */
+function ReadAhead({ target, team }: { target: PlayerModalTarget; team: string | null }) {
+  const ctx = useProfileLeague(featureFlags.leagues ? target.leagueId : null)
+  useProfileScoring(target.playerId, ctx.explicit ? ctx.leagueId : null)
+  useNflTeamSchedule(CURRENT_SEASON, team)
+  useDefenseSplits(CURRENT_SEASON)
+  useMobileProfileStatLines(target.playerId, CURRENT_SEASON)
+  return null
 }
 
 export function ProfileLoaded({
