@@ -222,6 +222,20 @@ describe('games, positions, newest', () => {
     expect(h.games[1]).toMatchObject({ awayTeam: 'NE', homeTeam: 'KC', awayScore: 10, homeScore: 20 })
   })
 
+  it('the full game leads its row, a team’s included, ahead of a newer ending or Short', () => {
+    const g = { game_id: 'g', type: 'game_highlights' }
+    const h = hub({
+      games: [game('g', 15)],
+      clips: [
+        clip('ending', { ...g, source: NFL, title: 'Seahawks vs Eagles Week 15 Crazy Ending', published_at: '2026-12-22T09:00:00Z' }),
+        clip('short', { ...g, title: 'Game highlights', is_short: true, published_at: '2026-12-22T09:00:00Z' }),
+        clip('team', { ...g, title: 'Seahawks vs. Eagles Highlights' }),
+        clip('nfl', { ...g, source: NFL, title: 'Seattle Seahawks vs Philadelphia Eagles Game Highlights' }),
+      ],
+    })
+    expect(ids(h.games[0]!.clips)).toEqual(['nfl', 'team', 'ending', 'short'])
+  })
+
   it('a stored 0–0 is an unknown score, a shutout is a real one', () => {
     const h = hub({ games: [game('a', 15, { away_score: 0, home_score: 0 }), game('b', 15, { away_score: 0, home_score: 3 })] })
     expect(h.games.map((g) => [g.awayScore, g.homeScore])).toEqual([[null, null], [0, 3]])

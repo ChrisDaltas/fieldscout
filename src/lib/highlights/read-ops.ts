@@ -227,8 +227,10 @@ function scoreKnown(g: GameRow): boolean {
 }
 
 function gameRows(games: readonly GameRow[], clips: readonly ClipRow[], points: PointsMap): HighlightGameRow[] {
-  /** Whole-game videos first, the NFL's before a team's. */
-  const rank = (c: ClipRow) => (c.type !== 'game_highlights' ? 2 : c.source.kind === 'nfl' ? 0 : 1)
+  /** The full game's highlights first, then its other whole-game videos (an
+   *  ending, a winning drive), then plays; the NFL's before a team's. */
+  const rank = (c: ClipRow) =>
+    c.type !== 'game_highlights' ? 4 : (/\bhighlights\b/i.test(c.title) && !c.is_short ? 0 : 2) + (c.source.kind === 'nfl' ? 0 : 1)
   return [...games]
     .sort((a, b) => time(a.kickoff_at) - time(b.kickoff_at) || a.id.localeCompare(b.id))
     .map((g) => ({
