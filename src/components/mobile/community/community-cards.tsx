@@ -193,7 +193,7 @@ export function RankingRow({
     <CardLink item={item} from={from} className="flex items-center gap-3 py-2">
       <span
         className={cn(
-          'relative flex h-[60px] w-[60px] flex-none items-center justify-center overflow-hidden rounded-[10px]',
+          'relative flex h-[60px] w-[60px] flex-none items-center justify-center overflow-hidden rounded-xl',
           latest && item.kind === 'list'
             ? coverBgClass(item.positionFilter, item.coverColor)
             : authorBgClass(authorSeed(item.author)),
@@ -218,7 +218,7 @@ export function RankingRow({
  *  and the unread dot have no data behind them, so they're left out. */
 export function UpdatedRow({ item, now }: { item: CommunityItem; now: number }) {
   return (
-    <CardLink item={item} className="flex items-center gap-[10px] rounded-[14px] bg-m-b1 px-3 py-[10px]">
+    <CardLink item={item} className="flex items-center gap-[10px] rounded-2xl bg-m-b1 px-3 py-[10px]">
       <AuthorAvatar author={item.author} size={34} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[13px] font-semibold">
@@ -277,7 +277,7 @@ export function ListCover({
       className={cn(
         'relative block overflow-hidden',
         height,
-        card && 'rounded-[14px]',
+        card && 'rounded-2xl',
         collage ? coverBgClass(item.positionFilter, item.coverColor) : 'bg-m-ink',
       )}
     >
@@ -539,10 +539,10 @@ export function RowsSkeleton({ count, label }: { count: number; label: string })
     <div aria-busy="true" aria-label={label}>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="flex items-center gap-3 py-2">
-          <span className="h-[60px] w-[60px] flex-none animate-pulse rounded-[10px] bg-m-b1" />
+          <span className="h-[60px] w-[60px] flex-none animate-pulse rounded-xl bg-m-b1" />
           <span className="flex flex-1 flex-col gap-2">
-            <span className="h-3.5 w-3/4 animate-pulse rounded-[14px] bg-m-b1" />
-            <span className="h-3 w-1/2 animate-pulse rounded-[14px] bg-m-b1" />
+            <span className="h-3.5 w-3/4 animate-pulse rounded-2xl bg-m-b1" />
+            <span className="h-3 w-1/2 animate-pulse rounded-2xl bg-m-b1" />
           </span>
         </div>
       ))}
@@ -555,8 +555,8 @@ export function RowsSkeleton({ count, label }: { count: number; label: string })
 export function CardsSkeleton({ label }: { label: string }) {
   return (
     <div aria-busy="true" aria-label={label} className="mt-[14px] grid grid-cols-2 gap-[10px]">
-      <span className="h-[180px] animate-pulse rounded-[14px] bg-m-b1" />
-      <span className="h-[150px] animate-pulse rounded-[14px] bg-m-b1" />
+      <span className="h-[180px] animate-pulse rounded-2xl bg-m-b1" />
+      <span className="h-[150px] animate-pulse rounded-2xl bg-m-b1" />
     </div>
   )
 }

@@ -143,7 +143,7 @@ describe('Join a league — a phone sheet (gap list §4 item 2)', () => {
 
   it('is the mobile sheet with the 48px phone field and the wizard’s Continue', () => {
     expect(html).toContain('data-sheet="Join a league"')
-    expect(html).toMatch(/<input id="[^"]+-code"[^>]*class="h-12 w-full rounded-\[12px\][^"]*bg-m-b2[^"]*text-\[16px\]/)
+    expect(html).toMatch(/<input id="[^"]+-code"[^>]*class="h-12 w-full rounded-xl[^"]*bg-m-b2[^"]*text-\[16px\]/)
     expect(html).toContain('placeholder="e.g. a1b2c3d4e5"')
   })
 

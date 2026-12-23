@@ -51,8 +51,8 @@ export function SlotChip({
   const code = slot ? slotCode(slot) : 'BN'
   const cls = cn(
     'flex flex-none items-center justify-center text-[11px] font-semibold',
-    size === 'tab' && 'h-[30px] w-11 rounded-[9px]',
-    size === 'sheet' && 'h-7 w-11 rounded-[9px]',
+    size === 'tab' && 'h-[30px] w-11 rounded-md',
+    size === 'sheet' && 'h-7 w-11 rounded-md',
     size === 'view' && 'h-[26px] w-10 rounded-md',
     slot ? slotChipClass(slot) : BENCH_CHIP_CLASS,
     // The swap target's ring (handoff T4): 2px white gap, 2px blue.
@@ -212,7 +212,7 @@ export function SheetRow({
       type="button"
       onClick={onClick}
       aria-label={label}
-      className="flex w-full items-center gap-[10px] rounded-[12px] px-1.5 py-2 text-left active:bg-m-b2"
+      className="flex w-full items-center gap-[10px] rounded-xl px-1.5 py-2 text-left active:bg-m-b2"
       data-swap-row={slot?.key ?? (player ? `bn:${player.player_id}` : 'bn')}
     >
       <SlotChip slot={slot} size="sheet" />

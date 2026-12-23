@@ -19,7 +19,7 @@ export function AiBuildStrip({
 }) {
   if (job.phase === 'error') {
     return (
-      <div className={job.blocked ? 'rounded-[14px] bg-m-b1 px-3.5 py-3' : 'rounded-[14px] bg-m-gr px-3.5 py-3'}>
+      <div className={job.blocked ? 'rounded-2xl bg-m-b1 px-3.5 py-3' : 'rounded-2xl bg-m-gr px-3.5 py-3'}>
         <p className={job.blocked ? 'text-[13px] font-semibold text-m-t1' : 'text-[13px] font-semibold text-m-tr'}>
           {job.blocked ? 'Out of AI generations for today' : 'AI build hit a snag'}
         </p>
@@ -63,13 +63,13 @@ export function AiBuildStrip({
         : ['Scouting players…', 'FieldScout AI is working the film room — a few seconds.']
 
   return (
-    <div className="rounded-[14px] bg-m-b1 px-3.5 py-3" role="status">
+    <div className="rounded-2xl bg-m-b1 px-3.5 py-3" role="status">
       <div className="flex items-center gap-2.5">
         <span
           className={
             job.phase === 'generating'
-              ? 'flex size-8 flex-none animate-pulse items-center justify-center rounded-[9px] bg-accent text-white'
-              : 'flex size-8 flex-none items-center justify-center rounded-[9px] bg-accent text-white'
+              ? 'flex size-8 flex-none animate-pulse items-center justify-center rounded-md bg-accent text-white'
+              : 'flex size-8 flex-none items-center justify-center rounded-md bg-accent text-white'
           }
         >
           <LIcon name="sparkle" size={16} stroke={1.6} />

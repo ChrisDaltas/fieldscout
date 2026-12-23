@@ -83,7 +83,7 @@ export function MyTeamPage({ leagueId, teamId, onClose }: { leagueId: string; te
         ) : detail.isPending ? (
           <div className="flex flex-col items-center gap-6 px-4 py-6" aria-busy="true" data-my-team="loading">
             <span className="size-24 rounded-full bg-m-b1" />
-            <span className="h-12 w-full rounded-[12px] bg-m-b1" />
+            <span className="h-12 w-full rounded-xl bg-m-b1" />
             <span className="h-12 w-full rounded-pill bg-m-b1" />
           </div>
         ) : (
@@ -165,7 +165,7 @@ export function MyTeamForm({
             setDraft(event.target.value)
             if (rename.isError) rename.reset()
           }}
-          className="h-12 rounded-[12px] border-0 bg-m-b2 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none disabled:opacity-60"
+          className="h-12 rounded-xl border-0 bg-m-b2 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none disabled:opacity-60"
           data-my-team-input
         />
         <span id={`${id}-count`} className={cn('text-[11px] font-medium', tooLong ? 'text-m-tr' : 'text-m-t3')} data-my-team-count>
@@ -178,7 +178,7 @@ export function MyTeamForm({
         )}
       </div>
       {refusal && (
-        <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr" data-my-team-refusal>
+        <p role="alert" className="rounded-xl bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr" data-my-team-refusal>
           {refusal}
         </p>
       )}

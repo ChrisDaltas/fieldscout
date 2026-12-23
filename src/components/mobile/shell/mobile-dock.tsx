@@ -354,7 +354,7 @@ function LeagueSwitcher({
           setAnim(true)
           setDx(0)
         }}
-        className="relative h-14 cursor-grab touch-none select-none overflow-hidden rounded-[10px] bg-m-mini text-white"
+        className="relative h-14 cursor-grab touch-none select-none overflow-hidden rounded-xl bg-m-mini text-white"
         data-league-switcher
       >
         <span aria-hidden className="absolute left-1/2 top-1 h-[3px] w-7 -translate-x-1/2 rounded-pill bg-white/[0.28]" />
@@ -370,7 +370,7 @@ function LeagueSwitcher({
             text={initials(shown.name)}
             src={shown.avatar_url}
             sizeClass="size-[34px]"
-            radiusClass="rounded-[10px]"
+            radiusClass="rounded-xl"
             colorClass={leagueAvClass(index)}
             fgClass="text-inherit"
             textClass="text-[12px]"

@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
@@ -21,6 +22,7 @@ import {
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Skeleton } from '@/components/ui/skeleton'
+import { playerInHand } from '@/hooks/use-player-pool'
 import {
   usePlayerStats,
   type PlayerStatsPlayer,
@@ -59,6 +61,10 @@ export function PlayerWindow({
   const setPosition = usePlayerWindowsStore((s) => s.setPosition)
   const savedPosition = usePlayerWindowsStore((s) => s.positions[playerId])
   const { data, isLoading, error } = usePlayerStats(playerId)
+  // Who he is, from the player list already here, so the card opens with his
+  // face and name at once and only the numbers are still on their way.
+  const queryClient = useQueryClient()
+  const known: PlayerIdentity | null = data?.player ?? playerInHand(queryClient, playerId)
 
   const handleClose = useCallback(
     () => closeWindow(playerId),
@@ -101,7 +107,7 @@ export function PlayerWindow({
 
   return (
     <WindowShell
-      title={data ? data.player.full_name : 'Player details'}
+      title={known ? known.full_name : 'Player details'}
       onClose={handleClose}
       onFocus={handleFocus}
       onExpand={handleExpand}
@@ -113,8 +119,8 @@ export function PlayerWindow({
       isTop={isTop}
       loading={isLoading}
       error={error ? error.message : null}
-      loadingFallback={<PlayerWindowSkeleton />}
-      header={data ? <MiniCardHeader player={data.player} /> : null}
+      loadingFallback={<PlayerWindowSkeleton identity={!known} />}
+      header={known ? <MiniCardHeader player={known} /> : null}
       tabs={tabs}
     >
       {data && (
@@ -155,7 +161,12 @@ const STATUS_CHIPS: Record<string, { label: string; tone: 'caution' | 'negative'
   injured: { label: 'IR', tone: 'negative' },
 }
 
-function MiniCardHeader({ player }: { player: PlayerStatsPlayer }) {
+/** What the card's header shows: the read's own row, or the player list's
+ *  (which has no injury detail yet). */
+type PlayerIdentity = Pick<PlayerStatsPlayer, 'id' | 'full_name' | 'position' | 'team' | 'headshot_url' | 'status' | 'bye_week'> &
+  Partial<Pick<PlayerStatsPlayer, 'injury_body_part' | 'injury_notes'>>
+
+function MiniCardHeader({ player }: { player: PlayerIdentity }) {
   const initials = player.full_name
     .split(' ')
     .map((n) => n[0])
@@ -312,16 +323,19 @@ function LeaguesAndActionsRow({
 // Loading skeleton
 // ---------------------------------------------------------------------------
 
-function PlayerWindowSkeleton() {
+/** `identity`: the header's own placeholder, when nothing is known yet. */
+function PlayerWindowSkeleton({ identity }: { identity: boolean }) {
   return (
     <div className="space-y-3 p-3.5">
-      <div className="flex items-center gap-[11px]">
-        <Skeleton className="size-10 rounded-full" />
-        <div className="space-y-1.5">
-          <Skeleton className="h-4 w-36" />
-          <Skeleton className="h-3 w-24" />
+      {identity && (
+        <div className="flex items-center gap-[11px]">
+          <Skeleton className="size-10 rounded-full" />
+          <div className="space-y-1.5">
+            <Skeleton className="h-4 w-36" />
+            <Skeleton className="h-3 w-24" />
+          </div>
         </div>
-      </div>
+      )}
       <Skeleton className="h-14 w-full" />
       <Skeleton className="h-28 w-full" />
     </div>

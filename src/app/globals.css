@@ -1,5 +1,44 @@
 @tailwind base;
 @tailwind components;
+
+/* ===========================================================================
+   Depth (Chris, 2026-12-22): "the main purposes of the 3D are to indicate like
+   interaction and clickability, as well as help separate content in different
+   layers when they exist on the same page or in the same space."
+   ===========================================================================
+   Applied by MEANING, so a hand-written button gets it as surely as <Button>:
+
+   - something you can press + a control fill  -> a raised key
+   - a white rounded block on the page         -> a panel
+   - a text field                              -> cut into the panel
+
+   Written BETWEEN Tailwind's components and utilities, at one class of
+   specificity, so any `shadow-*` / `bg-*` utility on an element still wins.
+   Not in `@layer components`: Tailwind would then generate `before:` and
+   `hover:` copies of these rules for every variant used in the app.
+   Opt out with `data-flat`. Tokens: tailwind.config.ts boxShadow. */
+:is(.bg-surface-control, .bg-m-b2, .bg-m-b0):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
+  background-image: linear-gradient(var(--key-a), var(--key-b));
+  box-shadow: var(--key-shadow);
+}
+:is(.bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
+  background-image: linear-gradient(rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.13));
+  box-shadow: var(--key-fill-shadow);
+}
+.bg-m-b1:where([class*='rounded']):where(:not([data-flat], [aria-busy] *)),
+.bg-white:where(.border[class*='rounded']):where(:not([data-flat])) {
+  box-shadow: var(--panel-shadow);
+}
+/* The panel's own edge replaces the plain hairline (a coloured border stays). */
+.bg-white.border.border-n-4[class*='rounded']:where(:not([data-flat])) {
+  border-color: transparent;
+}
+/* A block you read, set into the panel around it: stat boxes, notes. */
+:is(.bg-surface-sunken, .bg-m-b0):where(div, dl, section, ul, p):where([class*='rounded']:not([class*='rounded-pill'], [class*='rounded-full'], [class*='rounded-t-sheet'], [data-flat], [aria-busy] *)),
+:is(.bg-surface-control, .bg-surface-sunken, .bg-m-b2, .bg-m-b0):where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea) {
+  box-shadow: var(--well-shadow);
+}
+
 @tailwind utilities;
 
 /* FieldScout — v7 design system ("FieldScout Next v7", Claude Design;
@@ -20,7 +59,7 @@
        no ×0.8 pre-scaling (retired 2026-10-12). */
 
     /* Surfaces */
-    --background: 0 0% 100%; /* page is white */
+    --background: 240 12% 95%; /* page is light grey #F1F1F4; panels are white */
     --bg-elevated: 0 0% 100%;
     --bg-elevated-2: 240 11% 96%; /* #F5F5F7 sunken fills */
     --bg-elevated-3: 240 8% 93%; /* #EBEBEE */
@@ -352,17 +391,27 @@
    (players/projected-points.ts). */
 @layer base {
   :root {
+    --spring: linear(0, 0.026, 0.091, 0.181, 0.284, 0.392, 0.498, 0.597, 0.687, 0.765, 0.832, 0.888, 0.933, 0.968, 0.994, 1.013, 1.026, 1.034, 1.037, 1.038, 1.037, 1.035, 1.031, 1.027, 1.023, 1.019, 1.015, 1.012, 1.009, 1.006, 1.004, 1.002, 1);
+    --spring-ms: 391ms;
+    --key-a: #ffffff;
+    --key-b: #f1f1f4;
+    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.1);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.14);
+    --key-down-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.16);
+    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.13), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 14px -8px rgb(0 0 0 / 0.14);
     --m-t1: 29 29 31;
     --m-t2: 58 58 60;
     --m-t3: 110 110 115;
     --m-t4: 142 142 147;
     --m-t5: 174 174 178;
-    --m-b0: 255 255 255;
-    --m-b1: 245 245 247;
-    --m-b2: 242 242 244;
-    --m-b2h: 237 237 240;
-    --m-b3: 235 235 238;
-    --m-b3s: 229 229 234;
+    --m-b0: 241 241 244; /* the page */
+    --m-b1: 255 255 255; /* panels on it */
+    --m-b2: 233 233 237;
+    --m-b2h: 226 226 231;
+    --m-b3: 229 229 233;
+    --m-b3s: 219 219 225;
+    --m-tray: 219 219 225;
     --m-b4: 209 209 214;
     --m-b4m: 199 199 204;
     --m-b4l: 174 174 178;
@@ -386,6 +435,13 @@
     --m-bar-a: rgba(29, 29, 31, 0.94);
   }
   html[data-theme='dark'] {
+    --key-a: #5a5a5a;
+    --key-b: #404040;
+    --key-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 1px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 2px 5px rgb(0 0 0 / 0.4);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 1px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 2px 5px rgb(0 0 0 / 0.4);
+    --key-down-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(0 0 0 / 0.7);
+    --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 0 0 0.5px rgb(255 255 255 / 0.05);
+    --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.8), 0 6px 14px -8px rgb(0 0 0 / 0.7);
     --m-t1: 255 255 255;
     --m-t2: 217 217 217;
     --m-t3: 179 179 179;
@@ -397,6 +453,7 @@
     --m-b2h: 51 51 51;
     --m-b3: 62 62 62;
     --m-b3s: 62 62 62;
+    --m-tray: 9 9 11;
     --m-b4: 87 87 87;
     --m-b4m: 87 87 87;
     --m-b4l: 87 87 87;
@@ -425,17 +482,25 @@
      own rule (not joined to `:root`), so a browser without `:has()` drops
      only this, never the light palette itself. */
   html[data-theme='dark'] main[data-app-main]:not(:has([data-by-layout])) {
+    --key-a: #ffffff;
+    --key-b: #f1f1f4;
+    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.1);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.14);
+    --key-down-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.16);
+    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.13), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
+    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 14px -8px rgb(0 0 0 / 0.14);
     --m-t1: 29 29 31;
     --m-t2: 58 58 60;
     --m-t3: 110 110 115;
     --m-t4: 142 142 147;
     --m-t5: 174 174 178;
-    --m-b0: 255 255 255;
-    --m-b1: 245 245 247;
-    --m-b2: 242 242 244;
-    --m-b2h: 237 237 240;
-    --m-b3: 235 235 238;
-    --m-b3s: 229 229 234;
+    --m-b0: 241 241 244; /* the page */
+    --m-b1: 255 255 255; /* panels on it */
+    --m-b2: 233 233 237;
+    --m-b2h: 226 226 231;
+    --m-b3: 229 229 233;
+    --m-b3s: 219 219 225;
+    --m-tray: 219 219 225;
     --m-b4: 209 209 214;
     --m-b4m: 199 199 204;
     --m-b4l: 174 174 178;
@@ -472,4 +537,45 @@
       font-size: max(16px, 1em);
     }
   }
+}
+
+/* A key moves when you press it. After the utilities, so a `transition-colors`
+   on the element doesn't switch the movement off. */
+:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
+  transition:
+    transform var(--spring-ms) var(--spring),
+    background-color 150ms linear,
+    color 150ms linear,
+    box-shadow 120ms linear,
+    filter 150ms linear;
+}
+@media (hover: hover) {
+  :is(.bg-surface-control, .bg-m-b2, .bg-m-b0):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])):hover {
+    filter: brightness(0.975);
+  }
+}
+:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])):active:where(:not(:disabled, select)) {
+  box-shadow: var(--key-down-shadow);
+  transform: translateY(0.5px) scale(0.97);
+  transition-duration: 70ms;
+}
+
+/* A table row you can open: it lifts off the sheet under the pointer and goes
+   back down when pressed. A selected row stays put and keeps its fill. */
+@media (hover: hover) {
+  .lift-row:hover {
+    position: relative;
+    z-index: 6;
+    box-shadow:
+      0 0 0 0.5px rgb(0 0 0 / 0.16),
+      0 6px 12px -4px rgb(0 0 0 / 0.22);
+  }
+  .lift-row:hover,
+  .lift-row:hover > td:not(.bg-accent-soft) {
+    background-color: #ffffff;
+    background-image: linear-gradient(var(--key-a), var(--key-b));
+  }
+}
+.lift-row:active {
+  box-shadow: none;
 }

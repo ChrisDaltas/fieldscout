@@ -141,7 +141,7 @@ export function AiCreateSheet({ open, onOpenChange }: { open: boolean; onOpenCha
             onClick={() => void create()}
             disabled={creating || outOfGenerations}
             className={cn(
-              'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+              'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
               outOfGenerations ? 'bg-m-b3s text-m-t3' : 'bg-accent text-white active:bg-accent-strong',
             )}
           >
@@ -157,7 +157,7 @@ export function AiCreateSheet({ open, onOpenChange }: { open: boolean; onOpenCha
     >
       <div className="flex flex-col gap-3.5 px-4 pb-2">
         {outOfGenerations && quota.data && (
-          <div className="rounded-[14px] bg-m-b1 px-3.5 py-3">
+          <div className="rounded-2xl bg-m-b1 px-3.5 py-3">
             <p className="text-[13px] font-semibold text-m-t1">
               {generationsOff
                 ? 'AI generation is paused right now'
@@ -171,7 +171,7 @@ export function AiCreateSheet({ open, onOpenChange }: { open: boolean; onOpenCha
           </div>
         )}
         {error && (
-          <div className="rounded-[14px] bg-m-gr px-3.5 py-3">
+          <div className="rounded-2xl bg-m-gr px-3.5 py-3">
             <p className="text-[13px] font-semibold text-m-tr">Could not create the list</p>
             <p className="mt-1 text-[12px] font-medium leading-[1.4] text-m-t2">{error}</p>
           </div>

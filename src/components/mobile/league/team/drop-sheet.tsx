@@ -75,7 +75,7 @@ function DropBody({
     <div className="flex flex-col gap-3 px-5 pb-2" data-drop-sheet={player.player_id}>
       <p className="text-[14px] font-medium text-m-t2">{dropConfirmCopy(player.full_name)}</p>
       {refusal && (
-        <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr">
+        <p role="alert" className="rounded-xl bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr">
           {refusal}
         </p>
       )}

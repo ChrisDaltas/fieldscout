@@ -43,7 +43,7 @@ export function ColumnTip({
           <div className="pointer-events-none fixed inset-0 z-[60] flex items-center justify-center p-6">
             <DialogPrimitive.Content
               onOpenAutoFocus={(e) => e.preventDefault()}
-              className="pointer-events-auto flex w-full max-w-[300px] flex-col gap-2 rounded-[18px] bg-m-b0 p-4 text-m-t1 shadow-m-tip outline-none"
+              className="pointer-events-auto flex w-full max-w-[300px] flex-col gap-2 rounded-3xl bg-m-b1 p-4 text-m-t1 shadow-m-tip outline-none"
               data-column-tip={def.key}
             >
               <div className="flex items-start gap-2">
@@ -137,7 +137,7 @@ export function CustomizeSheet({
                   type="button"
                   aria-pressed={on}
                   onClick={() => onToggle(key)}
-                  className={cn('flex min-w-0 flex-none flex-col gap-0.5 rounded-[14px] px-3.5 py-2', on ? 'bg-accent text-white' : 'bg-m-b2 text-m-t1')}
+                  className={cn('flex min-w-0 flex-none flex-col gap-0.5 rounded-2xl px-3.5 py-2', on ? 'bg-accent text-white' : 'bg-m-b2 text-m-t1')}
                   data-col-chip={key}
                 >
                   <span className="whitespace-nowrap text-[14px] font-semibold">{colDef(key).chip}</span>

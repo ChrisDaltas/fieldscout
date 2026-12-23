@@ -19,6 +19,7 @@ const ROUTE_TITLES: Array<[prefix: string, title: string]> = [
   ['/app/big-board', 'Rankings'],
   ['/app/explore', 'Community'],
   ['/app/stats', 'My stats'],
+  ['/app/trade-calculator', 'Trade calculator'],
   ['/app/profile', 'My stats'],
   ['/app/settings', 'Account settings'],
   ['/app/leagues', 'Leagues'],

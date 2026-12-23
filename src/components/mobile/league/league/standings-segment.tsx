@@ -163,7 +163,6 @@ export function StandingsSegment({
           label="Standings view"
           className="w-[164px] flex-none gap-0 rounded-pill p-[3px]"
           itemClassName="h-6 rounded-pill text-[12px] font-semibold text-m-t1 transition-none"
-          shadow="m-seg-3"
         />
       </div>
       {view === 'projected' && <p className="px-1 pb-2 text-[11px] font-medium leading-[1.35] text-m-t3">{PROJECTED_COPY}</p>}

@@ -38,14 +38,14 @@ const STYLES: Record<string, string> = {
 // row moved onto `Segment`. A future filter control that needs it again should
 // take it from git history rather than re-deriving it.
 export const POSITION_TAB_ACTIVE: Record<string, string> = {
-  QB: 'data-[state=active]:bg-pos-qb data-[state=active]:text-white',
-  RB: 'data-[state=active]:bg-pos-rb data-[state=active]:text-white',
-  WR: 'data-[state=active]:bg-pos-wr data-[state=active]:text-white',
-  TE: 'data-[state=active]:bg-pos-te data-[state=active]:text-white',
-  FLEX: 'data-[state=active]:bg-pos-flex data-[state=active]:text-white',
-  K: 'data-[state=active]:bg-pos-k data-[state=active]:text-pos-text-dark',
-  DEF: 'data-[state=active]:bg-pos-def data-[state=active]:text-pos-text-dark',
-  DST: 'data-[state=active]:bg-pos-def data-[state=active]:text-pos-text-dark',
+  QB: 'before:bg-pos-qb before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white',
+  RB: 'before:bg-pos-rb before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white',
+  WR: 'before:bg-pos-wr before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white',
+  TE: 'before:bg-pos-te before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white',
+  FLEX: 'before:bg-pos-flex before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white',
+  K: 'before:bg-pos-k before:bg-key-fill before:shadow-key-fill data-[state=active]:text-pos-text-dark',
+  DEF: 'before:bg-pos-def before:bg-key-fill before:shadow-key-fill data-[state=active]:text-pos-text-dark',
+  DST: 'before:bg-pos-def before:bg-key-fill before:shadow-key-fill data-[state=active]:text-pos-text-dark',
 }
 
 /** A position's fill + text colour, for a chip that can't be the badge

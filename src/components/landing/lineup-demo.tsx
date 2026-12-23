@@ -32,7 +32,7 @@ export function LineupDemo({
         thinkingLabel="Scout AI is setting it up"
         summary={`Agent Scout move added · ${script.steps.length} checks`}
       >
-        <div className="mt-3 overflow-hidden rounded-[16px] shadow-fs-inset">
+        <div className="mt-3 overflow-hidden rounded-2xl shadow-fs-inset">
           <div className="flex items-baseline gap-2.5 px-4 pb-2.5 pt-3">
             <span className="text-[16px] font-bold">Your team</span>
             <span className="text-[12.5px] font-medium text-fs-text-3">Gridiron Gurus · {seasonRecord(2, week)}</span>
@@ -88,7 +88,7 @@ export function LineupDemo({
                 </div>
                 {p.tag ? (
                   <span className="hidden h-5 items-center gap-[5px] whitespace-nowrap rounded-pill bg-fs-violet-soft px-2 text-[11px] font-bold text-fs-violet sm:inline-flex">
-                    <span className="size-[5px] rounded-full bg-fs-violet-scout animate-fs-scout-hue motion-reduce:animate-none" />
+                    <span className="size-[5px] rounded-full bg-fs-violet-scout animate-fs-scout-hue" />
                     {p.tag}
                   </span>
                 ) : (

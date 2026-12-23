@@ -35,6 +35,8 @@ interface HomePlayerRowProps {
   right?: React.ReactNode
   /** Name click — opens the player window when provided. */
   onOpen?: () => void
+  /** Whose card `onOpen` opens — pointing at the name starts loading it. */
+  playerId?: string
 }
 
 function initialsOf(name: string): string {
@@ -57,6 +59,7 @@ export function HomePlayerRow({
   note,
   right,
   onOpen,
+  playerId,
 }: HomePlayerRowProps) {
   return (
     <div className="flex items-start gap-[9px] border-t border-n-4 px-[15px] py-[9px]">
@@ -74,6 +77,7 @@ export function HomePlayerRow({
             <button
               type="button"
               onClick={onOpen}
+              data-warm-player={playerId}
               className="min-w-0 truncate text-left text-[12px] font-semibold tracking-[-0.01em] text-ink transition-colors hover:text-accent focus:outline-none focus-visible:underline focus-visible:underline-offset-2"
             >
               {name}

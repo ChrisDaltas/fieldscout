@@ -537,7 +537,7 @@ Field Scout design language, tokens from `tailwind.config.ts`. Binding rules:
 - Sentence case for all labels. The only caps are stat abbreviations (`TGT%`, `WOPR`, `aDOT`) — that's what `abbr` is for.
 - All numbers use `.fs-num` (Roboto Mono, tabular).
 - Headings weight 800, `-0.01em`. Body weight 500.
-- Motion is linear, 200ms, functional. No bounce.
+- Colour changes are linear, 200ms. Things that move use the soft spring (CLAUDE.md → Depth).
 - Charts use the `tier` ramp and `pos` hues, not the legacy `chart-*` vars.
 - Reskin `components/ui/*` in place. **No new shared component without explicit approval.** New pieces expected: `MetricTooltip`, `StabilityChip`, `PercentileBar`, `MetricLeaderboard` — each needs sign-off before it's written, and each must be justified as not-a-variant-of-something-existing.
 

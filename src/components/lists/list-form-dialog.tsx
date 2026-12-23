@@ -295,7 +295,7 @@ export function ListFormDialog({
                       // (the selected-chip form) — never a lift.
                       active
                         ? 'bg-accent-soft shadow-ring-accent'
-                        : 'bg-surface-sunken hover:bg-surface-hover',
+                        : 'bg-white bg-key shadow-key hover:bg-surface-hover',
                     )}
                   >
                     <span className="flex flex-col gap-0.5">

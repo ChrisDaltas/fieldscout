@@ -33,9 +33,9 @@ export function ActivitySegment({ leagueId, detail, myTeamId }: { leagueId: stri
       <TxFeed leagueId={leagueId} detail={detail} myTeamId={myTeamId} filter={filter} myMoves={false} onClear={() => setFilter(clearedFilter(filter, false))} />
       <Link
         href={commishLogHref(leagueId)}
-        className="mt-3 flex h-12 items-center gap-3 rounded-[14px] bg-m-b1 px-3 active:bg-m-b2h"
+        className="mt-3 flex h-12 items-center gap-3 rounded-2xl bg-m-b1 px-3 active:bg-m-b2h"
       >
-        <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b2 text-m-t1">
+        <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-b2 text-m-t1">
           <MIcon name="gear" size={16} />
         </span>
         <span className="min-w-0 flex-1 text-[15px] font-semibold text-m-t1">Commissioner log</span>

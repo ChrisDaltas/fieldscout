@@ -178,7 +178,7 @@ function LeagueBoardThread({ leagueId }: { leagueId: string }) {
           text={name ? initials(name) : ''}
           src={photo}
           sizeClass="size-9"
-          radiusClass="rounded-[11px]"
+          radiusClass="rounded-xl"
           colorClass={leagueAvClass(index)}
           fgClass="text-inherit"
           textClass="text-[13px]"
@@ -522,7 +522,7 @@ function BubblesSkeleton() {
   return (
     <div className="flex flex-1 flex-col gap-2 px-3 py-4" aria-hidden data-skeleton="thread">
       {widths.map((w, i) => (
-        <span key={w} className={cn('h-[38px] rounded-[18px] bg-m-b1', w, i % 2 === 1 && 'self-end')} />
+        <span key={w} className={cn('h-[38px] rounded-3xl bg-m-b1', w, i % 2 === 1 && 'self-end')} />
       ))}
     </div>
   )

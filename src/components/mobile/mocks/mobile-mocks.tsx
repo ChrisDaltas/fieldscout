@@ -121,7 +121,7 @@ function MockSectionCard({ section, roomEntry }: { section: MockSection; roomEnt
         right={<span className="text-[13px] font-medium tabular-nums text-m-t3">{section.rows.length}</span>}
         className="px-1"
       />
-      <div className="flex flex-col rounded-[16px] bg-m-b1 px-3.5">
+      <div className="flex flex-col rounded-2xl bg-m-b1 px-3.5">
         {section.rows.map((row) => (
           <PracticeRow
             key={row.id}
@@ -146,7 +146,7 @@ function MocksSkeleton() {
   return (
     <div className="flex flex-col gap-[10px]" aria-busy="true" aria-label="Loading your practice drafts" data-mocks-loading>
       <span className="block h-5 w-28 animate-pulse rounded-md bg-m-b1" />
-      <span className="block h-[220px] animate-pulse rounded-[16px] bg-m-b1" />
+      <span className="block h-[220px] animate-pulse rounded-2xl bg-m-b1" />
     </div>
   )
 }

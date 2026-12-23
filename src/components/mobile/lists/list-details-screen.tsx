@@ -935,7 +935,7 @@ function DetailsForm({
           onClick={() => void submit()}
           disabled={!valid || busy}
           className={cn(
-            'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+            'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
             valid ? 'bg-accent text-white active:bg-accent-strong' : 'bg-m-b3s text-m-t3',
           )}
         >

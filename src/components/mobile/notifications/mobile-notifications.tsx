@@ -91,8 +91,8 @@ export function MobileNotifications() {
             <div key={i} className="flex gap-3 px-4 py-3">
               <span className="size-10 flex-none rounded-full bg-m-b1" />
               <span className="flex flex-1 flex-col gap-2 pt-1">
-                <span className="h-3.5 w-3/4 rounded-[14px] bg-m-b1" />
-                <span className="h-3 w-1/2 rounded-[14px] bg-m-b1" />
+                <span className="h-3.5 w-3/4 rounded-2xl bg-m-b1" />
+                <span className="h-3 w-1/2 rounded-2xl bg-m-b1" />
               </span>
             </div>
           ))}

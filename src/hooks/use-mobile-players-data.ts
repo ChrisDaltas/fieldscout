@@ -6,6 +6,7 @@ import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query'
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { STAT_FIELDS, sumLines, type StatLine, type Usage } from '@/components/mobile/players/players-ops'
 import { POOL_WINDOW } from '@/hooks/use-draft-pool'
+import { usePlayerPool, type PlayerPool, type PoolPlayerRow } from '@/hooks/use-player-pool'
 import { poolValueKeys } from '@/hooks/use-pool-values'
 import { sendLeagueAction } from '@/lib/leagues/api/client-fetch'
 import type { PoolPlayerValue, PoolValues } from '@/lib/leagues/api/pool-values-service'
@@ -271,47 +272,13 @@ export function useMobileWeekGames(season: number | undefined, week: number | un
 // Account Players tab — the research table's read
 // ---------------------------------------------------------------------------
 
-export interface ResearchPlayer {
-  id: string
-  full_name: string
-  position: string
-  team: string | null
-  headshot_url: string | null
-  status: string | null
-  depth_chart_order: number | null
-  depth_chart_position: string | null
-  current_pts: number
-  current_games: number
-  last_pts: number
-  last_games: number
-  projected_pts: number | null
-  stats_last: Record<string, number>
-  stats_current: Record<string, number>
-}
+export type ResearchPlayer = PoolPlayerRow
+export type ResearchPool = PlayerPool
 
-export interface ResearchPool {
-  players: ResearchPlayer[]
-  season: { current: number; last: number }
-}
-
-/** `/api/players/builder` for the WHOLE active pool (no position / team
- *  narrowing — the route pages every row), so position and overall ranks are
- *  over everyone and the filters are instant. No placeholder: another
- *  scoring's points never sit under the new Scoring pill. A response without
- *  its players or seasons THROWS — never a guessed year or an empty pool. */
+/** The WHOLE active pool in one scoring (`usePlayerPool`, the app's one copy),
+ *  so position and overall ranks are over everyone and the filters are
+ *  instant. No placeholder: another scoring's points never sit under the new
+ *  Scoring pill. */
 export function useMobileResearchPool(scoring: 'ppr' | 'half_ppr' | 'standard') {
-  return useQuery({
-    queryKey: ['mobile-research-pool', scoring] as const,
-    staleTime: 10 * 60 * 1000,
-    queryFn: async (): Promise<ResearchPool> => {
-      const res = await fetch(`/api/players/builder?scoring=${scoring}`)
-      const body = (await res.json().catch(() => null)) as { players?: ResearchPlayer[]; season?: { current?: unknown; last?: unknown }; error?: unknown } | null
-      if (!res.ok) throw new Error(typeof body?.error === 'string' ? body.error : `Players failed (${res.status})`)
-      const season = body?.season
-      if (!Array.isArray(body?.players) || typeof season?.current !== 'number' || typeof season.last !== 'number') {
-        throw new Error('The players read came back without its players or seasons.')
-      }
-      return { players: body.players, season: { current: season.current, last: season.last } }
-    },
-  })
+  return usePlayerPool(scoring)
 }

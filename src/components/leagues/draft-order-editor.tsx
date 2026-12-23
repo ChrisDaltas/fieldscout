@@ -242,7 +242,7 @@ function OrderRow({
           !disabled && 'cursor-grab touch-manipulation select-none [-webkit-touch-callout:none]',
           // Drag ghost = a true overlay while held — the one sanctioned
           // resting shadow (CLAUDE.md elevation rule, the my-queue precedent).
-          isDragging && 'relative z-10 rounded-[10px] shadow-m-menu',
+          isDragging && 'relative z-10 rounded-xl shadow-m-menu',
         )}
         {...attributes}
         {...listeners}

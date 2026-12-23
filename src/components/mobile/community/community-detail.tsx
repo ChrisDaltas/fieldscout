@@ -233,11 +233,11 @@ function DetailSkeleton() {
   return (
     <div className="flex flex-col gap-3 p-4" aria-busy="true" aria-label="Loading">
       <span className="h-5 w-12 animate-pulse rounded-pill bg-m-b1" />
-      <span className="h-7 w-4/5 animate-pulse rounded-[14px] bg-m-b1" />
-      <span className="h-[26px] w-1/2 animate-pulse rounded-[14px] bg-m-b1" />
-      <span className="mt-3 h-12 animate-pulse rounded-[14px] bg-m-b1" />
-      <span className="h-12 animate-pulse rounded-[14px] bg-m-b1" />
-      <span className="h-12 animate-pulse rounded-[14px] bg-m-b1" />
+      <span className="h-7 w-4/5 animate-pulse rounded-2xl bg-m-b1" />
+      <span className="h-[26px] w-1/2 animate-pulse rounded-2xl bg-m-b1" />
+      <span className="mt-3 h-12 animate-pulse rounded-2xl bg-m-b1" />
+      <span className="h-12 animate-pulse rounded-2xl bg-m-b1" />
+      <span className="h-12 animate-pulse rounded-2xl bg-m-b1" />
     </div>
   )
 }
@@ -394,7 +394,7 @@ function DetailBody({
           ) : meta.isError ? (
             <span className="text-[13px] font-medium text-m-t3">Couldn’t load the author</span>
           ) : (
-            <span className="h-[26px] w-1/2 animate-pulse rounded-[14px] bg-m-b1" />
+            <span className="h-[26px] w-1/2 animate-pulse rounded-2xl bg-m-b1" />
           )}
         </div>
         {list.ai_persona_id ? <ScoutAiNote personaId={list.ai_persona_id} /> : null}
@@ -520,14 +520,14 @@ export function VideoCard({ video }: { video: CommunityVideo }) {
       aria-label={video.title ? undefined : source ? `Watch on ${source}` : 'Watch video'}
       className="flex w-[220px] flex-none flex-col gap-[6px]"
     >
-      <span className="relative block h-[124px] w-[220px] overflow-hidden rounded-[12px] bg-m-ink">
+      <span className="relative block h-[124px] w-[220px] overflow-hidden rounded-xl bg-m-ink">
         {yt && (
           // eslint-disable-next-line @next/next/no-img-element -- remote thumbnail; next/image has no remote hosts configured
           <img src={youTubeThumb(yt)} alt="" className="block h-full w-full object-cover" />
         )}
         <YouTubeBadge size="lg" on="media" className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" />
         {video.duration && (
-          <span className="absolute bottom-[6px] right-[6px] flex h-[18px] items-center rounded-[4px] bg-black/75 px-[5px] text-[10px] font-semibold text-white">
+          <span className="absolute bottom-[6px] right-[6px] flex h-[18px] items-center rounded-sm bg-black/75 px-[5px] text-[10px] font-semibold text-white">
             {video.duration}
           </span>
         )}

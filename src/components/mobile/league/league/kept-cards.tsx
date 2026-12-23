@@ -38,7 +38,7 @@ import { CenteredNote } from './league-bits'
  * chips), the league message board, the draft doors and the champion.
  */
 
-const CARD = 'flex flex-col gap-3 rounded-[16px] bg-m-b1 p-3.5'
+const CARD = 'flex flex-col gap-3 rounded-2xl bg-m-b1 p-3.5'
 const H = 'text-[15px] font-semibold text-m-t1'
 const PRIMARY = 'flex h-9 items-center rounded-pill bg-accent px-4 text-[13px] font-semibold text-white active:bg-accent-strong'
 const SECONDARY = 'flex h-9 items-center rounded-pill bg-m-b0 px-4 text-[13px] font-semibold text-m-t1 active:bg-m-b2'
@@ -120,7 +120,7 @@ export function MessageBoardCard({ leagueId, detail, viewerId }: { leagueId: str
         {chat.isPending ? (
           <div className="flex flex-col gap-2" aria-busy="true">
             {Array.from({ length: 3 }, (_, i) => (
-              <div key={i} className="h-9 animate-pulse rounded-[10px] bg-m-b2" />
+              <div key={i} className="h-9 animate-pulse rounded-xl bg-m-b2" />
             ))}
           </div>
         ) : chat.isError && !chat.data ? (
@@ -208,7 +208,7 @@ export function DraftDoorsCard({ leagueId, complete }: { leagueId: string; compl
 export function ChampionCard({ detail }: { detail: LeagueDetail }) {
   const champion = championName(detail)
   return (
-    <section className="flex flex-col items-center gap-1 rounded-[16px] bg-m-b1 px-4 py-6 text-center" aria-label="Champion" data-champion>
+    <section className="flex flex-col items-center gap-1 rounded-2xl bg-m-b1 px-4 py-6 text-center" aria-label="Champion" data-champion>
       <span className="text-[12px] font-semibold text-m-t3">{detail.league.season} champion</span>
       {champion && detail.league.champion_team_id ? (
         <Link href={teamPageHref(detail.league.id, detail.league.champion_team_id)} className="text-[19px] font-semibold tracking-[-0.02em] text-m-t1">

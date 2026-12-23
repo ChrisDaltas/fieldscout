@@ -162,7 +162,7 @@ describe('Leagues — the phone screen (gap list §4 item 104)', () => {
     const ids = [...out.matchAll(/data-league-card="([^"]+)"/g)].map((m) => m[1])
     expect(ids).toEqual(['A', 'B', 'C', 'D', 'E'])
     // Home's card: 18px corners on b1, the pressed tint.
-    for (const id of ids) expect(card(out, id)).toMatch(/class="[^"]*rounded-\[18px\] bg-m-b1[^"]*active:bg-m-b2h/)
+    for (const id of ids) expect(card(out, id)).toMatch(/class="[^"]*rounded-3xl bg-m-b1[^"]*active:bg-m-b2h/)
     expectPhoneTokensOnly(out)
   })
 

@@ -292,8 +292,8 @@ function ScoringEditorSkeleton({ className }: { className?: string }) {
       <div className={cn('flex flex-col gap-2.5 pt-2.5', className)} aria-busy="true" aria-label="Loading custom scoring">
         <span className="h-4 w-32 rounded-md bg-m-b1" />
         <span className="h-8 w-full rounded-pill bg-m-b1" />
-        <span className="h-28 w-full rounded-[14px] bg-m-b1" />
-        <span className="h-28 w-full rounded-[14px] bg-m-b1" />
+        <span className="h-28 w-full rounded-2xl bg-m-b1" />
+        <span className="h-28 w-full rounded-2xl bg-m-b1" />
       </div>
     )
   }
@@ -811,7 +811,7 @@ function ScoringEditorBody({
         <div
           role="tablist"
           aria-label="Scoring position"
-          className="flex gap-0.5 self-start overflow-x-auto rounded-pill bg-surface-control p-[3px]"
+          className="flex gap-0.5 self-start overflow-x-auto rounded-pill bg-surface-pressed p-[3px] shadow-well"
           onKeyDown={handleStepperKeyDown}
         >
           {STEPPER_POSITIONS.map((p, index) => (
@@ -829,10 +829,10 @@ function ScoringEditorBody({
               variant="ghost"
               size="sm"
               // v7 segment: the chosen position is the white pill on the
-              // grey track (`shadow-seg` is the pill's shape, not elevation).
+              // grey track (`shadow-key` is the pill's shape, not elevation).
               className={cn(
                 'shrink-0',
-                index === stepIndex ? 'bg-white text-ink shadow-seg hover:bg-white' : 'text-n-3 hover:text-ink',
+                index === stepIndex ? 'bg-white bg-key text-ink shadow-key hover:bg-white' : 'text-n-3 hover:text-ink',
               )}
               onClick={() => setStepIndex(index)}
             >
@@ -893,7 +893,7 @@ function SampleLine({ position, doc }: { position: ScoringPosition; doc: Scoring
   const total = sampleLineTotal(doc, position)
   if (useSettingsSkin() === 'mobile') {
     return (
-      <div className="flex flex-col gap-1 rounded-[14px] bg-m-b1 px-3.5 py-3" data-sample-line>
+      <div className="flex flex-col gap-1 rounded-2xl bg-m-b1 px-3.5 py-3" data-sample-line>
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
           <p className="text-[13px] font-semibold text-m-t1">
             Sample week — {sample.name} <span className="font-medium text-m-t3">({positionLabel(position)})</span>
@@ -1163,7 +1163,7 @@ function CoefficientCell({
           aria-label={`Negative ${sentenceCase(field.label).toLowerCase()}`}
           aria-pressed={negative}
           className={cn(
-            'flex h-9 w-9 flex-none items-center justify-center rounded-[10px] text-[16px] font-semibold disabled:opacity-60',
+            'flex h-9 w-9 flex-none items-center justify-center rounded-xl text-[16px] font-semibold disabled:opacity-60',
             negative ? 'bg-m-ink text-white' : 'bg-m-b2 text-m-t1 active:bg-m-b2h',
           )}
           data-coefficient-sign={field.key}

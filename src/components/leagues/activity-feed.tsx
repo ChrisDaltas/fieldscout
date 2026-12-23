@@ -180,7 +180,7 @@ export function ActivityFeed({
                   {/* v7 row tile: the franchise's rounded-square crest, else a
                       round glyph for a league-wide post. */}
                   {line.team ? (
-                    <Crest name={line.team} src={null} className="mt-px h-5 w-5 rounded-[6px]" fallbackClassName="text-[8px]" />
+                    <Crest name={line.team} src={null} className="mt-px h-5 w-5 rounded" fallbackClassName="text-[8px]" />
                   ) : (
                     <span className="mt-px flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-surface-control text-n-3">
                       <Icon name={line.commissioner ? 'setup' : 'notification'} size={10} />

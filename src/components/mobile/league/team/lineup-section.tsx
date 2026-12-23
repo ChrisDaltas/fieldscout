@@ -165,7 +165,7 @@ export function LineupSection(props: LineupSectionProps) {
       )}
 
       {lineup.refusal && (
-        <div role="alert" className={cn('flex flex-col gap-2 rounded-[14px] bg-m-gr px-3 py-2.5', variant === 'tab' ? 'mx-3 mb-2' : 'my-2')} data-lineup-refusal>
+        <div role="alert" className={cn('flex flex-col gap-2 rounded-2xl bg-m-gr px-3 py-2.5', variant === 'tab' ? 'mx-3 mb-2' : 'my-2')} data-lineup-refusal>
           <p className="text-[13px] font-medium text-m-tr">{lineup.refusal}</p>
           <p className="text-[12px] font-medium text-m-t3">Nothing changed — the lineup shown is the one that’s saved.</p>
           <div className="flex flex-wrap gap-2">
@@ -189,7 +189,7 @@ export function LineupSection(props: LineupSectionProps) {
       )}
 
       {model.orphaned.length > 0 && (
-        <p role="alert" className={cn('rounded-[14px] bg-m-gr px-3 py-2 text-[12px] font-medium text-m-tr', variant === 'tab' ? 'mx-3 mb-2' : 'my-2')}>
+        <p role="alert" className={cn('rounded-2xl bg-m-gr px-3 py-2 text-[12px] font-medium text-m-tr', variant === 'tab' ? 'mx-3 mb-2' : 'my-2')}>
           {model.orphaned.length === 1 ? 'A saved seat names a player' : `${model.orphaned.length} saved seats name players`} no longer on this roster — the seat reads empty; the next move clears it.
         </p>
       )}

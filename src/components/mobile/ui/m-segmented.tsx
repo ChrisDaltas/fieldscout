@@ -1,5 +1,6 @@
 'use client'
 
+import { useSlidingPill } from '@/hooks/use-sliding-pill'
 import { cn } from '@/lib/utils'
 
 /**
@@ -13,7 +14,6 @@ export function MSegmented<T extends string>({
   onChange,
   className,
   itemClassName,
-  shadow = 'm-seg',
   label,
 }: {
   options: ReadonlyArray<{ value: T; label: React.ReactNode }>
@@ -21,14 +21,15 @@ export function MSegmented<T extends string>({
   onChange: (value: T) => void
   className?: string
   itemClassName?: string
-  shadow?: 'm-seg' | 'm-seg-3'
   label?: string
 }) {
+  const slidingRef = useSlidingPill<HTMLDivElement>(null)
   return (
     <div
+      ref={slidingRef}
       role="group"
       aria-label={label}
-      className={cn('grid gap-0.5 rounded-[10px] bg-m-b2 p-0.5', className)}
+      className={cn('grid gap-0.5 rounded-xl bg-m-tray p-0.5 shadow-well', className)}
       style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}
     >
       {options.map((o) => {
@@ -38,10 +39,11 @@ export function MSegmented<T extends string>({
             key={o.value}
             type="button"
             aria-pressed={on}
+            data-state={on ? 'active' : 'inactive'}
             onClick={() => onChange(o.value)}
             className={cn(
-              'flex h-[30px] items-center justify-center rounded-[8px] text-[13px] font-semibold',
-              on ? cn('bg-m-b0 text-m-t1', shadow === 'm-seg' ? 'shadow-m-seg' : 'shadow-m-seg-3') : 'text-m-t3',
+              'relative isolate flex h-[30px] before:absolute before:inset-0 before:-z-10 before:hidden before:rounded-[inherit] before:bg-key before:shadow-key data-[state=active]:before:block items-center justify-center rounded-md text-[13px] font-semibold',
+              on ? 'text-m-t1' : 'text-m-t3',
               itemClassName,
             )}
           >

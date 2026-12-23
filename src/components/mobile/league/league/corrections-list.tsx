@@ -95,7 +95,7 @@ export function MobileCorrections({
       ) : corrections.isError && !pages ? (
         <CenteredNote role="alert" message={CORRECTIONS_PROBLEM_COPY} action="Try again" onAction={() => void corrections.refetch()} />
       ) : view?.kind === 'unavailable' ? (
-        <p className="rounded-[14px] bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3" data-corrections-state="unavailable">
+        <p className="rounded-2xl bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3" data-corrections-state="unavailable">
           {view.reason}
         </p>
       ) : view?.kind === 'empty' ? (

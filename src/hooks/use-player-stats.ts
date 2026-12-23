@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 // ---------------------------------------------------------------------------
 // Response shape of /api/players/[id]/stats. The stat key list mirrors the
@@ -86,11 +86,11 @@ export const playerStatsKeys = {
   detail: (id: string) => ['players', 'stats', id] as const,
 }
 
-export function usePlayerStats(playerId: string | null | undefined) {
-  return useQuery({
-    queryKey: playerId
-      ? playerStatsKeys.detail(playerId)
-      : ['players', 'stats', 'undefined'],
+/** The player card's read — shared with the read-ahead (`use-warm-players`). */
+export function playerStatsQuery(playerId: string) {
+  return queryOptions({
+    queryKey: playerStatsKeys.detail(playerId),
+    staleTime: 60_000,
     queryFn: async () => {
       const res = await fetch(`/api/players/${playerId}/stats`)
       if (!res.ok) {
@@ -99,6 +99,12 @@ export function usePlayerStats(playerId: string | null | undefined) {
       }
       return (await res.json()) as PlayerStatsResponse
     },
+  })
+}
+
+export function usePlayerStats(playerId: string | null | undefined) {
+  return useQuery({
+    ...playerStatsQuery(playerId ?? 'undefined'),
     enabled: Boolean(playerId),
   })
 }

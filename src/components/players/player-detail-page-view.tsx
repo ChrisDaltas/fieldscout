@@ -52,6 +52,7 @@ import {
   systemLabel,
 } from '@/lib/players/core-stats-ops'
 import { keyStats, type KeyStatTile } from '@/lib/players/key-stats-ops'
+import { CURRENT_SEASON } from '@/lib/stats/seasons'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
@@ -85,6 +86,7 @@ export function PlayerView({
   if (isLoading) {
     return (
       <div className="space-y-4 p-6">
+        <ReadAhead playerId={playerId} leagueId={leagueId} />
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-60 w-full" />
@@ -108,6 +110,15 @@ export function PlayerView({
   )
 }
 
+/** While his row is still being read, starts the reads that don't need it —
+ *  his points and ranks, and the matchup ranks — so the view waits for one
+ *  round of loading, not two. Draws nothing. */
+function ReadAhead({ playerId, leagueId }: { playerId: string; leagueId: string | null }) {
+  useScoredStats(playerId, leagueId)
+  useDefenseSplits(CURRENT_SEASON)
+  return null
+}
+
 function readStoredChoice(): string | null {
   try {
     return window.localStorage.getItem(SCORING_CHOICE_STORAGE_KEY)
@@ -126,22 +137,23 @@ function writeStoredChoice(v: string) {
 
 /** The scoring choice (D486(11)) and the core-stats read under it — one
  *  read feeds the key numbers AND the season table, so they always agree. */
-function useScoredStats(player: PlayerStatsPlayer, leagueId: string | null) {
+function useScoredStats(playerId: string, leagueId: string | null) {
   // R1501's fallback: a `?league=` the viewer can't read scores by default.
   const league = useLeague(featureFlags.leagues && leagueId ? leagueId : undefined)
   const leagueParam = leagueId && !league.isError ? leagueId : null
   const leagues = useLeagues({ enabled: featureFlags.leagues })
   const myLeagues = featureFlags.leagues ? (leagues.isError ? [] : (leagues.data ?? null)) : []
   const [picked, setPicked] = useState<string | null>(null)
-  const [stored, setStored] = useState<string | null>(null)
-  useEffect(() => setStored(readStoredChoice()), [])
+  // Read at once (the view only ever draws in the browser), so the default
+  // scoring isn't read first and thrown away.
+  const [stored] = useState(readStoredChoice)
   const choice = resolveChoice({ picked, leagueParam, stored, leagues: myLeagues })
   const options = scoringOptions(myLeagues ?? [])
   // The ?league= league shows as an option even before the list loads.
   if (leagueParam && !options.some((o) => o.value === `league:${leagueParam}`)) {
     options.push({ value: `league:${leagueParam}`, label: league.data?.league.name ?? 'This league' })
   }
-  const stats = usePlayerCoreStats(player.id, choice)
+  const stats = usePlayerCoreStats(playerId, choice)
   const label = stats.data
     ? basisLabel(stats.data.basis)
     : stats.isError
@@ -208,7 +220,7 @@ export function PlayerBody({
   const season = data.seasons.current.season
   const games = useNflTeamSchedule(season, player.team)
   const splits = useDefenseSplits(season)
-  const scored = useScoredStats(player, leagueId)
+  const scored = useScoredStats(player.id, leagueId)
   const schedule = scheduleRows(player.team, player.position, games.data ?? [], splits.data ?? [], player.bye_week)
   const tw = games.data ? thisWeek(player.team, player.position, games.data, splits.data ?? [], player.bye_week) : null
   const table = seasonTable(schedule, games.data ?? [], scored.stats.data?.weekly ?? [], tw?.week ?? scored.stats.data?.week ?? null)
@@ -476,13 +488,14 @@ export function SeasonTable({
   return (
     <div>
       {season !== undefined && <h2 className="mb-[7px] text-[14px] font-bold tracking-[-0.015em]">{season} season</h2>}
+      <div className="overflow-hidden rounded-xl bg-white shadow-panel">
     <table className="w-full table-fixed text-[11px]" data-season-table>
-      <thead>
+      <thead className="bg-surface-sunken">
         <tr className="text-left text-[10px] font-semibold text-n-6">
-          <th className="w-12 px-[7px] pb-[7px] font-semibold">Wk</th>
-          <th className="pb-[7px] font-semibold">Opp</th>
-          <th className="w-14 pb-[7px] text-right font-semibold">Proj</th>
-          <th className="w-[84px] px-[7px] pb-[7px] text-right font-semibold">Pts</th>
+          <th className="w-14 py-[7px] pl-3.5 pr-[7px] font-semibold">Wk</th>
+          <th className="py-[7px] font-semibold">Opp</th>
+          <th className="w-14 py-[7px] text-right font-semibold">Proj</th>
+          <th className="w-[92px] py-[7px] pl-[7px] pr-3.5 text-right font-semibold">Pts</th>
         </tr>
       </thead>
       <tbody>
@@ -496,7 +509,7 @@ export function SeasonTable({
               data-season-week={r.week}
               data-current={r.current || undefined}
             >
-              <td className="fs-num px-[7px] py-2 font-semibold text-n-6">{r.week}</td>
+              <td className="fs-num py-2 pl-3.5 pr-[7px] font-semibold text-n-6">{r.week}</td>
               <td className="truncate py-2 font-semibold">
                 {oppCell(r)}
                 {!bye && r.oprk !== null && r.tone && r.oprk > 0 && (
@@ -509,7 +522,7 @@ export function SeasonTable({
                 )}
               </td>
               <td className={cn('fs-num py-2 text-right font-medium', PROJ_TEXT)}>{bye ? '' : pts(r.proj)}</td>
-              <td className="fs-num truncate px-[7px] py-2 text-right font-bold">
+              <td className="fs-num truncate py-2 pl-[7px] pr-3.5 text-right font-bold">
                 {bye ? '' : kickoff ? <span className="text-[10px] font-medium text-n-3">{kickoff}</span> : pts(r.points)}
               </td>
             </tr>
@@ -517,6 +530,7 @@ export function SeasonTable({
         })}
       </tbody>
     </table>
+      </div>
     </div>
   )
 }

@@ -11,7 +11,6 @@ import {
   type DemoScript,
 } from '@/components/landing/landing-data'
 import { useDemoClock } from '@/hooks/use-demo-clock'
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
 /* ---------- shared scripted-prompt machinery (also used by LineupDemo) ---------- */
@@ -22,11 +21,10 @@ export function scriptTimes(s: DemoScript) {
   return { typed, result, end: result + s.holdMs }
 }
 
-/** Runs a script's clock. Paused or reduced-motion → parked on the answer. */
+/** Runs a script's clock. Paused → parked on the answer. */
 export function useScript(script: DemoScript, playing: boolean, onDone?: () => void) {
-  const reduced = usePrefersReducedMotion()
   const times = scriptTimes(script)
-  const live = playing && !reduced
+  const live = playing
   const clock = useDemoClock({
     loopMs: times.end,
     playing: live,
@@ -95,7 +93,7 @@ export function ScriptedPrompt({
 
   return (
     <>
-      <div className="flex h-14 items-center gap-3 rounded-[14px] bg-fs-page pl-5 pr-2.5">
+      <div className="flex h-14 items-center gap-3 rounded-2xl bg-fs-page pl-5 pr-2.5">
         <div className="flex min-w-0 flex-1 items-center overflow-hidden whitespace-nowrap text-[15px] font-medium sm:text-[17px]">
           {chars === 0 && <span className="text-fs-text-4">Ask Scout AI</span>}
           <span className="truncate">{script.prompt.slice(0, chars)}</span>
@@ -198,7 +196,7 @@ export function ScoutAIDemo({
 
 function FindResult({ t, week }: { t: number; week: number }) {
   return (
-    <div className="mt-3.5 overflow-hidden rounded-[16px] shadow-fs-inset">
+    <div className="mt-3.5 overflow-hidden rounded-2xl shadow-fs-inset">
       <div>
         <div className="grid h-9 grid-cols-[24px_minmax(0,1fr)_64px] sm:grid-cols-[32px_minmax(0,1fr)_72px_84px_84px] items-center bg-fs-raised px-[18px] text-[12px] font-semibold text-fs-text-3">
           <span>#</span>
@@ -237,7 +235,7 @@ function FindResult({ t, week }: { t: number; week: number }) {
 function SitResult() {
   return (
     <div className="mt-3.5 grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,280px)]">
-      <div className="rounded-[16px] p-6 shadow-fs-inset">
+      <div className="rounded-2xl p-6 shadow-fs-inset">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-[22px] items-center gap-1.5 rounded-pill bg-fs-ink px-[9px] text-[12px] font-bold text-white">
             <ScoutDot size={6} />
@@ -263,7 +261,7 @@ function SitResult() {
           ))}
         </div>
       </div>
-      <div className="hidden rounded-[16px] bg-fs-page p-6 sm:block">
+      <div className="hidden rounded-2xl bg-fs-page p-6 sm:block">
         <div className="text-[13px] font-semibold text-fs-text-3">Projected points</div>
         <ProjBar name="Jaylen Waddle" value="14.8" width="100%" lead />
         <ProjBar name="Jakobi Meyers" value="10.9" width="74%" />
@@ -294,9 +292,9 @@ function ProjBar({
           {value}
         </span>
       </div>
-      <div className="mt-2 h-2 rounded-[4px] bg-fs-fill">
+      <div className="mt-2 h-2 rounded-sm bg-fs-fill">
         <div
-          className={cn('h-full rounded-[4px]', lead ? 'bg-fs-blue' : 'bg-fs-text-5')}
+          className={cn('h-full rounded-sm', lead ? 'bg-fs-blue' : 'bg-fs-text-5')}
           style={{ width }}
         />
       </div>

@@ -195,7 +195,7 @@ export function ListEditor({
               <div className="h-10 flex-1 animate-pulse rounded-xl bg-m-b1" />
             </div>
             {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-[46px] animate-pulse rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-[46px] animate-pulse rounded-2xl bg-m-b1" />
             ))}
           </div>
         </>
@@ -714,7 +714,7 @@ function EditorBody({
               type="button"
               onClick={() => setStatsOpen(true)}
               disabled={saving}
-              className="flex h-7 flex-none items-center gap-1 rounded-pill border-[1.5px] border-m-b4 px-2.5 text-[12px] font-semibold text-m-t1 active:bg-m-b2 disabled:opacity-40"
+              className="flex h-7 flex-none items-center gap-1 rounded-pill bg-m-b2 px-2.5 text-[12px] font-semibold text-m-t1 active:bg-m-b2 disabled:opacity-40"
             >
               <LIcon name="plus" size={10} stroke={2.4} />
               Add stat
@@ -950,7 +950,7 @@ function DragRows({
         {active ? (
           // A drag ghost floats above the page, so it carries a resting shadow
           // (CLAUDE.md → "Elevation": drag ghosts are true overlays).
-          <div className="rounded-[10px] bg-m-b0 shadow-m-menu">
+          <div className="rounded-xl bg-m-b1 shadow-m-menu">
             {active.t === 'p' ? (
               <PlayerRowBody
                 entry={active.entry}
@@ -994,7 +994,7 @@ function DragItem({
       ref={ref}
       {...(item.t === 'ungrouped' ? {} : drag.listeners)}
       className={cn(
-        'relative touch-manipulation select-none rounded-[10px] [-webkit-touch-callout:none]',
+        'relative touch-manipulation select-none rounded-xl [-webkit-touch-callout:none]',
         item.t !== 'ungrouped' && 'cursor-grab',
         dragging && 'opacity-40',
       )}
@@ -1056,7 +1056,7 @@ function PlayerRowBody({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[14px] font-semibold text-m-t1">{shortPlayerName(player.full_name, player.position)}</span>
         <span className="flex min-w-0 items-center gap-[5px] overflow-hidden whitespace-nowrap text-[11px] font-medium text-m-t3">
-          <MPosChip pos={player.position ?? ''} className="h-4 min-w-0 flex-none rounded-[4px] px-[5px] text-[9.5px]" />
+          <MPosChip pos={player.position ?? ''} className="h-4 min-w-0 flex-none rounded-sm px-[5px] text-[9.5px]" />
           {sub}
         </span>
       </span>

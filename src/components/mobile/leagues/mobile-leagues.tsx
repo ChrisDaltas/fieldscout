@@ -94,8 +94,8 @@ export function MobileLeagues() {
 function LeaguesSkeleton() {
   return (
     <div className="flex flex-col gap-[10px]" aria-busy="true" aria-label="Loading your leagues" data-leagues-loading>
-      <span className="block h-[141px] animate-pulse rounded-[18px] bg-m-b1" />
-      <span className="block h-16 animate-pulse rounded-[18px] bg-m-b1" />
+      <span className="block h-[141px] animate-pulse rounded-3xl bg-m-b1" />
+      <span className="block h-16 animate-pulse rounded-3xl bg-m-b1" />
     </div>
   )
 }

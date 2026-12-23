@@ -71,7 +71,7 @@ function Card({
   )
 }
 
-const inset = 'rounded-[16px] bg-fs-page px-4 py-1'
+const inset = 'rounded-2xl bg-fs-page px-4 py-1'
 
 export function ToolCards({ week = SAMPLE_WEEK }: { week?: number }) {
   return (
@@ -102,7 +102,7 @@ export function ToolCards({ week = SAMPLE_WEEK }: { week?: number }) {
           ))}
           <div className="mt-2 flex h-[46px] w-full items-center gap-2.5 rounded-fs-md bg-white pl-4 pr-2 text-[14px] font-medium text-fs-text-4">
             Ask Scout AI
-            <span className="ml-auto flex size-[30px] items-center justify-center rounded-full bg-fs-blue text-[15px] font-bold animate-fs-scout-hue motion-reduce:animate-none">
+            <span className="ml-auto flex size-[30px] items-center justify-center rounded-full bg-fs-blue text-[15px] font-bold animate-fs-scout-hue">
               <span className="text-white">↑</span>
             </span>
           </div>
@@ -130,7 +130,7 @@ export function ToolCards({ week = SAMPLE_WEEK }: { week?: number }) {
       </Card>
 
       <Card tone="ink" eyebrow="Live drafts" title="Draft live, with Scout AI on the clock with you.">
-        <div className="rounded-[16px] bg-fs-ink-2 p-[18px]">
+        <div className="rounded-2xl bg-fs-ink-2 p-[18px]">
           <div className="flex items-center">
             <span className="text-[13px] font-semibold text-fs-on-ink-2">On the clock · Round 2, pick 4</span>
             <span className="ml-auto text-[20px] font-bold text-fs-green">0:42</span>
@@ -214,7 +214,7 @@ export function ToolCards({ week = SAMPLE_WEEK }: { week?: number }) {
       </Card>
 
       <Card wide="xl" tone="white" eyebrow="Advanced stats & metrics" title="The numbers that matter, readable at a glance.">
-        <div className="rounded-[16px] bg-fs-page p-5">
+        <div className="rounded-2xl bg-fs-page p-5">
           <div className="text-[15px] font-bold">Puka Nacua</div>
           {[
             ['Target share', '31%', 31],
@@ -226,8 +226,8 @@ export function ToolCards({ week = SAMPLE_WEEK }: { week?: number }) {
                 <span>{label}</span>
                 <span className="font-semibold text-fs-ink">{value}</span>
               </div>
-              <div className="mt-1.5 h-1.5 rounded-[3px] bg-fs-fill">
-                <div className="h-full rounded-[3px] bg-fs-blue" style={{ width: `${w}%` }} />
+              <div className="mt-1.5 h-1.5 rounded-sm bg-fs-fill">
+                <div className="h-full rounded-sm bg-fs-blue" style={{ width: `${w}%` }} />
               </div>
             </div>
           ))}

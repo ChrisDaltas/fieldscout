@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
@@ -36,28 +37,14 @@ import {
   useToggleFavorite,
 } from '@/hooks/use-favorites'
 import { useOpenPlayer } from '@/hooks/use-open-player'
+import { playerPoolQuery, usePlayerPool, type PoolPlayerRow } from '@/hooks/use-player-pool'
 import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { shownStatsSeason, type StatsSeason } from '@/lib/players/stats-season'
+import { CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
 
-interface PlayerRow {
-  id: string
-  full_name: string
-  position: string
-  team: string | null
-  headshot_url: string | null
-  status: string | null
-  depth_chart_order: number | null
-  depth_chart_position: string | null
-  current_pts: number
-  current_games: number
-  last_pts: number
-  last_games: number
-  projected_pts: number | null
-  stats_last: Record<string, number>
-  stats_current: Record<string, number>
-}
+type PlayerRow = PoolPlayerRow
 
 type ColumnKey =
   | 'projected'
@@ -242,8 +229,6 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
   const [scoring, setScoring] = useState<ScoringKey>('ppr')
   // The viewer's season pick; null = follow the read's default.
   const [seasonPick, setSeasonPick] = useState<SeasonKey | null>(null)
-  const [defaultSeason, setDefaultSeason] = useState<SeasonKey | null>(null)
-  const season = shownStatsSeason(seasonPick, defaultSeason)
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
   const [visibleCols, setVisibleCols] = useState<Set<ColumnKey>>(
@@ -256,58 +241,29 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const { data: favoritedIds } = useFavoritePlayerIds()
   const toggleFavorite = useToggleFavorite()
-  const [rows, setRows] = useState<PlayerRow[]>([])
-  const [seasons, setSeasons] = useState<{ current: number; last: number }>({
-    current: 2026,
-    last: 2025,
-  })
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // The whole pool in this scoring, one copy for the app: the position and
+  // team pickers below filter rows already here, so they answer at once.
+  const queryClient = useQueryClient()
+  const pool = usePlayerPool(scoring)
+  const defaultSeason = pool.data?.season.default ?? null
+  const season = shownStatsSeason(seasonPick, defaultSeason)
+  const seasons = pool.data?.season ?? { current: CURRENT_SEASON, last: LAST_SEASON }
+  const isLoading = pool.isPending
+  // With rows on screen, a refresh that failed leaves them as they are.
+  const error = pool.isError && !pool.data ? pool.error.message : null
+  const rows = useMemo<PlayerRow[]>(
+    () =>
+      (pool.data?.players ?? []).filter(
+        (p) => (position === 'All' || p.position === position) && (!team || p.team === team),
+      ),
+    [pool.data, position, team],
+  )
   const openPlayer = useOpenPlayer()
-  const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const id = setTimeout(() => setDebounced(query.trim()), 200)
     return () => clearTimeout(id)
   }, [query])
-
-  useEffect(() => {
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setIsLoading(true)
-    setError(null)
-
-    // No limit — the whole pool. This grid sorts and filters client-side, so
-    // any bound here makes players unreachable rather than merely unlisted.
-    const params = new URLSearchParams({ scoring })
-    if (position !== 'All') params.set('positions', position)
-    if (team) params.set('teams', team)
-
-    fetch(`/api/players/builder?${params}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Players failed (${res.status})`)
-        return res.json() as Promise<{
-          players: PlayerRow[]
-          season?: { current: number; last: number; default?: SeasonKey }
-        }>
-      })
-      .then((data) => {
-        setRows(data.players ?? [])
-        if (data.season) {
-          setSeasons({ current: data.season.current, last: data.season.last })
-          if (data.season.default) setDefaultSeason(data.season.default)
-        }
-        setIsLoading(false)
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.message)
-        setIsLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [position, team, scoring])
 
   const statsOf = (row: PlayerRow) =>
     season === 'current' ? row.stats_current : row.stats_last
@@ -533,6 +489,11 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
             <Select
               value={scoring}
               onValueChange={(v) => setScoring(v as ScoringKey)}
+              // Opening the menu starts loading the other scorings.
+              onOpenChange={(open) => {
+                if (!open) return
+                for (const s of SCORING_OPTIONS) void queryClient.prefetchQuery(playerPoolQuery(s.id))
+              }}
             >
               <SelectTrigger>
                 <SelectValue />
@@ -580,19 +541,19 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
           {/* border-separate (not the ui/table root's border-collapse) so the
               sticky lead columns keep their borders while scrolling. */}
           <table className="w-full min-w-max border-separate border-spacing-0 text-body">
-            <thead className="bg-white">
+            <thead className="bg-surface-sunken">
               <tr>
                 {/* One empty band cell spans the 3 sticky lead columns. */}
                 <th
                   colSpan={3}
-                  className="sticky left-0 z-[11] border-b border-n-4 bg-white"
+                  className="sticky left-0 z-[11] border-b border-n-4 bg-surface-sunken"
                 />
                 {bands.map((b, i) => (
                   <th
                     key={`${b.group}:${i}`}
                     colSpan={b.count}
                     className={cn(
-                      'whitespace-nowrap border-b border-n-4 bg-white px-[9px] pb-1 pt-2 text-center text-[10px] font-semibold text-n-6',
+                      'whitespace-nowrap border-b border-n-4 bg-surface-sunken px-[9px] pb-1 pt-2 text-center text-[10px] font-semibold text-n-6',
                       i > 0 && 'border-l border-n-4',
                     )}
                   >
@@ -641,7 +602,7 @@ export function PlayersSpreadsheet({ initialPosition = 'All' }: PlayersSpreadshe
                   </td>
                 </tr>
               )}
-              {!isLoading && sortedRows.length === 0 && (
+              {!isLoading && !error && sortedRows.length === 0 && (
                 <tr>
                   <td
                     colSpan={visibleColumns.length + 3}
@@ -756,7 +717,7 @@ function PlayerTableRow({
     .join('')
 
   return (
-    <tr className="group transition-colors hover:bg-surface-sunken">
+    <tr className="lift-row group">
       <StickyTd width="72px">
         <span className="flex items-center gap-1">
           {/* Pin/favorite quick-save + add-to-a-list. */}
@@ -798,6 +759,7 @@ function PlayerTableRow({
             <button
               type="button"
               onClick={onOpenPlayer}
+              data-warm-player={row.id}
               className="block max-w-full truncate text-left text-body font-semibold text-ink transition-colors hover:text-accent focus:outline-none focus-visible:underline"
             >
               {row.full_name}
@@ -928,7 +890,7 @@ function SortableTh({
   return (
     <TableHead
       className={cn(
-        'h-auto whitespace-nowrap border-b border-n-4 bg-white px-[9px] py-2 text-right align-bottom',
+        'h-auto whitespace-nowrap border-b border-n-4 bg-surface-sunken px-[9px] py-2 text-right align-bottom',
         groupBoundary && 'border-l border-n-4',
         active && 'text-accent',
       )}
@@ -1100,7 +1062,7 @@ function SearchAutocomplete({
 
   return (
     <div ref={containerRef} className="relative max-w-[272px]">
-      <div className="flex h-input items-center gap-2 rounded-md bg-surface-control px-2.5 transition-[background-color,box-shadow] hover:bg-surface-hover focus-within:bg-white focus-within:shadow-field">
+      <div className="flex h-input items-center gap-2 rounded-md bg-surface-sunken px-2.5 shadow-well transition-[background-color,box-shadow] hover:bg-surface-control focus-within:bg-white focus-within:shadow-field">
         <Icon name="search" size={13} className="text-n-6" />
         <input
           type="text"
@@ -1217,7 +1179,7 @@ function StickyTh({
     <TableHead
       style={{ width, position: 'sticky', left: leftOffset ?? 0, zIndex: 11 }}
       className={cn(
-        'h-auto border-b border-n-4 bg-white px-[9px] py-2 align-bottom',
+        'h-auto border-b border-n-4 bg-surface-sunken px-[9px] py-2 align-bottom',
         // v7 lead inset: the first column starts ~21px in.
         leftOffset == null && 'pl-5 pr-0',
         align === 'right' ? 'text-right' : 'text-left',

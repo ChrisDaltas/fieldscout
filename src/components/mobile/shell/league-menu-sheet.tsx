@@ -148,7 +148,7 @@ export function LeagueMenuSheet({
               }}
               className="flex h-12 items-center gap-3 rounded-xl px-2 text-left active:bg-m-b2"
             >
-              <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b2 text-m-t1">
+              <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-b2 text-m-t1">
                 <MIcon name={r.icon} size={16} />
               </span>
               <span className="min-w-0 flex-1 text-[15px] font-semibold text-m-t1">{r.label}</span>

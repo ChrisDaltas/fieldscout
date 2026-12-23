@@ -179,10 +179,10 @@ export function SheetView({ rows, cols, sort, action, actionSlots = 1, onOpen, o
   const lead = { width: SHEET_LEAD[action ? actionSlots : 1] }
   return (
     <div className="overflow-x-auto pb-5 scrollbar-none" data-players-view="sheet">
-      <div className="inline-flex min-w-full flex-col pr-3">
+      <div className="inline-flex min-w-full flex-col bg-m-b1">
         {/* Group bands — one per consecutive run of a group. */}
-        <div className="flex items-end">
-          <div className="sticky left-0 z-[2] flex-none self-stretch bg-m-b0" style={lead} />
+        <div className="flex items-end bg-m-b2 pt-1.5">
+          <div className="sticky left-0 z-[2] flex-none self-stretch bg-m-b2" style={lead} />
           {runs.map((run, i) => (
             <div
               key={`${run.group}:${i}`}
@@ -194,8 +194,8 @@ export function SheetView({ rows, cols, sort, action, actionSlots = 1, onOpen, o
           ))}
         </div>
         {/* Column headers: a tap opens the column tip (it never sorts). */}
-        <div className="flex h-[26px] items-center border-b border-m-b3">
-          <div className="sticky left-0 z-[2] flex h-full flex-none items-center bg-m-b0 pl-3 text-[10px] font-semibold text-m-t3" style={lead}>
+        <div className="flex h-[26px] items-center border-b border-m-b3 bg-m-b2">
+          <div className="sticky left-0 z-[2] flex h-full flex-none items-center bg-m-b2 pl-3 text-[10px] font-semibold text-m-t3" style={lead}>
             Player
           </div>
           {cols.map((key) => {
@@ -216,9 +216,9 @@ export function SheetView({ rows, cols, sort, action, actionSlots = 1, onOpen, o
           })}
         </div>
         {rows.map((row) => (
-          <div key={row.id} className="flex h-[46px] items-center border-b border-m-b1" data-player-row={row.id}>
+          <div key={row.id} className="flex h-[46px] items-center border-b border-m-b2" data-player-row={row.id}>
             {/* The locked player column — slides under the header and dock. */}
-            <div className="sticky left-0 z-[1] flex h-full flex-none items-center gap-1.5 border-r border-m-b3 bg-m-b0 pl-3" style={lead}>
+            <div className="sticky left-0 z-[1] flex h-full flex-none items-center gap-1.5 border-r border-m-b3 bg-m-b1 pl-3" style={lead}>
               {action?.(row, 22)}
               <MHeadshot player={row.player} size={26} />
               <div className="flex min-w-0 flex-1 cursor-pointer flex-col pr-1.5" onClick={() => onOpen(row)}>
@@ -241,7 +241,7 @@ export function SheetView({ rows, cols, sort, action, actionSlots = 1, onOpen, o
               const c = row.cells[key] ?? BLANK
               return (
                 <div key={key} className="w-[50px] flex-none px-0.5">
-                  <div className={cn('flex h-6 items-center justify-center rounded-[6px] text-[12px] font-semibold tabular-nums', cellFg(c), cellBg(c, key === sort))}>
+                  <div className={cn('flex h-6 items-center justify-center rounded text-[12px] font-semibold tabular-nums', cellFg(c), cellBg(c, key === sort))}>
                     {c.text}
                   </div>
                 </div>

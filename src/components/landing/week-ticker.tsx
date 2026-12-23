@@ -10,7 +10,6 @@ import {
   tickerItems,
   type Pos,
 } from '@/components/landing/landing-data'
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
 /**
@@ -22,7 +21,6 @@ export function WeekTicker({ week = SAMPLE_WEEK }: { week?: number }) {
   const [pos, setPos] = useState<Pos>('QB')
   const [run, setRun] = useState(0) // bumps to restart the scroll animation
   const [open, setOpen] = useState(false)
-  const reduced = usePrefersReducedMotion()
   const menuRef = useRef<HTMLDivElement>(null)
   const items = tickerItems(pos, week)
 
@@ -85,7 +83,7 @@ export function WeekTicker({ week = SAMPLE_WEEK }: { week?: number }) {
                 aria-checked={p === pos}
                 onClick={() => choose(p)}
                 className={cn(
-                  'flex h-[34px] w-full items-center gap-2.5 rounded-[8px] px-2.5 text-left hover:bg-fs-page',
+                  'flex h-[34px] w-full items-center gap-2.5 rounded-md px-2.5 text-left hover:bg-fs-page',
                   p === pos && 'bg-fs-page',
                 )}
               >
@@ -101,22 +99,17 @@ export function WeekTicker({ week = SAMPLE_WEEK }: { week?: number }) {
       </div>
 
       <div
-        className={cn(
-          'ml-1.5 min-w-0 flex-1 [mask-image:linear-gradient(to_right,transparent,#000_24px,#000_calc(100%-24px),transparent)]',
-          reduced ? 'overflow-x-auto' : 'overflow-hidden',
-        )}
+        className="ml-1.5 min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent,#000_24px,#000_calc(100%-24px),transparent)]"
         aria-label={`Week ${week} projections, ${POSITION_LABELS[pos]}`}
       >
         <div
           key={`${pos}-${run}`}
-          className={cn('flex w-max', !reduced && 'animate-fs-ticker')}
+          className="flex w-max animate-fs-ticker"
           style={
-            reduced
-              ? undefined
-              : ({
-                  animationDuration: `${Math.round(items.length * 3.2)}s`,
-                  '--fs-ticker-from': 'calc(100vw - 200px)',
-                } as React.CSSProperties)
+            {
+              animationDuration: `${Math.round(items.length * 3.2)}s`,
+              '--fs-ticker-from': 'calc(100vw - 200px)',
+            } as React.CSSProperties
           }
           onAnimationEnd={() =>
             choose(TICKER_POSITIONS[(TICKER_POSITIONS.indexOf(pos) + 1) % TICKER_POSITIONS.length])

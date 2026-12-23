@@ -51,7 +51,7 @@ export function HomeRowSkeletons({ count, height }: { count: number; height: num
   return (
     <div className="mt-1 flex flex-col gap-2" aria-busy="true">
       {Array.from({ length: count }, (_, i) => (
-        <span key={i} className="block rounded-[14px] bg-m-b1" style={{ height }} />
+        <span key={i} className="block rounded-2xl bg-m-b1" style={{ height }} />
       ))}
     </div>
   )

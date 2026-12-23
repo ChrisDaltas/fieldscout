@@ -47,7 +47,7 @@ export function ReportRow({
   if (reported) {
     return (
       <div className="flex h-12 items-center gap-3 px-2" data-reported={type}>
-        <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b2 text-m-t3">
+        <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-b2 text-m-t3">
           <MIcon name="check" size={15} stroke={2.2} />
         </span>
         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-m-t3">{REPORTED_LABEL}</span>
@@ -98,7 +98,7 @@ export function ReportSheet({
             type="button"
             onClick={() => report.send({ reason, note }, () => onOpenChange(false))}
             disabled={report.sending}
-            className="flex h-12 w-full items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white active:bg-accent-strong disabled:bg-m-b3s disabled:text-m-t3"
+            className="flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white active:bg-accent-strong disabled:bg-m-b3s disabled:text-m-t3"
             data-report-send
           >
             {report.sending ? REPORT_SENDING : REPORT_SEND}

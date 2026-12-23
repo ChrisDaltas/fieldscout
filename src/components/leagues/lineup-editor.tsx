@@ -499,7 +499,7 @@ export function LineupEditor({
             </CardHeader>
             <CardContent className="overflow-x-auto p-0">
               <table className="w-full min-w-[520px] border-collapse text-[11px]" data-starters-table>
-                <thead>
+                <thead className="bg-surface-sunken">
                   <tr className="border-b border-n-4 text-left">
                     <th className="w-12 px-[9px] py-2 text-[10px] font-semibold text-n-6">Slot</th>
                     <th className="px-[9px] py-2 text-[10px] font-semibold text-n-6">Player</th>
@@ -885,7 +885,7 @@ function StarterRow({
       ref={droppable.setNodeRef}
       data-slot={slot.key}
       {...rail.attrs}
-      className={cn('border-b border-n-4 transition-colors hover:bg-surface-sunken', isLocked && 'bg-surface-sunken', droppable.isOver && !frozen && 'bg-accent-soft hover:bg-accent-soft', rail.className)}
+      className={cn('lift-row border-b border-n-4 transition-colors', isLocked && 'bg-surface-sunken', droppable.isOver && !frozen && 'bg-accent-soft hover:bg-accent-soft', rail.className)}
     >
       <td className="w-12 px-[9px] py-1.5 align-middle text-[10px] font-bold text-n-6">{slot.label}</td>
       <td className="px-[9px] py-1.5 align-middle">

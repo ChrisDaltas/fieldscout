@@ -135,6 +135,7 @@ export function PlayerRow({
           {onOpen ? (
             <button
               type="button"
+              data-warm-player={player.id}
               onClick={(e) => {
                 e.stopPropagation()
                 onOpen()

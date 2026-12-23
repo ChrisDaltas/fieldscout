@@ -1,9 +1,10 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
 import type { ListScoring } from '@/hooks/use-mobile-lists-timeframe-stats'
+import { playerPoolQuery, poolAt } from '@/hooks/use-player-pool'
 
 /**
  * FieldScout Mobile — Lists: the player pool behind "Add players" and the
@@ -56,6 +57,7 @@ export function rankPoolPositions(
 export type PoolScoring = 'ppr' | 'half_ppr' | 'standard'
 
 export function useMobileListsPool(positions: readonly string[] | null, enabled: boolean, scoring: PoolScoring = 'ppr') {
+  const client = useQueryClient()
   const key = positions && positions.length > 0 ? positions.join(',') : 'all'
   return useQuery({
     // The PPR pool keeps its original key, so Add players and Pos rk in PPR
@@ -63,14 +65,11 @@ export function useMobileListsPool(positions: readonly string[] | null, enabled:
     queryKey: scoring === 'ppr' ? ['mobile-lists', 'pool', key] : ['mobile-lists', 'pool', key, scoring],
     enabled,
     staleTime: 5 * 60 * 1000,
+    // One position of the app's one copy of the pool, not a read of its own. A
+    // failed read throws — it must not look like "no players" (CLAUDE.md).
     queryFn: async (): Promise<PoolPlayer[]> => {
-      const params = new URLSearchParams({ scoring })
-      if (key !== 'all') params.set('positions', key)
-      const res = await fetch(`/api/players/builder?${params.toString()}`)
-      // A failed read must not look like "no players" (CLAUDE.md).
-      if (!res.ok) throw new Error(`Could not load players (${res.status})`)
-      const body = (await res.json()) as { players?: PoolPlayer[] }
-      return body.players ?? []
+      const pool = await client.fetchQuery(playerPoolQuery(scoring))
+      return poolAt(pool.players, positions)
     },
   })
 }

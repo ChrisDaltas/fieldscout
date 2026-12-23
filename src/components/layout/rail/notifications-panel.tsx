@@ -129,7 +129,7 @@ export function NotificationsBody({
                 )}
                 data-notif-filter={l.id}
               >
-                <Crest name={l.name} src={l.avatar_url} className="h-5 w-5 rounded-[6px]" />
+                <Crest name={l.name} src={l.avatar_url} className="h-5 w-5 rounded" />
               </button>
             ))}
           </div>
@@ -146,7 +146,7 @@ export function NotificationsBody({
           <div className="space-y-1">
             {Array.from({ length: 5 }).map((_, i) => (
               <div key={i} className="flex items-start gap-[9px] p-[9px]">
-                <Skeleton className="h-6 w-6 rounded-[7px]" />
+                <Skeleton className="h-6 w-6 rounded-md" />
                 <div className="flex-1 space-y-1.5">
                   <Skeleton className="h-2.5 w-16" />
                   <Skeleton className="h-3 w-3/4" />
@@ -184,7 +184,7 @@ export function NotificationsBody({
               key={n.id}
               type="button"
               onClick={() => onOpen(n)}
-              className="flex w-full items-start gap-[9px] rounded-[9px] p-[9px] text-left transition-colors duration-100 ease-linear hover:bg-surface-sunken"
+              className="flex w-full items-start gap-[9px] rounded-md p-[9px] text-left transition-colors duration-100 ease-linear hover:bg-surface-sunken"
               data-notif-row={n.id}
               data-notif-read={n.read ? 'true' : 'false'}
             >
@@ -192,12 +192,12 @@ export function NotificationsBody({
                 <Crest
                   name={names.get(leagueId) ?? 'League'}
                   src={avatars.get(leagueId) ?? null}
-                  className="rounded-[7px]"
+                  className="rounded-md"
                 />
               ) : (
                 <span
                   aria-hidden
-                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-surface-control text-ink"
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-control text-ink"
                   data-notif-icon={notificationIcon(n.type)}
                 >
                   <Icon name={notificationIcon(n.type)} size={12} />

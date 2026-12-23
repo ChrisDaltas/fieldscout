@@ -134,6 +134,9 @@ const APP_URLS_GOLDEN = [
  * when it leaves.
  */
 const APP_URLS_ADDED_SINCE_GOLDEN = [
+  // The redraft trade calculator (spec-trade-calculator.md). Ungated and
+  // permanent; its public twin is `/trade-calculator` outside /app.
+  '/app/trade-calculator',
   // MP.5 — the practice home (spec v2.16 §8.8). Its own route family, NOT a
   // page under /app/leagues, because `(room)/leagues/layout.tsx` redirects
   // that whole URL space away when the leagues flag is off (D231(3a)/R470)

@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useMobileCardRedirect } from '@/components/mobile/player/use-mobile-card-redirect'
 import { PlayerModalUrlSync } from '@/components/players/player-modal-url-sync'
 import { useLayoutModeValue } from '@/hooks/use-layout-mode'
+import { useWarmPlayers } from '@/hooks/use-warm-players'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 import { usePlayerWindowsStore } from '@/stores/player-windows-store'
 
@@ -50,6 +51,7 @@ export function PlayerWindowsLayer() {
   const viewOpen = usePlayerModalStore((s) => s.target !== null)
   const mobile = useLayoutModeValue() === 'mobile'
   useMobileCardRedirect(mobile, windows)
+  useWarmPlayers()
 
   const pathname = usePathname()
   const inApp = pathname === '/app' || pathname.startsWith('/app/')

@@ -56,3 +56,38 @@ export async function pageAll<T>(
 
   return out
 }
+
+/**
+ * `pageAll`, with every page after the first read at the same time — for a
+ * read of several pages, where one page after another is most of the wait.
+ *
+ * Needs `{ count: 'exact' }` (it throws without one): the first page's count
+ * is what says which other pages exist. The page step is the size the server
+ * actually gave, so a cap below 1000 still lands every row. If any page comes
+ * back short of what the count promised, the whole read is done again the slow
+ * way, whose finish line is checked row by row.
+ */
+export async function pageAllParallel<T>(
+  build: (from: number, to: number) => PageResponse<T>,
+): Promise<T[]> {
+  const first = await build(0, 999)
+  if (first.error) throw new Error(first.error.message)
+  const total = first.count
+  if (total === null || total === undefined) {
+    throw new Error("pageAllParallel needs { count: 'exact' }")
+  }
+  const head = first.data ?? []
+  if (head.length >= total) return head
+  if (head.length === 0) return pageAll(build)
+
+  const step = head.length
+  const starts: number[] = []
+  for (let from = step; from < total; from += step) starts.push(from)
+  const pages = await Promise.all(starts.map((from) => build(from, from + step - 1)))
+  const out = [...head]
+  for (const page of pages) {
+    if (page.error) throw new Error(page.error.message)
+    out.push(...(page.data ?? []))
+  }
+  return out.length >= total ? out : pageAll(build)
+}

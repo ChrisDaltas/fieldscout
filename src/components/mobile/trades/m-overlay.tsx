@@ -94,12 +94,12 @@ export function MSwitch({ on, size = 'sm' }: { on: boolean; size?: 'sm' | 'md' }
     <span
       aria-hidden
       className={cn(
-        'flex flex-none rounded-pill p-0.5 transition-colors duration-200 ease-linear',
+        'flex flex-none rounded-pill p-0.5 shadow-well transition-colors duration-200 ease-linear',
         size === 'sm' ? 'h-6 w-10' : 'h-[26px] w-11',
-        on ? 'justify-end bg-confirm' : 'justify-start bg-m-b3s',
+        on ? 'bg-confirm' : 'bg-m-tray',
       )}
     >
-      <span className={cn('rounded-full bg-m-b0 shadow-m-knob', size === 'sm' ? 'size-5' : 'size-[22px]')} />
+      <span className={cn('rounded-full bg-m-knob bg-key-fill shadow-key transition-transform duration-spring ease-spring', size === 'sm' ? 'size-5' : 'size-[22px]', on && (size === 'sm' ? 'translate-x-4' : 'translate-x-[18px]'))} />
     </span>
   )
 }

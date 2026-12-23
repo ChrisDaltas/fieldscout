@@ -141,7 +141,7 @@ export function SearchPanel({
           inputRef.current?.blur()
         }}
       >
-        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3">
           <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
           <input
             ref={inputRef}
@@ -450,7 +450,7 @@ export function Results({
 function PlayerRow({ player, owner, onOpen }: { player: PoolPlayer; owner: OwnerLabel | null; onOpen: () => void }) {
   const meta = [posLabel(player.position), player.team].filter(Boolean).join(' · ')
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-[10px] border-b border-m-b2 py-2 text-left">
+    <button type="button" onClick={onOpen} data-warm-player={player.id} className="flex w-full items-center gap-[10px] border-b border-m-b2 py-2 text-left">
       <MHeadshot player={player} size={34} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[14px] font-semibold text-m-t1">{player.full_name}</span>

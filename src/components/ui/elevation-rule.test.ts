@@ -4,7 +4,9 @@ import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 /**
- * Elevation is a hover/press affordance, never a resting state
+ * The LIFT shadows (`shadow-hard-*`) are a hover/press affordance, never a
+ * resting state. Resting depth has its own shadows since 2026-12-22 — key,
+ * panel, well — covered by depth-rule.test.ts.
  * (Chris, 2026-08-11; CLAUDE.md → Styling → "Elevation";
  * docs/design/lists/README.md §Geometry: ".fs-lift = box-shadow: none →
  * --shadow-4 on hover ... Buttons press flat on :active").

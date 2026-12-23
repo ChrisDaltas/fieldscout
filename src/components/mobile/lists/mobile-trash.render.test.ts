@@ -105,7 +105,7 @@ describe('Trash — the phone screen (gap list §4 item 102)', () => {
     const html = render((qc) => qc.setQueryData(listsKeys.trash(), TRASHED))
     const tiles = [...html.matchAll(/<span aria-hidden="true" class="([^"]*)" data-trash-cover="true">([\s\S]*?)<\/span>/g)]
     expect(tiles).toHaveLength(3)
-    for (const [, cls] of tiles) expect(cls.split(' ')).toEqual(expect.arrayContaining(['size-10', 'rounded-[12px]', 'bg-m-b2']))
+    for (const [, cls] of tiles) expect(cls.split(' ')).toEqual(expect.arrayContaining(['size-10', 'rounded-xl', 'bg-m-b2']))
     expect(tiles[0][2]).toContain('<svg')
     expect(tiles[2][2]).toContain('url("https://example.test/cover.jpg")')
   })

@@ -51,7 +51,8 @@ export async function syncByeWeeks(
   for (const [team, bye] of byeByTeam) {
     const { error, count } = await supabase
       .from('players')
-      .update({ bye_week: bye }, { count: 'exact' })
+      // The time replaces the shared stats copies (stats-cache.ts).
+      .update({ bye_week: bye, updated_at: new Date().toISOString() }, { count: 'exact' })
       .eq('team', team)
     if (error) throw new Error(`bye update failed for ${team}: ${error.message}`)
     updated += count ?? 0

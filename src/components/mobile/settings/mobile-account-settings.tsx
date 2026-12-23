@@ -254,7 +254,7 @@ function SessionsGroup({ email, onSignOut }: { email: string; onSignOut: () => v
   return (
     <SettingsGroup title="Sessions">
       <div className="flex min-h-[52px] items-center gap-3 py-2.5" data-settings-session>
-        <span className="flex size-8 flex-none items-center justify-center rounded-[10px] bg-m-b2 text-m-t1">
+        <span className="flex size-8 flex-none items-center justify-center rounded-xl bg-m-b2 text-m-t1">
           <MIcon name="device" size={16} />
         </span>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">

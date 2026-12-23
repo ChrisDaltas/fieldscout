@@ -127,7 +127,7 @@ export default async function TagFeedPage(props: PageProps) {
           </p>
         </header>
 
-        <div className="inline-flex w-fit gap-[2px] rounded-pill bg-surface-control p-[3px]">
+        <div className="inline-flex w-fit gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well">
           <SortLink slug={slug} sort="recent" active={sort === 'recent'}>
             Recent
           </SortLink>
@@ -204,7 +204,7 @@ function SortLink({
 }) {
   const href = sort === 'recent' ? `/tag/${slug}` : `/tag/${slug}?sort=popular`
   // v7 segmented-control treatment (ui/tabs `Segment` recipe) as plain links
-  // so the page stays SSR. `shadow-seg` is the selected pill's form, not
+  // so the page stays SSR. `shadow-key` is the selected pill's form, not
   // elevation.
   return (
     <Link
@@ -213,7 +213,7 @@ function SortLink({
       className={cn(
         'inline-flex h-tab items-center justify-center whitespace-nowrap rounded-pill px-[9px] text-[11px] font-semibold leading-none transition-colors',
         active
-          ? 'bg-white text-ink shadow-seg'
+          ? 'bg-white bg-key text-ink shadow-key'
           : 'text-n-2 hover:bg-black/5 hover:text-ink',
       )}
     >

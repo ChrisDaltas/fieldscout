@@ -48,7 +48,7 @@ export function CommishSection({
   return (
     <section className={cn('flex flex-col gap-3', className)} data-commish-section>
       <h2 className="text-[17px] font-semibold tracking-[-0.01em]">Commissioner</h2>
-      <Link href={membersPageHref(leagueId)} className="flex h-11 items-center gap-2 rounded-[14px] bg-m-b1 px-3 text-[14px] font-semibold active:bg-m-b2" data-door="members">
+      <Link href={membersPageHref(leagueId)} className="flex h-11 items-center gap-2 rounded-2xl bg-m-b1 px-3 text-[14px] font-semibold active:bg-m-b2" data-door="members">
         <MIcon name="coowners" size={16} stroke={1.6} />
         <span className="flex-1">{MEMBERS_NAV_LABEL}</span>
         <MIcon name="chevronRight" size={14} stroke={2} className="text-m-t5" />
@@ -56,7 +56,7 @@ export function CommishSection({
       {!inOverride ? (
         !isOwnTeam && <p className="text-[12px] font-medium text-m-t3">{RENAME_VIA_OVERRIDE_HINT} The same switch lets you set this team’s lineup and move its players.</p>
       ) : (
-        <div className="flex flex-col gap-3 rounded-[14px] bg-m-b1 p-3" data-commish-tools>
+        <div className="flex flex-col gap-3 rounded-2xl bg-m-b1 p-3" data-commish-tools>
           <p className="text-[12px] font-semibold text-m-tg">Override mode is on — your changes here are logged for the league.</p>
           <MCommishRename key={`rename:${teamId}`} leagueId={leagueId} teamId={teamId} teamName={teamName} />
           {rosterTeam && autopilotSwitchShown({ inOverride, managerUserId: rosterTeam.manager_user_id, status: rosterTeam.status, hasSeatRow }) && (

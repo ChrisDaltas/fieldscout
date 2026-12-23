@@ -21,6 +21,8 @@ export function useDefenseSplits(season: number | undefined) {
   return useQuery({
     queryKey: ['defense-splits', season ?? 0],
     enabled: season !== undefined,
+    // Written once a week, after the games.
+    staleTime: 30 * 60_000,
     queryFn: async (): Promise<DefenseSplit[]> => {
       const supabase = createBrowserClient()
       const { data, error } = await supabase.from('defense_position_splits').select('defense, position, rank').eq('season', season!)

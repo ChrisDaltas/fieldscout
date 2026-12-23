@@ -23,7 +23,7 @@ import { BAND_RAMP } from '@/components/lists/bucket-colors'
  */
 
 /** Shape of the "Tier N" chip on mobile (the colour comes from the ramp). */
-const TIER_CHIP_SHAPE = 'inline-flex h-5 flex-none items-center rounded-[6px] px-2 text-[11px] font-bold leading-none'
+const TIER_CHIP_SHAPE = 'inline-flex h-5 flex-none items-center rounded px-2 text-[11px] font-bold leading-none'
 
 /** Fill-only steps of the same ramp, spelled out in full for Tailwind's JIT. */
 const TIER_FILL = ['bg-tier-1', 'bg-tier-2', 'bg-tier-3', 'bg-tier-4', 'bg-tier-5', 'bg-tier-6', 'bg-tier-7'] as const

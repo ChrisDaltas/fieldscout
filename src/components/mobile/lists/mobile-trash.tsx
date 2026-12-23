@@ -126,7 +126,7 @@ function TrashRow({ list, busy, onRestore }: { list: List; busy: boolean; onRest
     <li className="flex items-center gap-3 border-b border-m-b2 py-3 last:border-b-0" data-trash-row={list.id}>
       <span
         aria-hidden
-        className="relative flex size-10 flex-none items-center justify-center overflow-hidden rounded-[12px] bg-m-b2 text-m-t1"
+        className="relative flex size-10 flex-none items-center justify-center overflow-hidden rounded-xl bg-m-b2 text-m-t1"
         data-trash-cover
       >
         {list.thumbnail_url ? <CoverImage src={list.thumbnail_url} /> : <MIcon name="lists" size={18} />}
@@ -158,7 +158,7 @@ function TrashSkeleton() {
     <div className="flex flex-col pt-1" aria-busy="true" aria-label="Loading your trash" data-trash-loading>
       {[0, 1, 2].map((i) => (
         <div key={i} className="flex items-center gap-3 border-b border-m-b2 py-3 last:border-b-0">
-          <span className="size-10 flex-none animate-pulse rounded-[12px] bg-m-b1" />
+          <span className="size-10 flex-none animate-pulse rounded-xl bg-m-b1" />
           <span className="flex flex-1 flex-col gap-1.5">
             <span className="h-[15px] w-3/5 animate-pulse rounded-md bg-m-b1" />
             <span className="h-3 w-2/5 animate-pulse rounded-md bg-m-b1" />

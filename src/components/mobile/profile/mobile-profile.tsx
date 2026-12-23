@@ -219,11 +219,11 @@ function IdentitySkeleton() {
       </div>
       <div className={cn('mt-4 grid gap-2', featureFlags.leagues ? 'grid-cols-3' : 'grid-cols-2')}>
         {(featureFlags.leagues ? [0, 1, 2] : [0, 1]).map((i) => (
-          <span key={i} className="h-[56px] rounded-[14px] bg-m-b1" />
+          <span key={i} className="h-[56px] rounded-2xl bg-m-b1" />
         ))}
       </div>
       {/* The Cred card's height. */}
-      <span className="mt-2 block h-[77px] rounded-[14px] bg-m-b1" />
+      <span className="mt-2 block h-[77px] rounded-2xl bg-m-b1" />
     </div>
   )
 }
@@ -426,7 +426,7 @@ function CreateButton({
   children: React.ReactNode
 }) {
   const cls =
-    'mt-[14px] flex h-11 w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-m-b3s text-[14px] font-semibold text-m-t1'
+    'mt-[14px] flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-m-b2 text-[14px] font-semibold text-m-t1'
   const body = (
     <>
       <MIcon name="avail" size={12} stroke={2.2} />

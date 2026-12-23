@@ -50,7 +50,7 @@ function TradeCard({ trade }: { trade: RailTradeProposal }) {
   const [status, setStatus] = useState<'Accepted' | 'Declined' | null>(null)
   // TODO(live-draft): wire accept/decline to the real trade endpoint.
   return (
-    <div className="mt-1 overflow-hidden rounded-lg bg-white shadow-ring-chip">
+    <div className="mt-1 overflow-hidden rounded-md bg-surface-sunken shadow-well">
       <div className="flex items-center gap-1.5 border-b border-n-4 bg-surface-sunken px-2.5 py-[7px]">
         <Icon name="transfer" size={12} className="text-accent" />
         <span className="text-[10px] font-bold text-n-2">Trade proposal</span>
@@ -243,7 +243,7 @@ export function MessagesPanel({ onClose, threads = [] }: MessagesPanelProps) {
         </div>
 
         <div className="shrink-0 px-2.5 pb-2.5">
-          <div className="flex items-center gap-1 rounded-lg bg-white py-1 pl-2.5 pr-1 shadow-ring-chip transition-shadow duration-150 ease-linear focus-within:shadow-field">
+          <div className="flex items-center gap-1 rounded-md bg-surface-sunken py-1 pl-2.5 pr-1 shadow-well transition-shadow duration-150 ease-linear focus-within:shadow-field">
             <input
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
@@ -319,7 +319,7 @@ export function MessagesPanel({ onClose, threads = [] }: MessagesPanelProps) {
               key={t.id}
               type="button"
               onClick={() => setOpenId(t.id)}
-              className="flex w-full items-start gap-[9px] rounded-[9px] p-[9px] text-left transition-colors duration-100 ease-linear hover:bg-surface-sunken"
+              className="flex w-full items-start gap-[9px] rounded-md p-[9px] text-left transition-colors duration-100 ease-linear hover:bg-surface-sunken"
             >
               <UserAvatar
                 src={t.gmAvatarUrl}

@@ -113,7 +113,7 @@ function performanceChip(ppr: number | null, ppg: number): string {
 
 function FantasyGameLog({ rows, ppg }: { rows: GameLogRow[]; ppg: number }) {
   return (
-    <div className="rounded-xl border border-n-4">
+    <div className="overflow-hidden rounded-xl bg-white shadow-panel">
       <Table>
         <TableHeader>
           <TableRow>
@@ -130,7 +130,7 @@ function FantasyGameLog({ rows, ppg }: { rows: GameLogRow[]; ppg: number }) {
               <TableCell className="text-right">
                 <span
                   className={cn(
-                    'fs-num inline-block min-w-[3rem] rounded-xl border border-n-4 px-1.5 py-px text-right text-[11px] font-bold text-ink',
+                    'fs-num inline-block min-w-[3rem] rounded px-1.5 py-px text-right text-[11px] font-bold text-ink',
                     performanceChip(row.fantasy.ppr, ppg),
                   )}
                 >
@@ -156,7 +156,7 @@ function FantasyGameLog({ rows, ppg }: { rows: GameLogRow[]; ppg: number }) {
 function NflGameLog({ rows, position }: { rows: GameLogRow[]; position: string }) {
   const cols = positionColumns(position)
   return (
-    <div className="rounded-xl border border-n-4">
+    <div className="overflow-hidden rounded-xl bg-white shadow-panel">
       <Table>
         <TableHeader>
           <TableRow>

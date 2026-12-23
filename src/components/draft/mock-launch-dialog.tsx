@@ -533,7 +533,7 @@ function TypeCard({
         'flex flex-col items-start gap-0.5 rounded-xl px-3.5 py-3 text-left transition-colors',
         selected
           ? 'bg-accent-soft text-accent-deep shadow-ring-accent'
-          : 'bg-surface-sunken hover:bg-surface-hover',
+          : 'bg-white bg-key shadow-key hover:bg-surface-hover',
       )}
     >
       <span className="flex w-full items-center justify-between text-[13px] font-bold tracking-[-0.01em]">

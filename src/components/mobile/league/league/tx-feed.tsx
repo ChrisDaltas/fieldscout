@@ -199,7 +199,7 @@ function RowSkeleton() {
           <div className="h-[18px] w-48 animate-pulse rounded-pill bg-m-b1" />
           <div className="flex items-center gap-2.5">
             <span className="size-8 animate-pulse rounded-full bg-m-b1" />
-            <span className="h-8 flex-1 animate-pulse rounded-[10px] bg-m-b1" />
+            <span className="h-8 flex-1 animate-pulse rounded-xl bg-m-b1" />
           </div>
         </div>
       ))}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useDraggable } from '@dnd-kit/core'
-import { useMutationState, useQuery } from '@tanstack/react-query'
+import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-query'
 import { usePathname } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
@@ -24,6 +24,7 @@ import { useDraftPool } from '@/hooks/use-draft-pool'
 import { useLeague } from '@/hooks/use-league'
 import { useLeaguePool } from '@/hooks/use-league-pool'
 import { useLeagues } from '@/hooks/use-leagues'
+import { playerPoolQuery, poolAt, searchInHand } from '@/hooks/use-player-pool'
 import { usePoolValues } from '@/hooks/use-pool-values'
 import { useRosters } from '@/hooks/use-rosters'
 import { useSchedule } from '@/hooks/use-schedule'
@@ -213,7 +214,7 @@ export function LeaguePlayersList({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <span tabIndex={0} aria-label={ownerTooltip(a.teamName, manager)} data-rail-owner={a.teamId}>
-                    <Crest name={crest?.name ?? a.teamName} src={null} className="h-5 w-5 rounded-[6px]" />
+                    <Crest name={crest?.name ?? a.teamName} src={null} className="h-5 w-5 rounded" />
                   </span>
                 </TooltipTrigger>
                 <TooltipContent side="left">{ownerTooltip(a.teamName, manager)}</TooltipContent>
@@ -239,7 +240,11 @@ export function LeaguePlayersList({
 // Research list (no league)
 // ---------------------------------------------------------------------------
 
+/** How many players the panel lists before anything is typed. */
+const RESEARCH_SHELF = 120
+
 function useResearchPlayers(query: string, position: RailPosition | null) {
+  const client = useQueryClient()
   return useQuery({
     queryKey: ['rail-players', query, position],
     queryFn: async (): Promise<PoolPlayer[]> => {
@@ -259,15 +264,17 @@ function useResearchPlayers(query: string, position: RailPosition | null) {
           adp: null,
         }))
       }
-      // A bounded browse shelf; typing searches the whole pool server-side.
-      const params = new URLSearchParams({ scoring: 'ppr', limit: '120' })
-      if (position) params.set('positions', position)
-      const res = await fetch(`/api/players/builder?${params}`)
-      if (!res.ok) throw new Error(`Players failed (${res.status})`)
-      const body = (await res.json()) as { players: Array<PoolPlayer & { projected_pts: number | null }> }
-      return (body.players ?? []).map((p) => ({ ...p, adp: null }))
+      // A bounded browse shelf over the app's one copy of the pool; typing
+      // searches every player server-side.
+      const pool = await client.fetchQuery(playerPoolQuery('ppr'))
+      return poolAt(pool.players, position ? [position] : null)
+        .slice(0, RESEARCH_SHELF)
+        .map((p) => ({ ...p, adp: null }))
     },
     staleTime: 60_000,
+    // The matches already in this browser, until the server's answer lands.
+    placeholderData: () =>
+      query ? searchInHand(client, query, { limit: 50, position })?.map((p) => ({ ...p, adp: null })) : undefined,
   })
 }
 

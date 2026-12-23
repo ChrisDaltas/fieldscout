@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
+import { poolAt, usePlayerPool } from '@/hooks/use-player-pool'
 import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
@@ -85,51 +86,17 @@ export function PlayerSidebar({
   })
   const [showAdded, setShowAdded] = useState(true)
 
-  const [players, setPlayers] = useState<BuilderPlayer[]>([])
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const abortRef = useRef<AbortController | null>(null)
-
   const isLocked = Boolean(lockedPositions && lockedPositions.length > 0)
 
-  // Fetch from server when scoring or position/team filters change.
-  useEffect(() => {
-    abortRef.current?.abort()
-    const controller = new AbortController()
-    abortRef.current = controller
-    setIsLoading(true)
-    setError(null)
-
-    // No limit — the whole active pool. Search here filters client-side over
-    // whatever was fetched, so a bound makes the excluded players unfindable
-    // no matter what the user types.
-    const params = new URLSearchParams({ scoring })
-    const effectivePositions =
-      lockedPositions && lockedPositions.length > 0
-        ? Array.from(lockedPositions)
-        : positions.size > 0
-          ? Array.from(positions)
-          : null
-    if (effectivePositions) params.set('positions', effectivePositions.join(','))
-    if (team) params.set('teams', team)
-
-    fetch(`/api/players/builder?${params}`, { signal: controller.signal })
-      .then((res) => {
-        if (!res.ok) throw new Error(`Players failed (${res.status})`)
-        return res.json() as Promise<{ players: BuilderPlayer[] }>
-      })
-      .then((data) => {
-        setPlayers(data.players ?? [])
-        setIsLoading(false)
-      })
-      .catch((err) => {
-        if (err.name === 'AbortError') return
-        setError(err.message)
-        setIsLoading(false)
-      })
-
-    return () => controller.abort()
-  }, [scoring, positions, team, lockedPositions])
+  // The whole active pool in this scoring (the app's one copy), so the
+  // position and team filters are over rows already here.
+  const pool = usePlayerPool(scoring)
+  const isLoading = pool.isPending
+  const error = pool.isError && !pool.data ? pool.error.message : null
+  const players = useMemo<BuilderPlayer[]>(() => {
+    const wanted = lockedPositions && lockedPositions.length > 0 ? lockedPositions : Array.from(positions)
+    return poolAt(pool.data?.players ?? [], wanted).filter((p) => !team || p.team === team)
+  }, [pool.data, positions, team, lockedPositions])
 
   // Debounced so each keystroke doesn't re-filter and re-render the whole
   // pool (~1100 rows, each a dnd-kit draggable). Matches the spreadsheet.
@@ -167,7 +134,7 @@ export function PlayerSidebar({
         className={cn('space-y-2.5 p-3', !frameless && 'border-b border-n-4')}
       >
         <div className="flex items-center gap-2">
-          <div className="flex h-input flex-1 items-center gap-1.5 rounded-pill bg-surface-control px-3 transition-shadow focus-within:bg-white focus-within:shadow-field">
+          <div className="flex h-input flex-1 items-center gap-1.5 rounded-md bg-surface-sunken px-3 shadow-well transition-shadow focus-within:bg-white focus-within:shadow-field">
             <Icon name="search" size={13} className="shrink-0 text-n-3" />
             <input
               type="text"

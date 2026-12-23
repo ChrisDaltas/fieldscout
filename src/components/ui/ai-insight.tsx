@@ -57,7 +57,7 @@ interface AIInsightProps {
   className?: string
 }
 
-/** Scout AI insight — v7's Scout AI card: sunken grey panel, a blue dot +
+/** Scout AI insight — v7's Scout AI card: white panel, a blue dot +
  *  "Scout AI" label, one call as a headline, one stat-backed line, and an
  *  optional confidence tag. */
 export function AIInsight({
@@ -69,7 +69,7 @@ export function AIInsight({
   return (
     <div
       className={cn(
-        'flex flex-col gap-[7px] rounded-2xl bg-surface-sunken px-[19px] py-[17px]',
+        'flex flex-col gap-[7px] rounded-2xl bg-white shadow-panel px-[19px] py-[17px]',
         className,
       )}
     >
@@ -77,7 +77,7 @@ export function AIInsight({
         <span aria-hidden className="size-1.5 rounded-full bg-accent" />
         <span>Scout AI</span>
         {confidence && (
-          <Badge variant="stroke" className="ml-auto bg-white">
+          <Badge variant="stroke" className="ml-auto">
             {CONFIDENCE_LABEL[confidence]}
           </Badge>
         )}

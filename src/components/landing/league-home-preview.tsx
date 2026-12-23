@@ -41,7 +41,7 @@ export function YouBadge() {
 
 export function LeagueHomePreview({ week = SAMPLE_WEEK }: { week?: number }) {
   return (
-    <div className="mx-auto mt-14 max-w-[1120px] overflow-hidden rounded-[22px] bg-white shadow-fs-float">
+    <div className="mx-auto mt-14 max-w-[1120px] overflow-hidden rounded-3xl bg-white shadow-fs-float">
       <WindowBar title="League home" />
       <div>
         <div className="grid xl:min-h-[620px] xl:grid-cols-[220px_minmax(0,1fr)]">
@@ -58,7 +58,7 @@ export function LeagueHomePreview({ week = SAMPLE_WEEK }: { week?: number }) {
                   i === 0 ? 'bg-white font-semibold text-fs-ink shadow-fs-seg' : 'font-medium text-fs-ink-3',
                 )}
               >
-                <span className={cn('size-4 rounded-[5px]', i === 0 ? 'bg-fs-blue' : 'bg-fs-fill-strong')} />
+                <span className={cn('size-4 rounded', i === 0 ? 'bg-fs-blue' : 'bg-fs-fill-strong')} />
                 {label}
               </div>
             ))}
@@ -71,7 +71,7 @@ export function LeagueHomePreview({ week = SAMPLE_WEEK }: { week?: number }) {
                   l.on ? 'bg-fs-blue-soft font-semibold text-fs-blue-deep' : 'font-medium text-fs-ink-3',
                 )}
               >
-                <span className={cn('size-5 rounded-[6px]', l.on ? 'bg-fs-green' : 'bg-fs-fill')} />
+                <span className={cn('size-5 rounded', l.on ? 'bg-fs-green' : 'bg-fs-fill')} />
                 {l.name}
                 <span className="ml-auto text-[12px] text-fs-text-3">{seasonRecord(l.wins, week)}</span>
               </div>
@@ -106,7 +106,7 @@ export function LeagueHomePreview({ week = SAMPLE_WEEK }: { week?: number }) {
                     <span className="text-fs-blue">Win prob 63%</span>
                     <span className="text-fs-text-3">37%</span>
                   </div>
-                  <div className="mt-1.5 flex h-2 overflow-hidden rounded-[4px] bg-fs-fill">
+                  <div className="mt-1.5 flex h-2 overflow-hidden rounded-sm bg-fs-fill">
                     <div className="w-[63%] bg-fs-blue" />
                   </div>
                 </div>

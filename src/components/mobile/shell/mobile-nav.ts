@@ -78,6 +78,7 @@ const ACCOUNT_FALLBACK_TITLES: ReadonlyArray<[RegExp, string, boolean?]> = [
   // their own phone screens now (gap list §4 item 112).
   [/^\/app\/teams\/[^/]+(\/live)?\/?$/, 'Team'],
   [/^\/app\/admin\/posts\/?$/, 'Posts'],
+  [/^\/app\/trade-calculator\/?$/, 'Trade calculator'],
 ]
 
 export type MobileFallback =

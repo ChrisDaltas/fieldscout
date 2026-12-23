@@ -16,8 +16,9 @@
  *    the shipped ESPN templates (templates.ts; Half = ESPN Standard with
  *    receptions 0.5), and the NFL calendar's current week
  *    (`planProjectionWeeks` at the TimeProvider's now). The pool standings
- *    are viewer-independent, so the route caches them per
- *    (system, season, week) — `poolCache` (R1503).
+ *    are viewer-independent, so the route shares one copy per
+ *    (system, season, week) — `StandingsCache` (R1503). A league's are shared
+ *    the same way, keyed by the rules themselves.
  *
  * Season points sum EVERY stored week (a live week counts as it stands).
  * The average divides completed weeks only (R1506 — see core-stats-ops).
@@ -43,7 +44,7 @@ import {
 import { PRESET_LINE_COLUMNS, presetLines, systemRules } from '@/lib/players/preset-scoring'
 import type { TimeProvider } from '@/lib/leagues/time/time-provider'
 import { valueWeekOf } from '@/lib/leagues/value-week'
-import { type PageResponse, pageAll } from '@/lib/supabase/page-all'
+import { type PageResponse, pageAllParallel } from '@/lib/supabase/page-all'
 import { planProjectionWeeks, readProjectionCalendar } from '@/lib/sync/weekly-projections'
 import type { Database, Json } from '@/types/database'
 
@@ -85,7 +86,7 @@ export const storedLines: PrepareLines = (_position, rows) => rows
 
 async function readSeasonPool(supabase: Supabase, season: number): Promise<Map<string, Line[]>> {
   const select = ['id', 'player_id', 'week', 'is_live', 'updated_at', 'advanced', ...PRESET_LINE_COLUMNS].join(', ')
-  const rows = await pageAll<Line>(
+  const rows = await pageAllParallel<Line>(
     (from, to) =>
       supabase
         .from('player_stats')
@@ -154,15 +155,25 @@ async function readFortyTime(supabase: Supabase, playerId: string): Promise<numb
   return v === null || v === undefined ? null : Number(v)
 }
 
-async function readPositions(supabase: Supabase, ids: readonly string[]): Promise<Map<string, string>> {
-  const out = new Map<string, string>()
-  for (let i = 0; i < ids.length; i += IN_CHUNK) {
-    const chunk = ids.slice(i, i + IN_CHUNK)
-    const { data, error } = await supabase.from('players').select('id, position').in('id', chunk)
-    if (error) throw new Error(`players: ${error.message}`)
-    if ((data ?? []).length > chunk.length) throw new Error('players: more rows than ids asked for')
-    for (const r of data ?? []) if (r.position) out.set(r.id, r.position)
-  }
+interface PlayerFacts {
+  position: string | null
+  bye_week: number | null
+}
+
+/** Each player's position and bye, read in id chunks at the same time. */
+async function readPlayerFacts(supabase: Supabase, ids: readonly string[]): Promise<Map<string, PlayerFacts>> {
+  const chunks: string[][] = []
+  for (let i = 0; i < ids.length; i += IN_CHUNK) chunks.push(ids.slice(i, i + IN_CHUNK))
+  const out = new Map<string, PlayerFacts>()
+  const parts = await Promise.all(
+    chunks.map(async (chunk) => {
+      const { data, error } = await supabase.from('players').select('id, position, bye_week').in('id', chunk)
+      if (error) throw new Error(`players: ${error.message}`)
+      if ((data ?? []).length > chunk.length) throw new Error('players: more rows than ids asked for')
+      return data ?? []
+    }),
+  )
+  for (const r of parts.flat()) out.set(r.id, { position: r.position, bye_week: r.bye_week })
   return out
 }
 
@@ -206,13 +217,12 @@ export async function computePoolStandings(
   prepare: PrepareLines,
 ): Promise<PoolStandings> {
   const pool = await readSeasonPool(supabase, season)
-  const positions = await readPositions(supabase, [...pool.keys()])
-  const byes = await readByes(supabase, [...pool.keys()])
+  const facts = await readPlayerFacts(supabase, [...pool.keys()])
   const overall = new Map<string, number | null>()
   const byPos = new Map<string, Map<string, number | null>>()
   const partial = new Map<string, { total: number | null; games: number; avg: number | null }>()
   for (const [id, stored] of pool) {
-    const raw = positions.get(id)
+    const raw = facts.get(id)?.position
     if (!raw) continue
     const pos = normalizePosition(raw)
     const rows = prepare(pos, stored)
@@ -222,7 +232,7 @@ export async function computePoolStandings(
       appeared: appeared(r),
       live: r.is_live === true || (week !== null && r.week >= week),
     }))
-    const done = new Set(completedGames(gw, byes.get(id) ?? null).map((g) => g.week))
+    const done = new Set(completedGames(gw, facts.get(id)?.bye_week ?? null).map((g) => g.week))
     const doneRows = rows.filter((r) => done.has(r.week))
     const donePts = seasonToDate(snapshot, id, pos, doneRows, pastWeekRules).points
     partial.set(id, { total, games: doneRows.length, avg: avgPerGame(donePts, doneRows.length) })
@@ -241,27 +251,25 @@ export async function computePoolStandings(
   return out
 }
 
-async function readByes(supabase: Supabase, ids: readonly string[]): Promise<Map<string, number>> {
-  const out = new Map<string, number>()
-  for (let i = 0; i < ids.length; i += IN_CHUNK) {
-    const chunk = ids.slice(i, i + IN_CHUNK)
-    const { data, error } = await supabase.from('players').select('id, bye_week').in('id', chunk)
-    if (error) throw new Error(`players: ${error.message}`)
-    for (const r of data ?? []) if (r.bye_week != null) out.set(r.id, r.bye_week)
-  }
-  return out
+/** The route's cache seam (`stats-cache.ts`): the shared standings under a
+ *  preset, and under a league's own rules. */
+export interface StandingsCache {
+  preset: (system: ScoringSystemKey, season: number, week: number | null) => Promise<PoolStandings>
+  league: (
+    rules: ScoringRulesDoc,
+    pastWeekRules: ReadonlyMap<number, ScoringRulesDoc>,
+    season: number,
+    week: number | null,
+  ) => Promise<PoolStandings>
 }
-
-/** The route's cache seam: (system, season, week) → the pool standings. */
-export type PoolCache = (system: ScoringSystemKey, season: number, week: number | null) => Promise<PoolStandings>
 
 export async function readPlayerCoreStats(
   supabase: Supabase,
   playerId: string,
   choice: ScoringChoice,
   time: TimeProvider,
-  /** Preset mode: the season read (tests use a synthetic one) and the cache. */
-  opts: { defaultSeason?: number; poolCache?: PoolCache } = {},
+  /** `defaultSeason`: preset mode's season (tests use a synthetic one). */
+  opts: { defaultSeason?: number; cache?: StandingsCache } = {},
 ): Promise<ServiceResult> {
   const leagueId = choice.kind === 'league' ? choice.leagueId : null
   const { data: player, error: playerError } = await supabase.from('players').select('id, position, bye_week').eq('id', playerId).maybeSingle()
@@ -319,9 +327,11 @@ export async function readPlayerCoreStats(
   let forty: number | null
   try {
     ;[standings, lines, ownStored, ownProjections, usage, forty] = await Promise.all([
-      choice.kind === 'system' && opts.poolCache
-        ? opts.poolCache(choice.system, season, week)
-        : computePoolStandings(supabase, snapshot, pastWeekRules, season, week, prepare),
+      !opts.cache
+        ? computePoolStandings(supabase, snapshot, pastWeekRules, season, week, prepare)
+        : choice.kind === 'system'
+          ? opts.cache.preset(choice.system, season, week)
+          : opts.cache.league(snapshot, pastWeekRules, season, week),
       week === null ? Promise.resolve(new Map()) : readWeeklyLines(supabase, season, [week], [playerId]),
       readOwnSeason(supabase, season, playerId),
       readWeeklyLines(supabase, season, SEASON_WEEKS, [playerId]),

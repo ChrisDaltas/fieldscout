@@ -116,6 +116,7 @@ export function DraftDock({ panels }: DraftDockProps) {
           ref={panelRef}
           role="region"
           id={dockPanelId(openTab.id)}
+          data-dock-panel=""
           aria-label={openTab.label}
           tabIndex={-1}
           className="absolute inset-x-0 bottom-full h-dock-panel-mobile overflow-y-auto rounded-t-2xl bg-white p-3 shadow-hard-up-6 outline-none lg:h-dock-panel"

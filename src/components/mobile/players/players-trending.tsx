@@ -63,7 +63,7 @@ export function TrendingSection({
         (state === 'loading' ? (
           <div className="flex gap-1.5 overflow-hidden px-3 pb-0.5 pt-1" data-skeleton="trending">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[92px] w-[190px] flex-none animate-pulse rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-[92px] w-[190px] flex-none animate-pulse rounded-2xl bg-m-b1" />
             ))}
           </div>
         ) : state === 'error' ? (
@@ -78,9 +78,9 @@ export function TrendingSection({
         ) : (
           <div className="flex gap-1.5 overflow-x-auto px-3 pb-0.5 pt-1 scrollbar-none">
             {tiles.map((t) => (
-              <div key={t.id} className="flex w-[190px] flex-none flex-col gap-2 rounded-[14px] bg-m-b1 p-2.5" data-trend-tile={t.id}>
+              <div key={t.id} className="flex w-[190px] flex-none flex-col gap-2 rounded-2xl bg-m-b1 p-2.5" data-trend-tile={t.id}>
                 {/* The top area — headshot included — opens the profile. */}
-                <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 items-center gap-2 text-left">
+                <button type="button" onClick={() => onOpen(t.id)} data-warm-player={t.id} className="flex min-w-0 items-center gap-2 text-left">
                   <MHeadshot player={t.player} size={36} />
                   <span className="flex min-w-0 flex-1 flex-col gap-px">
                     <span className="truncate text-[13px] font-semibold text-m-t1">

@@ -656,7 +656,7 @@ function WeekSoFar({
             data-leaderboard-row={row.team_id}
           >
             <span className="fs-num w-4 shrink-0 text-[10px] font-semibold text-n-6">{row.rank ?? '—'}</span>
-            <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded-[5px]" />
+            <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded" />
             {/* A total-points league has no matchup rows at all (§16.5.3), so
                 this leaderboard is that league's only team list on the home
                 page — and a plain <div> row, so the name links cleanly. */}
@@ -849,7 +849,7 @@ function HomeStandingsCard({ leagueId, doc, pending, problem, onRetry, myTeamId,
                     data-standings-row={row.team_id}
                   >
                     <span className="fs-num w-[15px] shrink-0 text-[10px] font-semibold text-n-6">{row.rank}</span>
-                    <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded-[5px]" />
+                    <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded" />
                     <div className="mr-auto flex min-w-0 items-baseline gap-1.5">
                       <TeamNameLink name={row.name} leagueId={doc.league_id} teamId={row.team_id} className={cn('min-w-0 truncate text-ink', mine ? 'font-bold' : 'font-semibold')} />
                       {manager && (

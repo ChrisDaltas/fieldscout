@@ -93,7 +93,7 @@ export function FolderNameSheet({
             onClick={submit}
             disabled={!parsed.success || busy}
             className={cn(
-              'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+              'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
               parsed.success ? 'bg-accent text-white active:bg-accent-strong' : 'bg-m-b3s text-m-t3',
             )}
           >
@@ -243,7 +243,7 @@ export function SheetRow({
     >
       <span
         className={cn(
-          'flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b2',
+          'flex size-8 flex-none items-center justify-center rounded-md bg-m-b2',
           tone === 'danger' ? 'text-m-red' : 'text-m-t1',
         )}
       >

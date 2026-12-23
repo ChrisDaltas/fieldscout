@@ -105,7 +105,7 @@ export function MyStartSitScreen() {
           {loading ? (
             <div aria-busy="true" aria-label="Loading" className="flex flex-col gap-2.5">
               {[0, 1].map((i) => (
-                <span key={i} className="h-[188px] rounded-[18px] bg-m-b1" />
+                <span key={i} className="h-[188px] rounded-3xl bg-m-b1" />
               ))}
             </div>
           ) : isError ? (
@@ -128,7 +128,7 @@ export function MyStartSitScreen() {
 
 function Stat({ value, label }: { value: string; label: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-m-b1 px-3 py-2.5">
+    <div className="flex min-w-0 flex-col gap-0.5 rounded-2xl bg-m-b1 px-3 py-2.5">
       <span className="text-[18px] font-bold tabular-nums">{value}</span>
       <span className="whitespace-nowrap text-[10px] font-medium text-m-t3">{label}</span>
     </div>
@@ -159,7 +159,7 @@ export function QuestionCard({ q, now, author }: { q: SsQuestion; now: number; a
   const posted = ssPostedLabel(q.createdAt, now)
 
   return (
-    <article className="flex flex-col gap-2.5 rounded-[18px] p-[14px] shadow-m-outline">
+    <article className="flex flex-col gap-2.5 rounded-3xl p-[14px] shadow-m-outline">
       {author && (
         <div className="flex items-center gap-2" data-ss-author>
           <AuthorAvatar
@@ -212,7 +212,7 @@ export function QuestionCard({ q, now, author }: { q: SsQuestion; now: number; a
         {options.map((p, i) => (
           <div
             key={p.id}
-            className="relative flex min-h-[40px] items-center gap-2 overflow-hidden rounded-[10px] bg-m-b1 py-1 pl-1.5 pr-2.5"
+            className="relative flex min-h-[40px] items-center gap-2 overflow-hidden rounded-xl bg-m-b1 py-1 pl-1.5 pr-2.5"
           >
             <span
               aria-hidden

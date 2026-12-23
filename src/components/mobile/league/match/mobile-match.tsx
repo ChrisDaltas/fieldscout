@@ -646,7 +646,7 @@ function MatchCard({
   )
 
   return (
-    <div className="overflow-hidden rounded-[18px] bg-m-b1" data-matchup={row.id} data-matchup-status={row.status}>
+    <div className="overflow-hidden rounded-3xl bg-m-b1" data-matchup={row.id} data-matchup-status={row.status}>
       {/* App-only (desktop's "Week N · Playoffs"): a playoff or losers-bracket game says so. */}
       {postseason && (
         <div className="px-3 pt-3 text-center text-[11px] font-semibold text-m-t3" data-playoff>
@@ -748,7 +748,7 @@ function CardSide({
     </span>
   )
   const mgr = manager ? <UsernameLink username={manager} /> : null
-  const recOnly = record ?? (recordPending ? <span className="inline-block h-2 w-6 rounded-[3px] bg-m-b3 align-middle" aria-hidden data-record="loading" /> : null)
+  const recOnly = record ?? (recordPending ? <span className="inline-block h-2 w-6 rounded-sm bg-m-b3 align-middle" aria-hidden data-record="loading" /> : null)
   // "2-6 ▼2L" (m-match §2.2: the streak in its own coloured span after the
   // record). While the schedule read is out, the record's placeholder holds
   // the streak's slot too (one bar beside a known record).
@@ -757,7 +757,7 @@ function CardSide({
       {streakArrowText(streak)}
     </span>
   ) : streakPending && record !== null ? (
-    <span className="inline-block h-2 w-5 rounded-[3px] bg-m-b3 align-middle" aria-hidden data-streak="loading" />
+    <span className="inline-block h-2 w-5 rounded-sm bg-m-b3 align-middle" aria-hidden data-streak="loading" />
   ) : null
   const rec =
     recOnly || stk ? (
@@ -1005,7 +1005,7 @@ function Board({
       {loading ? (
         <div className="flex flex-col gap-2 pt-1" data-skeleton="box">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-[52px] rounded-[14px] bg-m-b1" />
+            <div key={i} className="h-[52px] rounded-2xl bg-m-b1" />
           ))}
         </div>
       ) : (
@@ -1045,7 +1045,7 @@ function Board({
               {rosters.isPending ? (
                 <div className="flex flex-col gap-2 pt-1" data-skeleton="bench">
                   {Array.from({ length: 2 }, (_, i) => (
-                    <div key={i} className="h-[52px] rounded-[14px] bg-m-b1" />
+                    <div key={i} className="h-[52px] rounded-2xl bg-m-b1" />
                   ))}
                 </div>
               ) : !rosters.data ? (
@@ -1113,7 +1113,7 @@ function benchHalves(
 /** The 38px slot chip (§2.2 C — 26px, radius 8, 11/600): the shared
  *  `MPosChip`, its fill and label, at the Match tab's size. */
 function SlotChip({ pos, className }: { pos: string; className?: string }) {
-  return <MPosChip pos={pos} className={cn('flex h-[26px] w-full rounded-[8px] text-[11px] font-semibold', className)} />
+  return <MPosChip pos={pos} className={cn('flex h-[26px] w-full rounded-md text-[11px] font-semibold', className)} />
 }
 
 function TotalLabel() {
@@ -1324,7 +1324,7 @@ function LeaderboardWeek({
   return (
     <>
       <div className="px-3 pt-1.5">
-        <div className="overflow-hidden rounded-[18px] bg-m-b1" data-leaderboard>
+        <div className="overflow-hidden rounded-3xl bg-m-b1" data-leaderboard>
           <div className="flex items-center gap-2 px-3 pb-1.5 pt-3">
             <span className="text-[13px] font-semibold text-m-t3">{LEADERBOARD_TITLE}</span>
             {/* App-only: desktop's "Total points" badge — this league's format. */}
@@ -1423,7 +1423,7 @@ function ReadProblems({ items }: { items: ReadonlyArray<{ key: string; text: str
 
 function Strip({ children }: { children: React.ReactNode }) {
   return (
-    <div role="status" className="mx-3 mt-1.5 rounded-[12px] bg-m-go px-3 py-2 text-[12px] font-medium text-m-to">
+    <div role="status" className="mx-3 mt-1.5 rounded-xl bg-m-go px-3 py-2 text-[12px] font-medium text-m-to">
       {children}
     </div>
   )
@@ -1451,7 +1451,7 @@ function EmptyCopy({ copy, ...rest }: { copy: string } & Record<string, unknown>
 
 function EmptyCard({ copy }: { copy: string }) {
   return (
-    <div className="rounded-[18px] bg-m-b1 px-4 py-8 text-center text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="no-matchups">
+    <div className="rounded-3xl bg-m-b1 px-4 py-8 text-center text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="no-matchups">
       {copy}
     </div>
   )
@@ -1463,14 +1463,14 @@ function MatchSkeleton() {
       <div className="flex justify-center pb-2">
         <div className="h-1.5 w-12 rounded-pill bg-m-b1" />
       </div>
-      <div className="h-[132px] rounded-[18px] bg-m-b1" />
+      <div className="h-[132px] rounded-3xl bg-m-b1" />
       <div className="flex items-center justify-between px-1 pb-1.5 pt-[18px]">
-        <div className="h-5 w-20 rounded-[6px] bg-m-b1" />
-        <div className="h-5 w-24 rounded-[6px] bg-m-b1" />
+        <div className="h-5 w-20 rounded bg-m-b1" />
+        <div className="h-5 w-24 rounded bg-m-b1" />
       </div>
       <div className="flex flex-col gap-2 pt-1">
         {Array.from({ length: 6 }, (_, i) => (
-          <div key={i} className="h-[52px] rounded-[14px] bg-m-b1" />
+          <div key={i} className="h-[52px] rounded-2xl bg-m-b1" />
         ))}
       </div>
     </div>
