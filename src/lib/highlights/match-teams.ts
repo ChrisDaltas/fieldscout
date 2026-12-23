@@ -21,12 +21,13 @@ export function quietWordAbbreviations(title: string): string {
 
 /**
  * The title without what teams hang on it: the next game ("Next up: #CINatIND
- * Dec 26"), the TV credit ("📺: @NFLonCBS") and Pro Bowl vote tags, whose name
- * becomes a hashtag. An arrow between two names reads as "to".
+ * Dec 26", "#INDvsTEN 12/20"), the TV credit ("📺: @NFLonCBS")
+ * and Pro Bowl vote tags, whose name becomes a hashtag. An arrow between two names reads as "to".
  */
 export function cleanTitle(title: string): string {
   const cut = title
     .replace(/(?:\b(?:next up|up next|next game)\b|🔜)[\s\S]*$/i, ' ')
+    .replace(/#[A-Z]{2,3}(?:vs|at)[A-Z]{2,3}\s+\d{1,2}\/\d{1,2}(?!\d)/g, ' ')
     .replace(/#ProBowlVote\s+(\p{Lu}[\p{L}.'’-]+)\s+(\p{Lu}[\p{L}.'’-]+)/gu, (_, a: string, b: string) => ` #${`${a}${b}`.replace(/[^\p{L}]/gu, '')}`)
     .replace(/(?:📺|📲)\s*:?/gu, ' | ')
     .replace(/@\w+/g, ' ')

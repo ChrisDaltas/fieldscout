@@ -48,7 +48,7 @@ const NOT_A_HIGHLIGHT = new RegExp(
     'crucial catch|catch em all|holiday touchdown|memory|presented by|loading|griddy',
     // Show names that would otherwise read as a game story.
     'baltimore ravens final drive|birdwatch|vault|final thoughts',
-    'memories|throwback|all time|in \\w+ history',
+    'memories|throwback|fbf|tbt|all time|in \\w+ history',
     '(?:leav(?:es|ing)|exits|enters) (?:the )?field',
     // Reaction shots.
     'check(?:in|ing) in|(?:so far|from) (?:in |this )(?:the )?(?:\\d+ )?season',

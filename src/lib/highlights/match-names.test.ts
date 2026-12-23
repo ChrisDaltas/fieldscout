@@ -11,6 +11,7 @@ const EXTRA = [
   { id: 'BUF:Kyle Allen', full_name: 'Kyle Allen', team: 'BUF' },
   // Traded since: he played week 15 for Denver.
   { id: 'JAX:J.K. Dobbins', full_name: 'J.K. Dobbins', team: 'JAX' },
+  { id: 'NE:DeMario Douglas', full_name: 'DeMario Douglas', team: 'NE' },
   { id: 'MIN:Myles Price', full_name: 'Myles Price', team: 'MIN' },
 ]
 const players = [...FIXTURE_PLAYERS, ...EXTRA]
@@ -33,6 +34,8 @@ describe('short names on a team channel', () => {
     ['Waiting on this one #skattebo #touchdown', 'NYG', ['Cam Skattebo hashtag']],
     // The other Allen did not play that week.
     ['A thing of beauty from Allen to Shakir.', 'BUF', ['Josh Allen team_surname', 'Khalil Shakir team_surname']],
+    ['#CeeDeeLamb picks up the first on 4th down', 'DAL', ['CeeDee Lamb hashtag']],
+    ['TOUCHDOWN POP‼️', 'NE', ['DeMario Douglas nickname']],
     ['Dobbins takes it in for 6', 'DEN', ['J.K. Dobbins team_surname']],
     ['J.K. Dobbins runs it in 🔥', 'DEN', ['J.K. Dobbins unique_name']],
   ])('%s', (title, abbr, want) => expect(found(title, team(abbr))).toEqual(want))
@@ -43,6 +46,7 @@ describe('short names on a team channel', () => {
     ['somebody else’s full name', 'Nohl Watson is different', 'GB'],
     ['somebody else’s full name, first half', 'Jayden Price with the catch', 'GB'],
     ['a defender’s play', 'WATSON WITH THE INT', 'GB'],
+    ['a defender’s pick', 'Watson picks it and is gone', 'GB'],
     ['the side it was done to', 'Hutchinson sacks Love', 'GB'],
     ['a first name with no stat line that week', 'Pat with the grab', 'PIT'],
     ['a coach', 'Coach Watson breaks it down', 'GB'],
@@ -104,10 +108,19 @@ describe('the featured player', () => {
   ])('%s', (title, want) => expect(featured(title)).toBe(want))
 })
 
+it('a next-game tag with a date does not hide the game just played', () => {
+  const games = [{ id: 'g', season: 2026, week: 14, home_team: 'IND', away_team: 'PHI', kickoff_at: '2026-12-13T18:00:00Z' }]
+  const read = (title: string) => readVideo({ title, sourceTeam: 'IND', durationSeconds: 20, publishedAt: '2026-12-14T15:00:00Z' }, book, games)
+  expect(read('QUEZ✈️ #touchdown #INDvsTEN 12/20 on CBS')).toMatchObject({ week: 14, game: { gameId: 'g' } })
+  expect(read('#fbf to this Hines Ward TD #INDvsTEN 12/20 on CBS')).toBeNull()
+})
+
 describe('cleanTitle', () => {
   it.each([
     ['Touchdown Uno. #CINatPIT on CBS/Paramount+', 'Touchdown Uno. #CINatPIT |'],
     ['Perine for six. Next up: #CINatIND Dec 26 at 4:30 PM on NFL Network', 'Perine for six.'],
+    ['QUEZ✈️ #touchdown #INDvsTEN 12/20 on CBS', 'QUEZ✈️ #touchdown |'],
+    ['Quez for six #INDvsTEN', 'Quez for six #INDvsTEN'],
     ['Ward ➡️ Tate = TD📺: @NFLonFOX#ProBowlVote Carnell Tate', 'Ward to Tate = TD | #CarnellTate'],
   ])('%s', (title, want) => expect(cleanTitle(title)).toBe(want))
 })

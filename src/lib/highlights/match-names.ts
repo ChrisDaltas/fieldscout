@@ -115,6 +115,7 @@ const NICKNAMES: Record<string, string> = {
   hutch: 'Xavier Hutchinson',
   jg: 'Jared Goff',
   muth: 'Pat Freiermuth',
+  pop: 'DeMario Douglas',
   smitty: 'DeVonta Smith',
   ferg: 'Jake Ferguson',
   lbiii: 'Luther Burden III',
@@ -174,7 +175,7 @@ const PLAY_VERB =
 const AGAINST_HIM = words('vs versus against sacks sacked intercepts intercepted picks strips stops denies tackles over')
 /** Defensive plays: a surname in one of these is as likely a defender's. */
 const DEFENDERS_PLAY =
-  /\b(?:ints?|interceptions?|intercept(?:s|ed)|pick ?(?:six|6)|picks? (?:\w+ )?off|picked (?:\w+ )?off|with the pick|picks|sack(?:s|ed)?|strip(?:s|ped)?|fumbles?|stops?|stuff(?:s|ed)?|denie[sd]|block(?:s|ed)?|breaks? up|takedown|turnovers?|recover(?:s|y|ed)|tackles?|tfl|defen[sc]e|defensive|deflect(?:s|ion)|swat(?:s|ted)?)\b/
+  /\b(?:ints?|interceptions?|intercept(?:s|ed)|pick ?(?:six|6)|picks? (?:\w+ )?off|picked (?:\w+ )?off|with the pick|picks(?! up)|sack(?:s|ed)?|strip(?:s|ped)?|fumbles?|stops?|stuff(?:s|ed)?|denie[sd]|block(?:s|ed)?|breaks? up|takedown|turnovers?|recover(?:s|y|ed)|tackles?|tfl|defen[sc]e|defensive|deflect(?:s|ion)|swat(?:s|ted)?)\b/
 
 /** The same for a full name, which is him: only a play done to him counts. */
 export const DEFENSIVE_PLAY =
