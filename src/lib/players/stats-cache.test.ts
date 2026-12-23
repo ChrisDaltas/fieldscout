@@ -82,6 +82,19 @@ describe('the shared pool', () => {
     expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(10)
   })
 
+  it('a copy made while an update may still be landing is made again once it settles', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:05Z') })
+    try {
+      expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(10)
+      // The second batch: same row count, same time.
+      h.tables.player_stats = [wr(150, '2026-12-20T18:00:00Z')]
+      vi.setSystemTime(new Date('2026-12-20T18:00:30Z'))
+      expect((await sharedPlayerPool('standard')).players[0]?.current_pts).toBe(15)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('keeps each scoring apart', async () => {
     const [ppr, standard] = await Promise.all([sharedPlayerPool('ppr'), sharedPlayerPool('standard')])
     expect([ppr.players[0]?.current_pts, standard.players[0]?.current_pts]).toEqual([15, 10])

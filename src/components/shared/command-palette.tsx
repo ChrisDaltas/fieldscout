@@ -111,6 +111,7 @@ const NAV_TARGETS: NavTarget[] = [
 
 const PLAYER_HITS = 8
 const NO_PLAYERS: { term: string; rows: PlayerHit[] } = { term: '', rows: [] }
+const SEARCH_FAILED = 'Couldn’t search players. Try again.'
 
 /**
  * The search overlay — one surface for players, lists, users, and quick nav
@@ -146,6 +147,7 @@ export function CommandPalette() {
   const [lists, setLists] = useState<ListHit[]>([])
   const [users, setUsers] = useState<UserHit[]>([])
   const [isSearching, setIsSearching] = useState(false)
+  const [failed, setFailed] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
 
   // Cmd+K / Ctrl+K shortcut
@@ -189,6 +191,7 @@ export function CommandPalette() {
     const controller = new AbortController()
     abortRef.current = controller
     setIsSearching(true)
+    setFailed(false)
 
     const params = new URLSearchParams({ q: debounced, limit: String(PLAYER_HITS) })
     const playersReq = fetch(`/api/players/search?${params}`, {
@@ -200,8 +203,11 @@ export function CommandPalette() {
       })
       .then((data: { results?: PlayerHit[] }) => setFound({ term: debounced, rows: data.results ?? [] }))
       .catch(() => {
-        // A failed search leaves the matches in hand; it never answers "none".
-        if (!controller.signal.aborted) setFound(NO_PLAYERS)
+        // A failed search leaves the matches in hand, and with none it says
+        // so — it never answers "No matches".
+        if (controller.signal.aborted) return
+        setFound(NO_PLAYERS)
+        setFailed(true)
       })
     const communityReq = fetch(communitySearchHref(debounced, 8), {
       signal: controller.signal,
@@ -235,7 +241,7 @@ export function CommandPalette() {
         placeholder="Search players, lists, users…"
       />
       <CommandList>
-        <CommandEmpty>{isSearching ? 'Searching…' : 'No matches'}</CommandEmpty>
+        <CommandEmpty>{isSearching ? 'Searching…' : failed ? SEARCH_FAILED : 'No matches'}</CommandEmpty>
 
         {players.length > 0 && (
           <CommandGroup heading="Players">

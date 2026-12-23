@@ -34,6 +34,17 @@ import type { Database } from '@/types/database'
  */
 const BACKSTOP_SECONDS = 300
 
+/**
+ * A stats update lands in batches that all carry one time, so a copy made
+ * between two batches would look like the finished one. A copy made this soon
+ * after a change is kept under its own key, and made again once it settles.
+ */
+const WRITING_MS = 20_000
+
+/** The stored copies outlive a deploy, so each deploy keeps its own: a scoring
+ *  fix or a new season must not be answered from the old code's copy. */
+const DEPLOY = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'
+
 function publicClient(): SupabaseClient<Database> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
@@ -48,7 +59,9 @@ async function tableVersion(supabase: SupabaseClient<Database>, table: 'players'
     .order('updated_at', { ascending: false, nullsFirst: false })
     .limit(1)
   if (error) throw new Error(`${table}: ${error.message}`)
-  return `${count ?? 0}@${data?.[0]?.updated_at ?? 'never'}`
+  const latest = data?.[0]?.updated_at ?? null
+  const writing = latest !== null && Date.now() - Date.parse(latest) < WRITING_MS
+  return `${count ?? 0}@${latest ?? 'never'}${writing ? '~writing' : ''}`
 }
 
 /** Changes whenever a player or a stat line is written, added or removed. */
@@ -63,7 +76,7 @@ const inFlight = new Map<string, Promise<unknown>>()
 
 async function shared<T>(key: string[], compute: (supabase: SupabaseClient<Database>) => Promise<T>): Promise<T> {
   const supabase = publicClient()
-  const parts = [...key, await statsVersion(supabase)]
+  const parts = [...key, await statsVersion(supabase), DEPLOY]
   const id = JSON.stringify(parts)
   const running = inFlight.get(id) as Promise<T> | undefined
   if (running) return running
