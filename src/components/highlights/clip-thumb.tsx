@@ -28,15 +28,12 @@ const uprightThumb = (id: string) => `https://i.ytimg.com/vi/${id}/oardefault.jp
 export function ClipThumb({
   clip,
   className,
-  hero = false,
   shape = 'wide',
   mark = true,
 }: {
   clip: Pick<HighlightClip, 'thumbnailUrl' | 'durationSeconds'> & Partial<Pick<HighlightClip, 'youtubeId' | 'playsHere'>>
   shape?: 'wide' | 'tall'
   className?: string
-  /** The hub's large picture: bigger mark, loaded at once. */
-  hero?: boolean
   /** false = the picture alone, for a small one in a list. */
   mark?: boolean
 }) {
@@ -56,7 +53,7 @@ export function ClipThumb({
         <img
           src={src}
           alt=""
-          loading={hero ? 'eager' : 'lazy'}
+          loading="lazy"
           decoding="async"
           draggable={false}
           onError={() => fail(src)}
@@ -74,10 +71,7 @@ export function ClipThumb({
         <YouTubeBadge
           size="lg"
           on="media"
-          className={cn(
-            'absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2',
-            hero && 'h-11 w-16 rounded-xl [&_svg]:size-5',
-          )}
+          className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2"
         />
       )}
       {duration && (

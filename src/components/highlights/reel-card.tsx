@@ -2,8 +2,6 @@
 
 import Link from 'next/link'
 
-import { PlayerAvatarImage } from '@/components/players/player-image'
-import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Icon } from '@/components/ui/icon'
 import type { HighlightClip, HighlightPlayer, HighlightPlayerCard } from '@/lib/highlights/types'
 import { cn } from '@/lib/utils'
@@ -12,17 +10,18 @@ import { youTubeWatchUrl } from '@/utils/youtube'
 import { ClipThumb } from './clip-thumb'
 import { useOpenViewer } from './clip-viewer-context'
 import { clipContext, clipLinkLabel, clipPlayLabel, clipTitle, playerCardLine, playerHighlightsHref, playerRoll, pointsLabel } from './highlights-ops'
+import { PlayerPhoto } from './player-photo'
 import { SoundButton } from './sound-button'
 import { useHoverPlay } from './use-hover-play'
 
-/** The edge is on the words, not the picture, which keeps its full width: at
- *  200px wide the player is exactly YouTube's smallest. */
+/** No border: the picture keeps the card's full width, and at 200px wide the
+ *  player is exactly YouTube's smallest. */
 const CARD =
-  'relative flex h-full flex-col overflow-hidden rounded-xl bg-white transition-shadow focus-within:shadow-hard-4 hover:shadow-hard-4'
-const WORDS = 'flex flex-1 flex-col gap-1 rounded-b-xl border border-t-0 border-n-4 px-[11px] pb-[9px] pt-2'
+  'relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-panel transition-shadow focus-within:shadow-hard-4 hover:shadow-hard-4'
+const WORDS = 'flex flex-1 flex-col gap-1 px-3 pb-2.5 pt-2'
 /** The one control that covers the whole card. */
 const COVER =
-  'absolute inset-0 z-[1] rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
+  'absolute inset-0 z-[1] rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent'
 const NAME_LINK =
   'relative z-[3] min-w-0 truncate font-semibold text-ink underline decoration-transparent underline-offset-2 transition-colors hover:decoration-current focus-visible:outline focus-visible:outline-1 focus-visible:outline-accent'
 
@@ -138,24 +137,6 @@ export function PlayerReelCard({
         {body(clip ? <Icon name="arrow-up-right" size={11} className="shrink-0 text-n-6" /> : null)}
       </div>
     </article>
-  )
-}
-
-function PlayerPhoto({ player }: { player: HighlightPlayer }) {
-  return (
-    <Avatar className="aspect-[9/16] h-auto w-full rounded-none bg-surface-control">
-      <PlayerAvatarImage
-        player={{ id: player.id, position: player.position, team: player.team, headshot_url: player.headshotUrl }}
-        className="object-contain object-bottom"
-      />
-      <AvatarFallback className="rounded-none text-[28px] font-semibold text-n-6">
-        {player.name
-          .split(/\s+/u)
-          .slice(0, 2)
-          .map((w) => w[0])
-          .join('')}
-      </AvatarFallback>
-    </Avatar>
   )
 }
 

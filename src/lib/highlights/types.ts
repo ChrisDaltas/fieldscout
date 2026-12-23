@@ -42,23 +42,6 @@ export interface HighlightClip {
   featured: HighlightPlayer | null
 }
 
-export interface HighlightGameRow {
-  gameId: string
-  /** Team abbreviations (`src/lib/nfl-teams.ts`). */
-  awayTeam: string
-  homeTeam: string
-  awayScore: number | null
-  homeScore: number | null
-  kickoffAt: string
-  clips: HighlightClip[]
-}
-
-export interface HighlightTopPlayer extends HighlightPlayer {
-  clipCount: number
-}
-
-export type HighlightPosition = 'QB' | 'RB' | 'WR' | 'TE'
-
 /** A player and the clip his card shows. `player.points` are the page's
  *  week's, whatever week the clip is from. */
 export interface HighlightPlayerCard {
@@ -114,20 +97,6 @@ export interface MyHighlights {
   /** false = he has no team in any league this season. */
   hasTeam: boolean
   players: HighlightPlayerCard[]
-}
-
-/** The first version's answer. Goes when both layouts are on HighlightsPage. */
-export interface HighlightsHub {
-  season: number
-  /** The latest finished week every weekly row is drawn from; null = nothing
-   *  has been indexed yet (the page says when highlights are added). */
-  week: number | null
-  hero: HighlightClip | null
-  bestPlays: HighlightClip[]
-  bestPlayers: HighlightTopPlayer[]
-  games: HighlightGameRow[]
-  positions: Record<HighlightPosition, HighlightClip[]>
-  newest: HighlightClip[]
 }
 
 /** GET /api/highlights/clips?player=<id> | ?team=<abbr> [&cursor=] */

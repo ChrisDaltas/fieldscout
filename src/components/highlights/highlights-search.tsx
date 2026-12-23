@@ -9,7 +9,7 @@ import { playerHighlightsHref } from './highlights-ops'
 
 /**
  * The app's player search, in the page header: picking a player opens his
- * highlights. The matches drop down over the page (a true overlay, so it
+ * highlights. A field is cut in; its matches drop down over the page (a true overlay, so it
  * carries its shadow). Leaving it or Escape closes and clears it.
  */
 export function HighlightsSearch() {
@@ -20,7 +20,7 @@ export function HighlightsSearch() {
   return (
     <div className="relative h-input w-64 shrink-0" data-highlights-search>
       <div
-        className="absolute inset-x-0 top-0 z-30 rounded-xl has-[[cmdk-empty]]:shadow-hard-8 has-[[cmdk-item]]:shadow-hard-8 [&_[cmdk-input-wrapper]]:h-[27px] [&_[cmdk-input-wrapper]]:border-b-0 [&_input]:text-[11px]"
+        className="absolute inset-x-0 top-0 z-30 rounded-xl has-[[cmdk-empty]]:shadow-hard-8 has-[[cmdk-item]]:shadow-hard-8 [&:not(:has([cmdk-item],[cmdk-empty]))_[cmdk-root]]:bg-surface-control [&:not(:has([cmdk-item],[cmdk-empty]))_[cmdk-root]]:shadow-well [&_[cmdk-input-wrapper]]:h-[27px] [&_[cmdk-input-wrapper]]:border-b-0 [&_input]:text-[11px]"
         onBlur={(e) => {
           if (!e.currentTarget.contains(e.relatedTarget)) reset()
         }}

@@ -27,13 +27,13 @@ export function ClipCard({
   return (
     <article
       className={cn(
-        'relative flex h-full flex-col overflow-hidden rounded-xl border border-n-4 bg-white transition-shadow focus-within:shadow-hard-4 hover:shadow-hard-4',
+        'relative flex h-full flex-col overflow-hidden rounded-2xl bg-white shadow-panel transition-shadow focus-within:shadow-hard-4 hover:shadow-hard-4',
         className,
       )}
       data-clip-card={clip.youtubeId}
     >
       <ClipThumb clip={clip} className="bg-surface-pressed" />
-      <div className="flex flex-1 flex-col gap-1 px-[11px] pb-[9px] pt-2">
+      <div className="flex flex-1 flex-col gap-1 px-3 pb-2.5 pt-2">
         <h3 className="line-clamp-2 min-h-8 text-[12px] font-semibold leading-4 tracking-[-0.01em] text-ink">
           <a
             href={youTubeWatchUrl(clip.youtubeId)}
@@ -41,7 +41,7 @@ export function ClipCard({
             rel="noopener noreferrer"
             aria-label={clipLinkLabel(clip)}
             title={clip.title}
-            className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
+            className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent"
           >
             {clip.title}
           </a>

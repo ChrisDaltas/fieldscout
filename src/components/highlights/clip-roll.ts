@@ -155,7 +155,13 @@ export function createClipRoll({
         pass()
       },
       onAutoplayBlocked: () => {
-        if (state.muted) return
+        if (state.muted) {
+          // Not even muted (an iPhone saving power): it waits for a press.
+          clearTimeout(timer)
+          started = true
+          set({ status: 'paused' })
+          return
+        }
         player?.mute()
         player?.play()
         set({ muted: true, soundBlocked: true })
