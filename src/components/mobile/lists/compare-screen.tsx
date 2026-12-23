@@ -157,7 +157,7 @@ function CompareColumn({
   return (
     <section
       aria-label={title}
-      className="flex max-h-full w-[min(300px,calc(100vw-56px))] flex-none snap-start flex-col overflow-hidden rounded-2xl border border-m-b2 bg-m-b0"
+      className="flex max-h-full w-[min(300px,calc(100vw-56px))] flex-none snap-start flex-col overflow-hidden rounded-2xl bg-m-b1"
       data-compare-column={listId}
     >
       <div className="flex flex-none items-center gap-2.5 border-b border-m-b2 py-2 pl-3 pr-1.5">

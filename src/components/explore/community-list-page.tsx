@@ -254,7 +254,7 @@ function ListSkeleton() {
   return (
     <div className="flex flex-col gap-3 rounded-2xl border border-n-4 bg-white p-[17px]" aria-busy="true" aria-label="Loading">
       <div className="flex items-start gap-3">
-        <Skeleton className="h-[51px] w-[51px] rounded-[12px] bg-surface-control" />
+        <Skeleton className="h-[51px] w-[51px] rounded-xl bg-surface-control" />
         <div className="flex-1 space-y-2">
           <Skeleton className="h-6 w-1/2 rounded-md bg-surface-control" />
           <Skeleton className="h-3 w-1/3 rounded-md bg-surface-control" />

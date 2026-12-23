@@ -46,7 +46,7 @@ export function PreseasonContent({ leagueId, detail }: { leagueId: string; detai
       {status === 'scheduled' && <ScheduledCards leagueId={leagueId} detail={detail} />}
       {status === 'drafting' && <DraftingCard leagueId={leagueId} detail={detail} />}
       {status !== 'setup' && status !== 'scheduled' && status !== 'drafting' && (
-        <div className="flex flex-col items-center gap-2 rounded-[16px] bg-m-b1 px-4 py-8 text-center">
+        <div className="flex flex-col items-center gap-2 rounded-2xl bg-m-b1 px-4 py-8 text-center">
           <span className="text-[15px] font-semibold text-m-t1">This league page didn’t load</span>
           <span className="text-[13px] font-medium text-m-t3">Your league is safe. Head back to your leagues and open it again.</span>
           <Link href="/app/leagues" className="text-[14px] font-semibold text-accent">
@@ -60,7 +60,7 @@ export function PreseasonContent({ leagueId, detail }: { leagueId: string; detai
   )
 }
 
-const CARD = 'flex flex-col gap-3 rounded-[16px] bg-m-b1 p-3.5'
+const CARD = 'flex flex-col gap-3 rounded-2xl bg-m-b1 p-3.5'
 const H = 'text-[15px] font-semibold text-m-t1'
 const PILL = 'flex h-9 items-center gap-1.5 rounded-pill px-4 text-[13px] font-semibold'
 const PRIMARY = `${PILL} bg-accent text-white active:bg-accent-strong disabled:opacity-50`
@@ -266,7 +266,7 @@ function DraftingCard({ leagueId, detail }: { leagueId: string; detail: LeagueDe
   const startedAt = detail.active_draft?.started_at ?? null
   const roomEntry = useRoomEntryTarget()
   return (
-    <section className="flex flex-col items-center gap-3 rounded-[16px] bg-m-b1 px-4 py-8 text-center" aria-label="Live draft">
+    <section className="flex flex-col items-center gap-3 rounded-2xl bg-m-b1 px-4 py-8 text-center" aria-label="Live draft">
       <span className="flex items-center gap-1.5 rounded-pill bg-m-gg px-2.5 py-1 text-[12px] font-semibold text-m-tg">
         <span className="size-1.5 animate-pulse rounded-full bg-current" aria-hidden="true" />
         LIVE

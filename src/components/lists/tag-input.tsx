@@ -58,7 +58,7 @@ export function TagInput({
     <div ref={containerRef} className="relative">
       <div
         className={cn(
-          'flex min-h-input flex-wrap items-center gap-1.5 rounded-md bg-surface-control px-2 py-1 transition-[background-color,box-shadow] hover:bg-n-4 focus-within:bg-white focus-within:shadow-field',
+          'flex min-h-input flex-wrap items-center gap-1.5 rounded-md bg-surface-sunken px-2 py-1 shadow-well transition-[background-color,box-shadow] hover:bg-surface-control focus-within:bg-white focus-within:shadow-field',
           atLimit && 'opacity-90',
         )}
       >

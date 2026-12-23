@@ -74,7 +74,7 @@ describe('the YouTube play mark is white or black, never red', () => {
     expect(out).toContain('i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
     const mark = markTag(out)
     for (const cls of WHITE_MARK) expect(mark, cls).toContain(cls)
-    expect(mark).toContain('h-7 w-10 rounded-[8px]')
+    expect(mark).toContain('h-7 w-10 rounded-md')
     expect(out).not.toMatch(RED)
   })
 

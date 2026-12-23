@@ -107,7 +107,7 @@ function TableSkeleton() {
   return (
     <div className="flex flex-col gap-1.5 px-4 pt-2">
       {[0, 1, 2, 3, 4].map((i) => (
-        <div key={i} className="h-6 animate-pulse rounded-[6px] bg-m-b1" />
+        <div key={i} className="h-6 animate-pulse rounded bg-m-b1" />
       ))}
     </div>
   )
@@ -172,7 +172,7 @@ export function StatsTableView({ table }: { table: StatsTable }) {
             </div>
             {r.cells.map((c, i) => (
               <div key={i} className="flex-none px-0.5" style={{ width: COL_W }}>
-                <div className={cn('flex h-6 items-center justify-center rounded-[6px] text-[12px] font-semibold', CELL[c.kind])}>{c.value}</div>
+                <div className={cn('flex h-6 items-center justify-center rounded text-[12px] font-semibold', CELL[c.kind])}>{c.value}</div>
               </div>
             ))}
           </div>
@@ -280,11 +280,11 @@ export function TeamTab({ player, onOpenPlayer }: { player: PlayerStatsPlayer; o
         {depth.isError ? (
           <p className="text-[13px] font-medium text-m-t3">Couldn’t load the depth chart.</p>
         ) : depth.isPending ? (
-          <div className="h-[200px] animate-pulse rounded-[14px] bg-m-b1" />
+          <div className="h-[200px] animate-pulse rounded-2xl bg-m-b1" />
         ) : rows.length === 0 ? (
           <p className="py-[30px] text-center text-[13px] font-medium text-m-t3">No depth chart on file for {player.team}.</p>
         ) : (
-          <div className="overflow-hidden rounded-[14px] shadow-m-outline" data-depth-chart>
+          <div className="overflow-hidden rounded-2xl shadow-m-outline" data-depth-chart>
             <div className="grid gap-2 bg-m-b1 px-3 py-2 text-[10px] font-semibold text-m-t3" style={grid}>
               <span>Pos</span>
               <span>Starter</span>
@@ -301,7 +301,7 @@ export function TeamTab({ player, onOpenPlayer }: { player: PlayerStatsPlayer; o
                       type="button"
                       onClick={() => onOpenPlayer(c.playerId)}
                       aria-label={`Open ${c.name}`}
-                      className={cn('-mx-1 -my-0.5 flex min-w-0 flex-col rounded-[6px] px-1 py-0.5 text-left', PRESS.page)}
+                      className={cn('-mx-1 -my-0.5 flex min-w-0 flex-col rounded px-1 py-0.5 text-left', PRESS.page)}
                       data-depth-player={c.playerId}
                     >
                       <span className="w-full truncate text-[10px] font-medium leading-3 text-m-t3">{c.first}</span>

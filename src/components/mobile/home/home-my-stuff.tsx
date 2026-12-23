@@ -64,10 +64,10 @@ export function HomeMyStuff() {
           <Link
             key={t.label}
             href={t.href}
-            className="flex min-h-[92px] min-w-0 flex-col justify-between gap-[10px] rounded-[16px] bg-m-b1 p-3 active:bg-m-b2h"
+            className="flex min-h-[92px] min-w-0 flex-col justify-between gap-[10px] rounded-2xl bg-m-b1 p-3 active:bg-m-b2h"
             data-stuff-tile={t.label}
           >
-            <span className="flex size-8 items-center justify-center rounded-[10px] bg-m-ink text-white" aria-hidden>
+            <span className="flex size-8 items-center justify-center rounded-xl bg-m-ink text-white" aria-hidden>
               <svg viewBox="0 0 16 16" width={16} height={16} fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
                 <path d={t.path} />
               </svg>

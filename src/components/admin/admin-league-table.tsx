@@ -230,7 +230,7 @@ function LeagueTableRow({ league: l, onOpen }: { league: OpLeagueRow; onOpen: (i
   }
   return (
     <TableRow
-      className="group cursor-pointer"
+      className="lift-row group cursor-pointer"
       onClick={() => onOpen(l.id)}
       onKeyDown={onKey}
       tabIndex={0}
@@ -374,7 +374,7 @@ export function LeagueDetailBody({
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="sticky left-0 z-[1] bg-white">Team</TableHead>
+                <TableHead className="sticky left-0 z-[1] bg-surface-sunken">Team</TableHead>
                 <TableHead>Manager</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Joined</TableHead>

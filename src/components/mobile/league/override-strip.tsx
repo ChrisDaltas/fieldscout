@@ -21,7 +21,7 @@ export function MobileOverrideStrip({ leagueId, className }: { leagueId: string;
   if (!on || !isCommish) return null
   return (
     <div
-      className={cn('mx-3 mt-1.5 flex items-center justify-between gap-3 rounded-[12px] bg-m-gg px-3 py-2', className)}
+      className={cn('mx-3 mt-1.5 flex items-center justify-between gap-3 rounded-xl bg-m-gg px-3 py-2', className)}
       role="status"
       data-override-indicator
     >

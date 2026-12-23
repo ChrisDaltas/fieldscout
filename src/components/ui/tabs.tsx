@@ -5,6 +5,7 @@ import * as TabsPrimitive from "@radix-ui/react-tabs"
 import { cva, type VariantProps } from "class-variance-authority"
 
 import { Icon, type IconName } from "@/components/ui/icon"
+import { useSlidingPill } from "@/hooks/use-sliding-pill"
 import { cn } from "@/lib/utils"
 
 /**
@@ -46,11 +47,11 @@ import { cn } from "@/lib/utils"
  *   `tablist`/`radiogroup`, not to a group of toggle buttons.
  *
  * **Frame follows role (v7).** `appearance="boxed"` is v7's segmented
- * control (`FSSegmented7`): a light grey pill track whose selected item is a
- * white pill with a small contact shadow — the List / Cards / Side by side
- * control and the view-style toggle. `appearance="bare"` is v7's pill tab
- * row (the league header's League · Roster · Players …): no track, the
- * selected item is an ink pill with white text — `My lists 7 / Saved 2` and
+ * control (`FSSegmented7`): a sunken tray whose selected item is a raised
+ * white key — the List / Cards / Side by side control and the view-style
+ * toggle. `appearance="bare"` is the page-level tab row (the league header's
+ * League · Roster · Players …): the same tray, the selected item is a raised
+ * ink key with white text — `My lists 7 / Saved 2` and
  * `List / Details / Comments 0`. `Segment` defaults to boxed and `TabsList`
  * to bare, because that is how the design uses them; either can opt into the
  * other.
@@ -100,28 +101,27 @@ type SegmentAppearance = "boxed" | "bare"
 const segmentGroupVariants = cva("inline-flex w-fit shrink-0 items-stretch", {
   variants: {
     appearance: {
-      boxed: "gap-[2px] rounded-pill bg-surface-control p-[3px]",
-      bare: "gap-1",
+      boxed: "gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well",
+      bare: "gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well",
     },
   },
   defaultVariants: { appearance: "boxed" },
 })
 
 /**
- * The single source of the look (v7). Boxed: selected = white pill + contact
- * shadow (`shadow-seg`, part of the control's form, not elevation), inactive
- * = secondary ink, hover = a 5% dark wash. Bare: selected = ink pill with
- * white text, inactive = ink, hover = a 6% dark wash. Position pickers still
- * override the selected fill with the position colour (`POSITION_TAB_ACTIVE`).
+ * The single source of the look. The selected key is drawn on the item's
+ * `::before`, so it can slide from the old selection to the new one
+ * (`useSlidingPill`). Boxed: a white key; bare: an ink key with white text.
+ * Position pickers override the key's colour (`POSITION_TAB_ACTIVE`).
  */
 const segmentItemVariants = cva(
-  "inline-flex select-none items-center justify-center gap-[5px] whitespace-nowrap rounded-pill text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
+  "relative isolate inline-flex select-none items-center justify-center gap-[5px] whitespace-nowrap rounded-pill before:absolute before:inset-0 before:-z-10 before:hidden before:rounded-[inherit] data-[state=active]:before:block text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       appearance: {
         boxed:
-          "h-tab data-[state=active]:bg-white data-[state=active]:text-ink data-[state=active]:shadow-seg data-[state=inactive]:bg-transparent data-[state=inactive]:text-n-2 data-[state=inactive]:hover:bg-black/5 data-[state=inactive]:hover:text-ink",
-        bare: "h-btn-md data-[state=active]:bg-ink data-[state=active]:text-white data-[state=inactive]:bg-transparent data-[state=inactive]:text-ink data-[state=inactive]:hover:bg-black/[0.06]",
+          "h-tab before:bg-white before:bg-key before:shadow-key data-[state=active]:text-ink data-[state=inactive]:bg-transparent data-[state=inactive]:text-n-2 data-[state=inactive]:hover:bg-black/5 data-[state=inactive]:hover:text-ink",
+        bare: "h-btn-sm before:bg-ink before:bg-key-fill before:shadow-key-fill data-[state=active]:text-white data-[state=inactive]:bg-transparent data-[state=inactive]:text-ink data-[state=inactive]:hover:bg-black/[0.06]",
       },
       shape: {
         label: "px-[9px]",
@@ -187,10 +187,11 @@ const TabsList = React.forwardRef<
     VariantProps<typeof segmentGroupVariants>
 >(({ className, appearance, ...props }, ref) => {
   const resolved = useAppearance(appearance, "bare")
+  const slidingRef = useSlidingPill(ref)
   return (
     <AppearanceContext.Provider value={resolved}>
       <TabsPrimitive.List
-        ref={ref}
+        ref={slidingRef}
         className={cn(segmentGroupVariants({ appearance: resolved }), className)}
         {...props}
       />
@@ -257,10 +258,11 @@ type SegmentProps = React.HTMLAttributes<HTMLDivElement> &
 const Segment = React.forwardRef<HTMLDivElement, SegmentProps>(
   ({ className, appearance, ...props }, ref) => {
     const resolved = useAppearance(appearance, "boxed")
+    const slidingRef = useSlidingPill(ref)
     return (
       <AppearanceContext.Provider value={resolved}>
         <div
-          ref={ref}
+          ref={slidingRef}
           role="group"
           className={cn(segmentGroupVariants({ appearance: resolved }), className)}
           {...props}

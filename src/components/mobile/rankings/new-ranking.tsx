@@ -237,7 +237,7 @@ export function NewRanking({ step, type: typeProp, pos, currentWeek, onClose, on
                     aria-pressed={pos === p}
                     onClick={() => onChange({ pos: p })}
                     className={cn(
-                      'flex h-9 items-center justify-center rounded-[10px] text-[13px] font-semibold',
+                      'flex h-9 items-center justify-center rounded-xl text-[13px] font-semibold',
                       pos === p ? 'bg-m-ink text-white' : 'bg-m-b2 text-m-t1',
                     )}
                   >
@@ -254,7 +254,7 @@ export function NewRanking({ step, type: typeProp, pos, currentWeek, onClose, on
                 </button>
               </div>
             ) : exists ? (
-              <div className="rounded-[12px] bg-m-go px-3 py-2.5 text-[12px] font-medium leading-[1.4] text-m-to">
+              <div className="rounded-xl bg-m-go px-3 py-2.5 text-[12px] font-medium leading-[1.4] text-m-to">
                 You already have a {summary} ranking. Continuing opens it instead of starting a new one.
               </div>
             ) : null}
@@ -267,7 +267,7 @@ export function NewRanking({ step, type: typeProp, pos, currentWeek, onClose, on
             </div>
             <div className="flex flex-col gap-2" role="radiogroup" aria-label="Start from">
               {sourcesPending
-                ? Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[78px] rounded-[14px] bg-m-b1" />)
+                ? Array.from({ length: 3 }, (_, i) => <div key={i} className="h-[78px] rounded-2xl bg-m-b1" />)
                 : options.map((o) => (
                     <MRadioCard
                       key={o.key}
@@ -303,7 +303,7 @@ export function NewRanking({ step, type: typeProp, pos, currentWeek, onClose, on
           type="button"
           onClick={next}
           disabled={disabled}
-          className="flex h-12 w-full items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white"
+          className="flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white"
         >
           {step === 2 ? 'Start ranking' : exists ? 'Open my ranking' : 'Continue'}
         </button>

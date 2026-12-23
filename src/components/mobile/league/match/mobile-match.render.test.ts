@@ -483,7 +483,7 @@ describe('mobile Match — bench', () => {
     const bn = html.match(/<span class="([^"]*)">BN</)?.[1] ?? ''
     expect(bn).toContain('bg-surface-hover')
     expect(bn).toContain('text-ink')
-    expect(bn).toContain('rounded-[8px]')
+    expect(bn).toContain('rounded-md')
     expect(html).toContain('>BN<')
     expect(html).toContain('>3.20<')
   })

@@ -477,12 +477,12 @@ export function SeasonTable({
     <div>
       {season !== undefined && <h2 className="mb-[7px] text-[14px] font-bold tracking-[-0.015em]">{season} season</h2>}
     <table className="w-full table-fixed text-[11px]" data-season-table>
-      <thead>
+      <thead className="bg-surface-sunken">
         <tr className="text-left text-[10px] font-semibold text-n-6">
-          <th className="w-12 px-[7px] pb-[7px] font-semibold">Wk</th>
-          <th className="pb-[7px] font-semibold">Opp</th>
-          <th className="w-14 pb-[7px] text-right font-semibold">Proj</th>
-          <th className="w-[84px] px-[7px] pb-[7px] text-right font-semibold">Pts</th>
+          <th className="w-12 px-[7px] py-[7px] font-semibold">Wk</th>
+          <th className="py-[7px] font-semibold">Opp</th>
+          <th className="w-14 py-[7px] text-right font-semibold">Proj</th>
+          <th className="w-[84px] px-[7px] py-[7px] text-right font-semibold">Pts</th>
         </tr>
       </thead>
       <tbody>

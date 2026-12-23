@@ -101,7 +101,7 @@ function TeamCrest({ abbr }: { abbr: string }) {
     <span
       aria-hidden
       className={cn(
-        'flex size-8 flex-none items-center justify-center rounded-[9px] text-[11px] font-bold',
+        'flex size-8 flex-none items-center justify-center rounded-md text-[11px] font-bold',
         colors ? onColor(colors.light) : 'bg-m-ink text-white',
       )}
       style={colors ? { backgroundColor: colors.bg } : undefined}
@@ -184,7 +184,7 @@ function TeamBand({ team, byeWeek }: { team: NflTeamInfo; byeWeek: number | null
       </button>
       <span
         aria-hidden
-        className={cn('flex size-10 flex-none items-center justify-center rounded-[11px] text-[12px] font-bold', glass)}
+        className={cn('flex size-10 flex-none items-center justify-center rounded-xl text-[12px] font-bold', glass)}
         data-nfl-crest
       >
         {team.abbr}

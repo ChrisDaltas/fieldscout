@@ -65,7 +65,7 @@ export function LeagueNoteCard({ leagueId, canEdit }: { leagueId: string; canEdi
         // A read that failed before any note loaded. A failed RE-read keeps
         // the note React Query already has, so the card below stays up.
         <div className="px-3 pt-2.5">
-          <div role="alert" className="flex items-center justify-between gap-3 rounded-[16px] bg-m-b1 px-3.5 py-3 text-[13px] font-medium text-m-t3">
+          <div role="alert" className="flex items-center justify-between gap-3 rounded-2xl bg-m-b1 px-3.5 py-3 text-[13px] font-medium text-m-t3">
             {LEAGUE_NOTE_ERROR}
             <button type="button" onClick={() => query.refetch()} className="text-[13px] font-semibold text-accent">
               Retry
@@ -74,7 +74,7 @@ export function LeagueNoteCard({ leagueId, canEdit }: { leagueId: string; canEdi
         </div>
       ) : note ? (
         <div className="px-3 pt-2.5" data-league-note="shown">
-          <div className="flex flex-col gap-1.5 rounded-[16px] bg-m-b1 px-3.5 pb-3 pt-3">
+          <div className="flex flex-col gap-1.5 rounded-2xl bg-m-b1 px-3.5 pb-3 pt-3">
             <button
               type="button"
               onClick={() => setOpen(true)}
@@ -142,7 +142,7 @@ export function LeagueNoteSheets({
                   setEditKey((k) => k + 1)
                   setEditing(true)
                 }}
-                className="flex h-12 w-full items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white active:bg-accent-strong"
+                className="flex h-12 w-full items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white active:bg-accent-strong"
                 data-league-note-edit
               >
                 {note ? 'Edit note' : 'Add a note'}
@@ -225,7 +225,7 @@ export function LeagueNoteEditSheet({
             onClick={() => submit(draft)}
             disabled={!state.canSave || save.isPending}
             className={cn(
-              'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+              'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
               state.canSave ? 'bg-accent text-white active:bg-accent-strong' : 'bg-m-b3s text-m-t3',
             )}
             data-league-note-save

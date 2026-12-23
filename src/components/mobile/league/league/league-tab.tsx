@@ -132,7 +132,6 @@ function LeagueTabScreen({
           label="League"
           className="gap-0 rounded-pill p-[3px]"
           itemClassName="h-[30px] rounded-pill text-[13px] font-semibold text-m-t1 transition-none"
-          shadow="m-seg-3"
         />
       </div>
       {league.isPending ? (

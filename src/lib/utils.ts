@@ -7,8 +7,14 @@ import { extendTailwindMerge } from 'tailwind-merge'
 // merge within h-*/w-*.
 const twMerge = extendTailwindMerge({
   extend: {
+    classGroups: {
+      // The lit face of a key is an image over the fill, so `bg-white bg-key`
+      // must keep both; depth shadows must beat each other and `shadow-none`.
+      'bg-image': ['bg-key', 'bg-key-fill'],
+      shadow: [{ shadow: ['key', 'key-fill', 'key-down', 'well', 'panel'] }],
+    },
     theme: {
-      radius: ['pill', 'message'],
+      radius: ['pill', 'message', 'sheet'],
       // Named font sizes (tailwind.config fontSize). Without this they read
       // as colours, so `cn('text-h6 text-ink')` silently dropped the size.
       text: ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'body', 'meta', 'micro'],

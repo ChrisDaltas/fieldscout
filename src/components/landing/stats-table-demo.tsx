@@ -14,7 +14,6 @@ import {
   type StatKey,
 } from '@/components/landing/landing-data'
 import { useDemoClock } from '@/hooks/use-demo-clock'
-import { usePrefersReducedMotion } from '@/hooks/use-prefers-reduced-motion'
 import { cn } from '@/lib/utils'
 
 // Autoplay script: press Customize, tick the extra columns one by one,
@@ -59,18 +58,15 @@ const inOrder = (keys: StatKey[]) => ORDER.filter((k) => keys.includes(k))
  * manual. Static demo data, not live stats.
  */
 export function StatsTableDemo({ week = SAMPLE_WEEK }: { week?: number }) {
-  const reduced = usePrefersReducedMotion()
   const [manual, setManual] = useState<null | Omit<View, 'pressCustomize' | 'pressDone'>>(null)
   const [sortKey, setSortKey] = useState<StatKey>('tgt')
-  const t = useDemoClock({ loopMs: T_END, playing: !manual && !reduced })
+  const t = useDemoClock({ loopMs: T_END, playing: !manual })
   const flashTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(flashTimer.current), [])
 
   const v: View = manual
     ? { ...manual, pressCustomize: manual.open, pressDone: false }
-    : reduced
-      ? autoView(T_FLASH)
-      : autoView(t)
+    : autoView(t)
 
   const cols = STAT_COLUMNS.map((c, i) => ({ ...c, i })).filter((c) => v.applied.includes(c.key))
   const sk = v.applied.includes(sortKey) ? sortKey : 'tgt'
@@ -102,19 +98,19 @@ export function StatsTableDemo({ week = SAMPLE_WEEK }: { week?: number }) {
   }
 
   return (
-    <div className="relative w-full overflow-hidden rounded-[22px] bg-white text-left font-inter text-fs-ink shadow-fs-float [font-variant-numeric:tabular-nums]">
+    <div className="relative w-full overflow-hidden rounded-3xl bg-white text-left font-inter text-fs-ink shadow-fs-float [font-variant-numeric:tabular-nums]">
       <WindowBar title="Players · Advanced stats" />
 
       <div className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-6 sm:py-[18px]">
         <span className="text-[22px] font-bold tracking-[-0.02em]">Wide receivers</span>
         <div className="flex rounded-fs-sm bg-fs-line p-0.5" aria-hidden="true">
-          <div className="flex h-7 items-center rounded-[7px] bg-white px-3 text-[13px] font-semibold shadow-fs-seg">
+          <div className="flex h-7 items-center rounded-md bg-white px-3 text-[13px] font-semibold shadow-fs-seg">
             Season
           </div>
           <div className="flex h-7 items-center px-3 text-[13px] font-semibold text-fs-text-3">Last 3</div>
         </div>
         <div
-          className="ml-auto hidden h-[34px] w-[200px] items-center rounded-[10px] bg-fs-page px-3 text-[14px] font-medium text-fs-text-4 md:flex"
+          className="ml-auto hidden h-[34px] w-[200px] items-center rounded-xl bg-fs-page px-3 text-[14px] font-medium text-fs-text-4 md:flex"
           aria-hidden="true"
         >
           Search players
@@ -124,7 +120,7 @@ export function StatsTableDemo({ week = SAMPLE_WEEK }: { week?: number }) {
           onClick={openPanel}
           aria-expanded={v.open}
           className={cn(
-            'flex h-[34px] items-center gap-2 rounded-[10px] px-3.5 text-[14px] font-semibold transition-[background-color,box-shadow] max-md:ml-auto',
+            'flex h-[34px] items-center gap-2 rounded-xl px-3.5 text-[14px] font-semibold transition-[background-color,box-shadow] max-md:ml-auto',
             v.pressCustomize
               ? 'bg-fs-blue-soft text-fs-blue-deep ring-[3px] ring-fs-blue/25'
               : 'bg-fs-page text-fs-ink',
@@ -203,7 +199,7 @@ export function StatsTableDemo({ week = SAMPLE_WEEK }: { week?: number }) {
       {/* Column picker — a popover over the table, so it rests on its shadow. */}
       <div
         className={cn(
-          'absolute right-3 top-[100px] w-[min(460px,calc(100%-24px))] rounded-[16px] bg-white p-5 shadow-fs-pop transition-[opacity,transform] sm:right-6',
+          'absolute right-3 top-[100px] w-[min(460px,calc(100%-24px))] rounded-2xl bg-white p-5 shadow-fs-pop transition-[opacity,transform] sm:right-6',
           v.open ? 'pointer-events-auto translate-y-0 opacity-100' : 'pointer-events-none -translate-y-2 opacity-0',
         )}
         aria-hidden={!v.open}
@@ -223,11 +219,11 @@ export function StatsTableDemo({ week = SAMPLE_WEEK }: { week?: number }) {
                 aria-checked={on}
                 tabIndex={v.open ? 0 : -1}
                 onClick={() => toggle(c.key)}
-                className="flex h-[38px] items-center gap-2.5 rounded-[10px] px-2 text-left hover:bg-fs-page"
+                className="flex h-[38px] items-center gap-2.5 rounded-xl px-2 text-left hover:bg-fs-page"
               >
                 <span
                   className={cn(
-                    'flex size-5 flex-none items-center justify-center rounded-[6px] border-[1.5px] text-[12px] font-extrabold transition-colors duration-150',
+                    'flex size-5 flex-none items-center justify-center rounded border-[1.5px] text-[12px] font-extrabold transition-colors duration-150',
                     on ? 'border-fs-blue bg-fs-blue text-white' : 'border-fs-fill-off bg-white text-transparent',
                   )}
                 >

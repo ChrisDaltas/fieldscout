@@ -108,6 +108,7 @@ export function StandingsTable({
         </p>
       )}
 
+      <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
       <Table className="text-[11px]">
         <TableHeader>
           <TableRow>
@@ -139,7 +140,7 @@ export function StandingsTable({
                 <TableCell className="fs-num text-right text-[10px] font-semibold text-n-6">{row.rank}</TableCell>
                 <TableCell>
                   <span className="flex items-center gap-2">
-                    <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded-[5px]" />
+                    <Crest name={row.name} src={null} className="h-[17px] w-[17px] rounded" />
                     {/* The one list of every franchise with its id in hand —
                         so it is the commissioner's index into the team pages
                         (§16.1). `doc.league_id` is 117's own; no new prop.
@@ -195,6 +196,7 @@ export function StandingsTable({
           })}
         </TableBody>
       </Table>
+      </div>
 
       {overridesUnknown && (
         <p role="status" className="text-[11px] font-semibold text-ink" data-overrides-unknown>

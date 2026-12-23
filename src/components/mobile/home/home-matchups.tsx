@@ -46,8 +46,8 @@ export function HomeMatchups() {
       <HomeSectionTitle title="Matchups" className="mt-6" right={<WeekLabel leagues={list} />} />
       {leagues.isPending ? (
         <div className="mt-[10px] flex flex-col gap-[10px]" aria-busy="true" aria-label="Loading your leagues">
-          <span className="block h-[141px] rounded-[18px] bg-m-b1" />
-          <span className="block h-16 rounded-[18px] bg-m-b1" />
+          <span className="block h-[141px] rounded-3xl bg-m-b1" />
+          <span className="block h-16 rounded-3xl bg-m-b1" />
         </div>
       ) : leagues.isError ? (
         <HomeNote tone="error" action={{ label: 'Try again', onClick: () => void leagues.refetch() }}>
@@ -100,7 +100,7 @@ export function LeagueCard({
   const onLeagues = variant === 'leagues'
   const subParts = onLeagues ? leaguesCardSub(card.sub, league.my_role) : null
   const status = onLeagues ? leagueStatusPill(league.status) : null
-  const cls = 'flex flex-col gap-3 rounded-[18px] bg-m-b1 p-[14px] active:bg-m-b2h'
+  const cls = 'flex flex-col gap-3 rounded-3xl bg-m-b1 p-[14px] active:bg-m-b2h'
   const body = (
     <>
       <span className="flex items-center gap-[10px]">
@@ -112,7 +112,7 @@ export function LeagueCard({
           text={initials(league.name)}
           src={league.avatar_url}
           sizeClass="size-9"
-          radiusClass="rounded-[10px]"
+          radiusClass="rounded-xl"
           colorClass={leagueAvClass(index)}
           fgClass="text-inherit"
           textClass="text-[13px] leading-[16px]"
@@ -147,7 +147,7 @@ export function LeagueCard({
             pill's shape in the green tint, with the League tab's live dot. */}
         {card.phase === 'draft-live' && (
           <span className="flex h-6 flex-none items-center gap-[5px] whitespace-nowrap rounded-pill bg-m-gg px-[10px] text-[11px] font-semibold text-m-tg">
-            <span className="size-1.5 rounded-full bg-current motion-safe:animate-pulse" aria-hidden />
+            <span className="size-1.5 rounded-full bg-current animate-pulse" aria-hidden />
             Draft live
           </span>
         )}
@@ -273,7 +273,7 @@ export function JoinOrCreate() {
       <button
         type="button"
         onClick={() => setChooser(true)}
-        className="mt-[10px] flex h-11 w-full items-center justify-center gap-1.5 rounded-[14px] border-[1.5px] border-m-b3s text-[14px] font-semibold leading-[17px] text-m-t1"
+        className="mt-[10px] flex h-11 w-full items-center justify-center gap-1.5 rounded-2xl bg-m-b2 text-[14px] font-semibold leading-[17px] text-m-t1"
       >
         <svg viewBox="0 0 16 16" width={12} height={12} fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
           <path d="M8 3v10M3 8h10" />
@@ -294,7 +294,7 @@ export function JoinOrCreate() {
 
 function ChooserRow({ title, sub, onClick }: { title: string; sub: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-[14px] bg-m-b1 p-[14px] text-left active:bg-m-b2h">
+    <button type="button" onClick={onClick} className="flex w-full items-center gap-3 rounded-2xl bg-m-b1 p-[14px] text-left active:bg-m-b2h">
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[15px] font-semibold leading-[19px] text-m-t1">{title}</span>
         <span className="text-[12px] font-medium leading-[15px] text-m-t3">{sub}</span>

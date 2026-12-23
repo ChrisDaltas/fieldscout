@@ -597,7 +597,7 @@ export function RankingEditor({
         ) : loading ? (
           <div className="flex flex-col gap-1.5 pt-2.5" aria-busy="true" aria-label="Loading ranking">
             {Array.from({ length: 10 }, (_, i) => (
-              <div key={i} className="h-[46px] rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-[46px] rounded-2xl bg-m-b1" />
             ))}
           </div>
         ) : (
@@ -660,7 +660,7 @@ export function RankingEditor({
               {dragPlayer ? (
                 // A drag ghost genuinely floats over the list — the elevation
                 // rule's overlay exception, so it keeps a resting shadow.
-                <div className="rounded-[10px] bg-m-b0 shadow-m-menu">
+                <div className="rounded-xl bg-m-b1 shadow-m-menu">
                   <PlayerLine
                     rank={dragRank}
                     player={dragPlayer}
@@ -706,7 +706,7 @@ export function RankingEditor({
                 setSheet(null)
               }}
               className={cn(
-                'flex h-[44px] items-center justify-center rounded-[12px] px-2.5 text-[14px] font-semibold',
+                'flex h-[44px] items-center justify-center rounded-xl px-2.5 text-[14px] font-semibold',
                 scoring === o.key ? 'bg-m-ink text-white' : 'bg-m-b2 text-m-t1',
               )}
             >
@@ -746,7 +746,7 @@ export function RankingEditor({
             <button
               type="button"
               onClick={() => setConfirmLeave(false)}
-              className="flex h-12 items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white"
+              className="flex h-12 items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white"
             >
               Keep editing
             </button>
@@ -761,7 +761,7 @@ export function RankingEditor({
                 setConfirmLeave(false)
                 onBack()
               }}
-              className="flex h-12 items-center justify-center rounded-[14px] bg-m-b2 text-[15px] font-semibold text-m-red disabled:text-m-t4"
+              className="flex h-12 items-center justify-center rounded-2xl bg-m-b2 text-[15px] font-semibold text-m-red disabled:text-m-t4"
             >
               Discard
             </button>
@@ -812,7 +812,7 @@ function DragRow({
       }}
       {...drag.listeners}
       className={cn(
-        'relative touch-manipulation select-none rounded-[10px] [-webkit-touch-callout:none]',
+        'relative touch-manipulation select-none rounded-xl [-webkit-touch-callout:none]',
         dimmed && 'opacity-40',
       )}
     >
@@ -852,7 +852,7 @@ function PlayerLine({
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate text-[14px] font-semibold text-m-t1">{shortPlayerName(player.full_name, player.position)}</span>
         <span className="flex min-w-0 items-center gap-[5px] overflow-hidden whitespace-nowrap text-[11px] font-medium text-m-t3">
-          <MPosChip pos={player.position} className="h-4 min-w-0 rounded-[4px] px-[5px] text-[9.5px]" />
+          <MPosChip pos={player.position} className="h-4 min-w-0 rounded-sm px-[5px] text-[9.5px]" />
           {sub}
         </span>
       </span>
@@ -936,7 +936,7 @@ export function AddPlayersSheet({
   return (
     <MobileSheet open={open} onOpenChange={onOpenChange} title="Add players" subtitle={`${count} in your ranking`} action={{ label: 'Done' }}>
       <div className="sticky top-0 z-[1] flex flex-col gap-2 bg-m-b0 px-4 pb-2">
-        <label className="flex h-10 items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+        <label className="flex h-10 items-center gap-2 rounded-xl bg-m-b2 px-3">
           <svg viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" className="flex-none text-m-t4">
             <circle cx="7" cy="7" r="4.8" />
             <path d="M10.6 10.6L14 14" />
@@ -957,7 +957,7 @@ export function AddPlayersSheet({
       </div>
       <div className="px-4 pb-[30px]">
         {poolPending ? (
-          Array.from({ length: 6 }, (_, i) => <div key={i} className="my-1.5 h-[46px] rounded-[14px] bg-m-b1" />)
+          Array.from({ length: 6 }, (_, i) => <div key={i} className="my-1.5 h-[46px] rounded-2xl bg-m-b1" />)
         ) : list.length === 0 ? (
           <p className="py-9 text-center text-[13px] font-medium text-m-t3">
             {query ? `No players match “${q.trim()}”` : 'No players at this position'}

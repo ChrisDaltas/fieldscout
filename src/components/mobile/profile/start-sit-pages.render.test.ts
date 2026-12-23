@@ -254,7 +254,7 @@ describe('a question — the phone screen (gap list §4 item 112)', () => {
 
   it('loading is a card-shaped block, not "not here"', () => {
     const markup = question()
-    expect(markup).toMatch(/<span[^>]*aria-busy="true"[^>]*aria-label="Loading"[^>]*rounded-\[18px\][^>]*bg-m-b1/)
+    expect(markup).toMatch(/<span[^>]*aria-busy="true"[^>]*aria-label="Loading"[^>]*rounded-3xl[^>]*bg-m-b1/)
     expect(markup).not.toContain(START_SIT_QUESTION_COPY.missingTitle)
   })
 

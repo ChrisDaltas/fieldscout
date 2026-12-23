@@ -20,7 +20,7 @@ export default function LeagueLoading() {
       <div className="desk:hidden" data-by-layout>
         <MobileScreen>
           <div className="flex flex-col gap-2.5 px-3 pt-[18px]">
-            <div className="h-[132px] rounded-[18px] bg-m-b1" aria-hidden="true" />
+            <div className="h-[132px] rounded-3xl bg-m-b1" aria-hidden="true" />
             <SkeletonBlocks count={5} className="h-[52px]" />
           </div>
         </MobileScreen>

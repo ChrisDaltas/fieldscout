@@ -93,7 +93,7 @@ export function MobileStartSitQuestion({ questionId }: { questionId: string }) {
               className="py-16"
             />
           ) : (
-            <span aria-busy="true" aria-label="Loading" className="block h-[226px] rounded-[18px] bg-m-b1" />
+            <span aria-busy="true" aria-label="Loading" className="block h-[226px] rounded-3xl bg-m-b1" />
           )
         ) : data === null ? (
           <CenterNote

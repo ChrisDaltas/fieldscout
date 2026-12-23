@@ -123,7 +123,7 @@ export function ListsGrid({ tab }: { tab: 'mine' | 'saved' }) {
             <button
               type="button"
               onClick={() => setEditFolder(true)}
-              className="flex h-[30px] flex-none items-center gap-1 whitespace-nowrap rounded-pill border-[1.5px] border-m-b4 px-3 text-[12px] font-semibold text-m-t1 active:bg-m-b2"
+              className="flex h-[30px] flex-none items-center gap-1 whitespace-nowrap rounded-pill bg-m-b2 px-3 text-[12px] font-semibold text-m-t1 active:bg-m-b2"
             >
               <LIcon name="edit" size={11} stroke={1.8} />
               Edit folder
@@ -146,7 +146,7 @@ export function ListsGrid({ tab }: { tab: 'mine' | 'saved' }) {
         <div className="grid grid-cols-2 gap-x-2.5 gap-y-3.5 px-4 pb-6 pt-3.5" aria-busy="true" aria-label="Loading lists">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex flex-col gap-1.5">
-              <div className="aspect-square animate-pulse rounded-[14px] bg-m-b1" />
+              <div className="aspect-square animate-pulse rounded-2xl bg-m-b1" />
               <div className="h-3 w-3/4 animate-pulse rounded-md bg-m-b1" />
               <div className="h-2.5 w-1/2 animate-pulse rounded-md bg-m-b1" />
             </div>
@@ -211,7 +211,7 @@ function TrashDoor() {
       >
         <span
           aria-hidden
-          className="flex size-10 flex-none items-center justify-center rounded-[12px] bg-m-b2 text-m-t1"
+          className="flex size-10 flex-none items-center justify-center rounded-xl bg-m-b2 text-m-t1"
         >
           <LIcon name="trash" size={18} />
         </span>
@@ -247,7 +247,7 @@ function NewTile({ label, icon, onClick }: { label: string; icon: React.ReactNod
     <button
       type="button"
       onClick={onClick}
-      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-[14px] border-[1.5px] border-m-b4 text-accent active:bg-m-b1"
+      className="flex aspect-square flex-col items-center justify-center gap-2 rounded-2xl bg-m-b2 text-accent active:bg-m-b1"
     >
       <span className="flex size-10 items-center justify-center rounded-full bg-m-gb">{icon}</span>
       <span className="text-[13px] font-semibold">{label}</span>
@@ -260,7 +260,7 @@ function ListCard({ list, hasVideo, onOpen }: { list: ListWithTags; hasVideo: bo
   return (
     <div className="flex min-w-0 flex-col gap-1.5">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-col gap-1.5 text-left">
-        <span className={cn('relative block aspect-square w-full overflow-hidden rounded-[14px]', coverClass(list))}>
+        <span className={cn('relative block aspect-square w-full overflow-hidden rounded-2xl', coverClass(list))}>
           {list.thumbnail_url ? (
             <CoverImage src={list.thumbnail_url} />
           ) : (

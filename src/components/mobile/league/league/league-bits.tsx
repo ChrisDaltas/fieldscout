@@ -192,7 +192,7 @@ export function SkeletonBlocks({ count, className }: { count: number; className:
   return (
     <div className="flex flex-col gap-2.5" aria-busy="true" aria-label="Loading">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className={cn('animate-pulse rounded-[14px] bg-m-b1', className)} />
+        <div key={i} className={cn('animate-pulse rounded-2xl bg-m-b1', className)} />
       ))}
     </div>
   )
@@ -204,7 +204,7 @@ export function StatusLine({ children, tone = 'neutral' }: { children: React.Rea
     <p
       role="status"
       className={cn(
-        'rounded-[12px] px-3 py-2 text-[12px] font-medium',
+        'rounded-xl px-3 py-2 text-[12px] font-medium',
         tone === 'caution' ? 'bg-m-go text-m-to' : 'bg-m-b1 text-m-t3',
       )}
     >

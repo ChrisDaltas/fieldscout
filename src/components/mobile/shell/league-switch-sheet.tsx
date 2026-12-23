@@ -75,7 +75,7 @@ function SwitchRow({
       type="button"
       onClick={() => onPick(card.teamName)}
       aria-current={on ? 'true' : undefined}
-      className={cn('flex min-h-[60px] items-center gap-3 rounded-[14px] p-2 text-left active:bg-m-b2', on && 'bg-m-b1')}
+      className={cn('flex min-h-[60px] items-center gap-3 rounded-2xl p-2 text-left active:bg-m-b2', on && 'bg-m-b1')}
       data-switch-league={league.id}
     >
       <MessagesAvatar

@@ -167,7 +167,7 @@ export function PlayerSidebar({
         className={cn('space-y-2.5 p-3', !frameless && 'border-b border-n-4')}
       >
         <div className="flex items-center gap-2">
-          <div className="flex h-input flex-1 items-center gap-1.5 rounded-pill bg-surface-control px-3 transition-shadow focus-within:bg-white focus-within:shadow-field">
+          <div className="flex h-input flex-1 items-center gap-1.5 rounded-md bg-surface-sunken px-3 shadow-well transition-shadow focus-within:bg-white focus-within:shadow-field">
             <Icon name="search" size={13} className="shrink-0 text-n-3" />
             <input
               type="text"

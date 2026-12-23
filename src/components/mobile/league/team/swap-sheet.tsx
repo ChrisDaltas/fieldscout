@@ -33,7 +33,7 @@ export function SwapSheet({
     <MobileSheet open={open} onOpenChange={onOpenChange} title="Swap player">
       {options && (
         <div className="px-3 pb-2" data-swap-sheet>
-          <div className="rounded-[14px] bg-m-b1 p-0.5">
+          <div className="rounded-2xl bg-m-b1 p-0.5">
             <SheetRow
               slot={options.selected.slot}
               player={options.selected.player}

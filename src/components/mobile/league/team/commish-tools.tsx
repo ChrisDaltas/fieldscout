@@ -43,7 +43,7 @@ import { posCode } from './team-ops'
  * input anywhere (Q66).
  */
 
-const FIELD = 'h-10 min-w-0 rounded-[12px] bg-m-b0 px-3 text-[14px] font-medium text-m-t1 outline-none placeholder:text-m-t5 focus:shadow-m-select disabled:opacity-50'
+const FIELD = 'h-10 min-w-0 rounded-xl bg-m-b0 px-3 text-[14px] font-medium text-m-t1 outline-none placeholder:text-m-t5 focus:shadow-m-select disabled:opacity-50'
 const PILL = 'flex h-8 flex-none items-center justify-center rounded-pill px-3 text-[13px] font-semibold disabled:opacity-40'
 const PILL_QUIET = cn(PILL, 'bg-m-b0 text-m-t1 active:bg-m-b2h')
 const PILL_BLUE = cn(PILL, 'bg-accent text-white active:bg-accent-strong')
@@ -57,7 +57,7 @@ const TONE: Record<ToolOutcome<string>['tone'], string> = {
 
 function Refusal({ text, marker }: { text: string; marker: string }) {
   return (
-    <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr" {...{ [marker]: '' }}>
+    <p role="alert" className="rounded-xl bg-m-gr px-3 py-2 text-[13px] font-medium text-m-tr" {...{ [marker]: '' }}>
       {text}
     </p>
   )
@@ -65,7 +65,7 @@ function Refusal({ text, marker }: { text: string; marker: string }) {
 
 function Outcome({ said, extra, marker }: { said: ToolOutcome<string>; extra?: string | null; marker: string }) {
   return (
-    <div role="status" className={cn('flex flex-col gap-1 rounded-[12px] px-3 py-2 text-[13px] font-medium', TONE[said.tone])} {...{ [marker]: said.branch }}>
+    <div role="status" className={cn('flex flex-col gap-1 rounded-xl px-3 py-2 text-[13px] font-medium', TONE[said.tone])} {...{ [marker]: said.branch }}>
       <span>{said.text}</span>
       {extra && <span className="text-[12px] font-medium text-m-t3">{extra}</span>}
     </div>
@@ -357,11 +357,11 @@ export function MRosterTools({
           <p className="text-[12px] font-medium text-m-t3">{ADD_SEARCH_HINT}</p>
         ) : players.isPending ? (
           <div className="flex flex-col gap-1.5" aria-busy="true" data-skeleton="add-candidates">
-            <div className="h-9 rounded-[10px] bg-m-b0" />
-            <div className="h-9 rounded-[10px] bg-m-b0" />
+            <div className="h-9 rounded-xl bg-m-b0" />
+            <div className="h-9 rounded-xl bg-m-b0" />
           </div>
         ) : players.isError ? (
-          <div role="alert" className="flex items-center gap-2 rounded-[12px] bg-m-gr px-3 py-2" data-add-problem>
+          <div role="alert" className="flex items-center gap-2 rounded-xl bg-m-gr px-3 py-2" data-add-problem>
             <p className="min-w-0 flex-1 text-[13px] font-medium text-m-tr">Couldn’t search players — this is a failed read, not an empty result.</p>
             <button type="button" onClick={() => void players.refetch()} className={PILL_QUIET}>
               Retry

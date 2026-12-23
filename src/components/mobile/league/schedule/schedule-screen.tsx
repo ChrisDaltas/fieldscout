@@ -213,7 +213,7 @@ function ScheduleScreen({ leagueId, detail }: { leagueId: string; detail: League
         {isCommish && weeks.length > 0 && (
           <Link
             href={scheduleConsoleHref(leagueId)}
-            className="flex min-h-[52px] items-center gap-3 rounded-[14px] bg-m-b1 px-3.5 py-2.5 active:bg-m-b2"
+            className="flex min-h-[52px] items-center gap-3 rounded-2xl bg-m-b1 px-3.5 py-2.5 active:bg-m-b2"
             data-schedule-commish
           >
             <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -279,7 +279,7 @@ function WeekCard({
   return (
     <section
       aria-label={`Week ${week.week}`}
-      className="overflow-hidden rounded-[16px] bg-m-b1"
+      className="overflow-hidden rounded-2xl bg-m-b1"
       data-week={week.week}
       data-week-kind={week.kind}
       data-current={week.isCurrent || undefined}

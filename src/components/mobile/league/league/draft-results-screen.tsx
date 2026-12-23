@@ -208,7 +208,6 @@ export function DraftResultsBody({
           label="Draft results view"
           className="gap-0 rounded-pill p-[3px]"
           itemClassName="h-[30px] rounded-pill text-[13px] font-semibold text-m-t1 transition-none"
-          shadow="m-seg-3"
         />
       </div>
       {byTeam ? (
@@ -308,10 +307,10 @@ export function RowsSkeleton() {
     <div aria-busy="true" aria-label="Loading">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="flex items-center gap-2.5 border-b border-m-b2 py-2">
-          <span className="h-3 w-7 flex-none animate-pulse rounded-[4px] bg-m-b1" />
+          <span className="h-3 w-7 flex-none animate-pulse rounded-sm bg-m-b1" />
           <span className="size-[34px] flex-none animate-pulse rounded-full bg-m-b1" />
-          <span className="h-4 flex-1 animate-pulse rounded-[6px] bg-m-b1" />
-          <span className="h-3 w-20 flex-none animate-pulse rounded-[4px] bg-m-b1" />
+          <span className="h-4 flex-1 animate-pulse rounded bg-m-b1" />
+          <span className="h-3 w-20 flex-none animate-pulse rounded-sm bg-m-b1" />
         </div>
       ))}
     </div>

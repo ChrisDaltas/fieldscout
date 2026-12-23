@@ -140,7 +140,7 @@ export function AskScoutDuo({ week }: { week?: number }) {
             aria-label={`Show ${p.title}`}
             aria-current={active === i}
             className={cn(
-              'h-2 rounded-[4px] transition-[width,background-color] duration-300',
+              'h-2 rounded-sm transition-[width,background-color] duration-300',
               active === i ? 'w-7 bg-fs-ink' : 'w-2 bg-fs-fill-off',
             )}
           />

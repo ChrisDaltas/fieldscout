@@ -27,13 +27,13 @@ interface WeekTabsProps {
 
 // v7 segmented control (FSSegmented7, matching `Segment` in ui/tabs): a grey
 // pill track; the selected week is a white pill with its contact shadow
-// (`shadow-seg` is part of the control's form, not elevation). Locked weeks
+// (`shadow-key` is part of the control's form, not elevation). Locked weeks
 // read lighter but stay reachable.
 function tabClass(active: boolean, locked: boolean) {
   return cn(
     'inline-flex h-tab shrink-0 items-center justify-center whitespace-nowrap rounded-pill px-[9px] text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
     active
-      ? 'bg-white text-ink shadow-seg'
+      ? 'bg-white bg-key text-ink shadow-key'
       : locked
         ? 'text-n-6 hover:bg-black/5 hover:text-n-2'
         : 'text-n-2 hover:bg-black/5 hover:text-ink',
@@ -63,7 +63,7 @@ export function WeekTabs({
       role="tablist"
       aria-label="Rankings week"
       className={cn(
-        'flex w-fit max-w-full items-center gap-[2px] overflow-x-auto rounded-pill bg-surface-control p-[3px] scrollbar-none',
+        'flex w-fit max-w-full items-center gap-[2px] overflow-x-auto rounded-pill bg-surface-pressed p-[3px] shadow-well scrollbar-none',
         className,
       )}
     >

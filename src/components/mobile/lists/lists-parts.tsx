@@ -275,7 +275,7 @@ const YOUTUBE_MARK = {
   /** 32×22 — over a list's video thumbnail (List view). */
   md: { box: 'h-[22px] w-8 rounded', play: 10 },
   /** 40×28, radius 8 — over the Community detail's video thumbnail. */
-  lg: { box: 'h-7 w-10 rounded-[8px]', play: 12 },
+  lg: { box: 'h-7 w-10 rounded-md', play: 12 },
 } as const
 
 /**
@@ -436,7 +436,7 @@ export function DiscardSheet({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex h-12 items-center justify-center rounded-[14px] bg-accent text-[15px] font-semibold text-white active:bg-accent-strong"
+            className="flex h-12 items-center justify-center rounded-2xl bg-accent text-[15px] font-semibold text-white active:bg-accent-strong"
           >
             Keep editing
           </button>
@@ -446,7 +446,7 @@ export function DiscardSheet({
               onOpenChange(false)
               onDiscard()
             }}
-            className="flex h-12 items-center justify-center rounded-[14px] bg-m-b2 text-[15px] font-semibold text-m-red active:bg-m-b2h"
+            className="flex h-12 items-center justify-center rounded-2xl bg-m-b2 text-[15px] font-semibold text-m-red active:bg-m-b2h"
           >
             Discard
           </button>

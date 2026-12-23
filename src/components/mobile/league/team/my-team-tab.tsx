@@ -215,7 +215,7 @@ export function MyTeamTab({ leagueId, teamId, detail }: { leagueId: string; team
 
       {/* A. Team summary card */}
       <div className="px-3 pt-3">
-        <div className="flex flex-col gap-3 rounded-[18px] bg-m-b1 px-[14px] pb-[10px] pt-[14px]" data-team-card>
+        <div className="flex flex-col gap-3 rounded-3xl bg-m-b1 px-[14px] pb-[10px] pt-[14px]" data-team-card>
           <div className="flex items-center gap-[10px]">
             <TeamAvatar teamId={teamId} name={team.name} teamIds={order} myTeamId={teamId} size={44} fontSize={15} />
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -258,7 +258,7 @@ export function MyTeamTab({ leagueId, teamId, detail }: { leagueId: string; team
                   <span className="text-[11px] font-semibold">{a.label}</span>
                 </>
               )
-              const cls = cn('flex h-[52px] flex-col items-center justify-center gap-1 rounded-[12px] bg-m-b0 active:bg-m-b2h', a.closed && 'opacity-40')
+              const cls = cn('flex h-[52px] flex-col items-center justify-center gap-1 rounded-xl bg-m-b0 active:bg-m-b2h', a.closed && 'opacity-40')
               return a.href ? (
                 <Link key={a.key} href={a.href} className={cls} data-quick-action={a.key}>
                   {inner}
@@ -275,9 +275,9 @@ export function MyTeamTab({ leagueId, teamId, detail }: { leagueId: string; team
 
       {rosters.isPending || schedule.isPending || lineup.isPending ? (
         <div className="flex flex-col gap-2 px-3 pt-[18px]" aria-busy="true" data-skeleton="lineup">
-          <div className="mx-1 h-10 w-40 rounded-[10px] bg-m-b1" />
+          <div className="mx-1 h-10 w-40 rounded-xl bg-m-b1" />
           {Array.from({ length: 9 }, (_, i) => (
-            <div key={i} className="h-[58px] rounded-[14px] bg-m-b1" />
+            <div key={i} className="h-[58px] rounded-2xl bg-m-b1" />
           ))}
         </div>
       ) : rosters.isError && !rosters.data ? (
@@ -355,7 +355,7 @@ export function MyTeamTab({ leagueId, teamId, detail }: { leagueId: string; team
 
 function Banner({ children, tone = 'orange' }: { children: React.ReactNode; tone?: 'orange' | 'green' }) {
   return (
-    <p role="status" className={cn('mx-3 mt-3 rounded-[12px] px-3 py-2 text-[12px] font-medium', tone === 'green' ? 'bg-m-gg text-m-tg' : 'bg-m-go text-m-to')}>
+    <p role="status" className={cn('mx-3 mt-3 rounded-xl px-3 py-2 text-[12px] font-medium', tone === 'green' ? 'bg-m-gg text-m-tg' : 'bg-m-go text-m-to')}>
       {children}
     </p>
   )

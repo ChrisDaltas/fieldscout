@@ -51,7 +51,7 @@ import {
  */
 
 const BODY = 'flex flex-col gap-4 px-5 pb-3'
-const FOOT_BUTTON = 'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold'
+const FOOT_BUTTON = 'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold'
 const PRIMARY = cn(FOOT_BUTTON, 'bg-accent text-white active:bg-accent-strong disabled:bg-m-b3s disabled:text-m-t3')
 const QUIET = cn(FOOT_BUTTON, 'bg-m-b2 text-m-t1 active:bg-m-b2h disabled:opacity-50')
 
@@ -341,7 +341,7 @@ function RemixPlan({
       )}
       <div className="flex flex-col gap-2" data-remix-weeks>
         {weeks.map((w) => (
-          <section key={w.week} aria-label={`Week ${w.week}`} className="rounded-[14px] bg-m-b1 px-3.5 py-2.5" data-week={w.week}>
+          <section key={w.week} aria-label={`Week ${w.week}`} className="rounded-2xl bg-m-b1 px-3.5 py-2.5" data-week={w.week}>
             <div className="flex items-center justify-between gap-2 pb-1">
               <h3 className="text-[14px] font-semibold tabular-nums text-m-t1">Week {w.week}</h3>
               <span className="text-[12px] font-medium tabular-nums text-m-t3">{w.changed === 0 ? 'No change' : `${w.changed} changed`}</span>

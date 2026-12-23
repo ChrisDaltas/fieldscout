@@ -110,9 +110,9 @@ export function TradeDetailOverlay({
         <DetailBody key={trade.id} leagueId={leagueId} detail={detail} trade={trade} evaluatedAt={trades.data?.evaluated_at ?? null} lockBehavior={trades.data?.settings.trade_lock_behavior ?? detail.settings.trade_lock_behavior} review={trades.data?.settings.trade_review ?? detail.settings.trade_review} onClose={onClose} onCounter={onCounter} />
       ) : trades.isPending ? (
         <MOverlayScroll className="flex flex-col gap-5 px-4 pt-1">
-          <div className="h-8 w-40 rounded-[10px] bg-m-b1" />
-          <div className="h-36 rounded-[14px] bg-m-b1" />
-          <div className="h-36 rounded-[14px] bg-m-b1" />
+          <div className="h-8 w-40 rounded-xl bg-m-b1" />
+          <div className="h-36 rounded-2xl bg-m-b1" />
+          <div className="h-36 rounded-2xl bg-m-b1" />
         </MOverlayScroll>
       ) : (
         <div className="flex flex-col items-center gap-3 px-6 py-10 text-center" role="alert">
@@ -267,7 +267,7 @@ function DetailBody({
           </span>
           <StatusPill pill={sidePill(trade, ref.team_id)} />
         </div>
-        <div className="grid grid-cols-2 overflow-hidden rounded-[14px] bg-m-b1">
+        <div className="grid grid-cols-2 overflow-hidden rounded-2xl bg-m-b1">
           <div className="flex min-w-0 flex-col gap-2 border-r border-m-b3s px-3 pb-3 pt-[10px]">
             <span className="text-[11px] font-semibold text-m-green">Receives</span>
             {receives.map((a) => (
@@ -311,12 +311,12 @@ function DetailBody({
         {sideBlock(mine, 1)}
         {sideBlock(theirs, 2)}
 
-        {trade.note && <p className="rounded-[14px] bg-m-b1 px-3 py-2.5 text-[13px] font-medium italic text-m-t2">“{trade.note}”</p>}
+        {trade.note && <p className="rounded-2xl bg-m-b1 px-3 py-2.5 text-[13px] font-medium italic text-m-t2">“{trade.note}”</p>}
 
         {status.detail && trade.status !== 'proposed' && <p className="text-[12px] font-medium text-m-t3" data-trade-detail>{status.detail}</p>}
 
         {tally && trade.tally && (
-          <div className="flex flex-col gap-0.5 rounded-[14px] bg-m-b1 px-3 py-2.5" data-trade-tally>
+          <div className="flex flex-col gap-0.5 rounded-2xl bg-m-b1 px-3 py-2.5" data-trade-tally>
             <p className="text-[13px] font-semibold">{tally.count}</p>
             <p className="text-[12px] font-medium text-m-t3">{tally.rule}</p>
             {tally.mine && <p className="text-[12px] font-medium">{tally.mine}</p>}
@@ -327,7 +327,7 @@ function DetailBody({
         {lockedNames.length > 0 && trade.in_flight && <p className="text-[12px] font-medium text-m-t3">{lockedAssetTitle(lockBehavior)}</p>}
 
         {gate && gate.reason && gate.state !== 'checking' && (
-          <p className="rounded-[14px] bg-m-go px-3 py-2.5 text-[12px] font-medium text-m-to" role="status" data-accept-gate={gate.state}>
+          <p className="rounded-2xl bg-m-go px-3 py-2.5 text-[12px] font-medium text-m-to" role="status" data-accept-gate={gate.state}>
             {gate.reason}
           </p>
         )}
@@ -352,7 +352,7 @@ function DetailBody({
                       type="button"
                       aria-pressed={on}
                       onClick={() => setAcceptDrops((d) => (d.includes(p.player_id) ? d.filter((x) => x !== p.player_id) : [...d, p.player_id]))}
-                      className={cn('flex min-w-0 flex-col gap-px rounded-[12px] px-[10px] py-2 text-left', on ? 'bg-m-gr ring-[1.5px] ring-inset ring-m-tr' : 'bg-m-b1')}
+                      className={cn('flex min-w-0 flex-col gap-px rounded-xl px-[10px] py-2 text-left', on ? 'bg-m-gr ring-[1.5px] ring-inset ring-m-tr' : 'bg-m-b1')}
                     >
                       <span className={cn('text-[10px] font-semibold', posTextClass(p.position))}>
                         {posCode(p.position)} · {p.nfl_team ?? 'FA'}
@@ -366,7 +366,7 @@ function DetailBody({
         )}
 
         {refusal && !recipientOverflows && (
-          <p role="alert" className="rounded-[14px] bg-m-gr px-3 py-2.5 text-[13px] font-medium text-m-tr">
+          <p role="alert" className="rounded-2xl bg-m-gr px-3 py-2.5 text-[13px] font-medium text-m-tr">
             {userFacingMessage(refusal)}
           </p>
         )}
@@ -474,7 +474,7 @@ function DetailBody({
 
       <MobileSheet open={confirmForce} onOpenChange={(o) => !o && !commish.isPending && setConfirmForce(false)} title={COMMISH_CONFIRM_TITLE} subtitle={COMMISH_CONFIRM_COPY}>
         <div className="flex flex-col gap-3 px-5 pb-2">
-          <ul className="flex flex-col gap-1 rounded-[14px] bg-m-b1 px-3 py-2.5 text-[13px] font-medium">
+          <ul className="flex flex-col gap-1 rounded-2xl bg-m-b1 px-3 py-2.5 text-[13px] font-medium">
             {commishConfirmLines(trade).map((line) => (
               <li key={line}>{line}</li>
             ))}

@@ -32,10 +32,10 @@ export default function AppLoading() {
       <div className="desk:hidden" data-by-layout>
         <MobileScreen>
           <div className="flex flex-col gap-[10px] px-4 pt-[18px]" aria-busy="true" aria-label="Loading">
-            <span className="block h-[141px] rounded-[18px] bg-m-b1" />
-            <span className="block h-16 rounded-[18px] bg-m-b1" />
-            <span className="block h-12 rounded-[14px] bg-m-b1" />
-            <span className="block h-12 rounded-[14px] bg-m-b1" />
+            <span className="block h-[141px] rounded-3xl bg-m-b1" />
+            <span className="block h-16 rounded-3xl bg-m-b1" />
+            <span className="block h-12 rounded-2xl bg-m-b1" />
+            <span className="block h-12 rounded-2xl bg-m-b1" />
           </div>
         </MobileScreen>
       </div>

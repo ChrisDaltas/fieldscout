@@ -91,7 +91,7 @@ export function AttachLeagueSheet({
               onClick={submit}
               disabled={!selected || attach.isPending}
               className={cn(
-                'flex h-12 w-full items-center justify-center rounded-[14px] text-[15px] font-semibold',
+                'flex h-12 w-full items-center justify-center rounded-2xl text-[15px] font-semibold',
                 selected ? 'bg-accent text-white active:bg-accent-strong' : 'bg-m-b3s text-m-t3',
               )}
             >
@@ -111,7 +111,7 @@ export function AttachLeagueSheet({
       ) : loading ? (
         <div className="flex flex-col gap-2 px-4 pb-2" aria-busy="true" aria-label="Loading your leagues">
           {[0, 1, 2].map((i) => (
-            <div key={i} className="h-12 animate-pulse rounded-[14px] bg-m-b1" />
+            <div key={i} className="h-12 animate-pulse rounded-2xl bg-m-b1" />
           ))}
         </div>
       ) : options.length === 0 ? (

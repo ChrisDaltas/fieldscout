@@ -299,7 +299,7 @@ function WeekCards({
  *  is in (there is no live or projected median), on the design's cream. */
 function MedianCard({ median }: { median: number | null }) {
   return (
-    <div className="flex items-center gap-2.5 rounded-[16px] bg-m-median p-3" data-median-card>
+    <div className="flex items-center gap-2.5 rounded-2xl bg-m-median p-3" data-median-card>
       <span aria-hidden="true" className="flex size-8 flex-none items-center justify-center rounded-full bg-warn text-[13px] font-semibold text-white">
         M
       </span>
@@ -396,7 +396,7 @@ function MatchupCard({
       )}
     </>
   )
-  const className = 'grid grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] items-center gap-2 rounded-[16px] bg-m-b1 p-3'
+  const className = 'grid grid-cols-[minmax(0,1fr)_26px_minmax(0,1fr)] items-center gap-2 rounded-2xl bg-m-b1 p-3'
   if (door === 'teams') {
     return (
       <div className={className} data-matchup={row.id} data-mine={mine || undefined}>
@@ -490,7 +490,7 @@ function Leaderboard({
 }) {
   const rows = leaderboardRows(doc)
   return (
-    <section className="overflow-hidden rounded-[16px] bg-m-b1" aria-label={LEADERBOARD_TITLE}>
+    <section className="overflow-hidden rounded-2xl bg-m-b1" aria-label={LEADERBOARD_TITLE}>
       <p className="px-3 pb-1 pt-3 text-[12px] font-semibold text-m-t3">{LEADERBOARD_TITLE}</p>
       {rows.length === 0 && <p className="px-3 pb-3 text-[13px] font-medium text-m-t3">No scores yet this week.</p>}
       {rows.map((r) => {

@@ -55,7 +55,7 @@ export function ConversationRow({
       <span className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <span className={cn('truncate text-[15px] leading-[19px]', unread ? 'font-semibold' : 'font-medium')}>{name}</span>
         {loading ? (
-          <span className="h-4 w-2/3 rounded-[6px] bg-m-b1" aria-hidden data-skeleton="preview" />
+          <span className="h-4 w-2/3 rounded bg-m-b1" aria-hidden data-skeleton="preview" />
         ) : (
           <span
             className={cn(
@@ -83,8 +83,8 @@ export function ConversationRowSkeleton() {
     <div className="flex h-[72px] items-center gap-3 px-4" aria-hidden data-skeleton="conversation">
       <span className="size-[52px] flex-none rounded-full bg-m-b1" />
       <span className="flex min-w-0 flex-1 flex-col gap-2">
-        <span className="h-3.5 w-1/3 rounded-[6px] bg-m-b1" />
-        <span className="h-3 w-2/3 rounded-[6px] bg-m-b1" />
+        <span className="h-3.5 w-1/3 rounded bg-m-b1" />
+        <span className="h-3 w-2/3 rounded bg-m-b1" />
       </span>
     </div>
   )
@@ -164,7 +164,7 @@ export function LeagueBoardRow({
           text={initials(league.name)}
           src={league.avatar_url}
           sizeClass="size-[52px]"
-          radiusClass="rounded-[16px]"
+          radiusClass="rounded-2xl"
           colorClass={leagueAvClass(index)}
           fgClass="text-inherit"
           textClass="text-[16px]"

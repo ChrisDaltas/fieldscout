@@ -267,7 +267,7 @@ export function CommandPalette() {
                   )
                 }
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-surface-control text-ink">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-control text-ink">
                   <Icon name="list" size={12} className="!size-3" />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-px">
@@ -317,7 +317,7 @@ export function CommandPalette() {
               value={`${target.label} ${target.keywords ?? ''} ${target.href}`}
               onSelect={() => navigate(target.href)}
             >
-              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] bg-surface-control text-ink">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-surface-control text-ink">
                 <Icon name={target.icon} size={12} className="!size-3" />
               </span>
               <span>{target.label}</span>

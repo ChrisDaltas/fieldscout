@@ -126,7 +126,7 @@ function ClaimEditBody({
   if ((rosters.isPending && !rosters.data) || rosterSize === null) {
     return (
       <div className="flex flex-col gap-2 px-5 pb-2" data-claim-edit="loading">
-        <div className="h-[44px] animate-pulse rounded-[12px] bg-m-b1" />
+        <div className="h-[44px] animate-pulse rounded-xl bg-m-b1" />
         <div className="h-[46px] animate-pulse rounded-pill bg-m-b1" />
       </div>
     )
@@ -237,7 +237,7 @@ function ClaimHead({ player, identity }: { player: WaiverClaimPlayer; identity: 
   const name = player.full_name ?? identity?.full_name ?? 'Unknown player'
   const sub = moveSub(player.position, player.nfl_team)
   return (
-    <div className="flex items-center gap-3 rounded-[14px] bg-m-b1 px-3 py-2.5" data-claim-head={player.player_id}>
+    <div className="flex items-center gap-3 rounded-2xl bg-m-b1 px-3 py-2.5" data-claim-head={player.player_id}>
       <MHeadshot player={{ id: player.player_id, full_name: name, team: player.nfl_team, position: player.position, headshot_url: identity?.headshot_url ?? null }} size={40} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[15px] font-semibold text-m-t1">{name}</span>

@@ -106,7 +106,7 @@ export function MobileMessagesList() {
       </div>
       <div className="flex-none px-4 pb-2.5">
         <h1 className="pb-2.5 text-[28px] font-semibold leading-[34px] tracking-[-0.03em] text-m-t1">Messages</h1>
-        <label className="flex h-[38px] items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+        <label className="flex h-[38px] items-center gap-2 rounded-xl bg-m-b2 px-3">
           <svg
             viewBox="0 0 16 16"
             width={15}

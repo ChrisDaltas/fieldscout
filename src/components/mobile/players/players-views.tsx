@@ -241,7 +241,7 @@ export function SheetView({ rows, cols, sort, action, actionSlots = 1, onOpen, o
               const c = row.cells[key] ?? BLANK
               return (
                 <div key={key} className="w-[50px] flex-none px-0.5">
-                  <div className={cn('flex h-6 items-center justify-center rounded-[6px] text-[12px] font-semibold tabular-nums', cellFg(c), cellBg(c, key === sort))}>
+                  <div className={cn('flex h-6 items-center justify-center rounded text-[12px] font-semibold tabular-nums', cellFg(c), cellBg(c, key === sort))}>
                     {c.text}
                   </div>
                 </div>

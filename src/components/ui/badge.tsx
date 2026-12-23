@@ -113,8 +113,8 @@ const FilterChip = React.forwardRef<HTMLButtonElement, FilterChipProps>(
       className={cn(
         "inline-flex h-btn-sm select-none items-center gap-1.5 whitespace-nowrap rounded-pill px-[9px] text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
         pressed
-          ? `bg-accent-soft text-accent-deep ${RING_BLUE}`
-          : "bg-surface-control text-n-2 hover:bg-surface-pressed",
+          ? "bg-accent-soft text-accent-deep shadow-key-down"
+          : "bg-surface-control text-n-2",
         className,
       )}
       {...props}

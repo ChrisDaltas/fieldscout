@@ -104,10 +104,6 @@ export function keepsGesture(target: SwipeTarget | null, panel: unknown): boolea
   return false
 }
 
-function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
-
 interface Drag {
   x: number
   y: number
@@ -138,7 +134,7 @@ export function attachSheetSwipe(panel: HTMLElement, onClose: () => void): () =>
   }
   const settle = () => {
     clearTimeout(settleTimer)
-    panel.style.transition = reducedMotion() ? 'none' : `transform ${SWIPE_SETTLE_MS}ms linear`
+    panel.style.transition = `transform ${SWIPE_SETTLE_MS}ms ease-out`
     panel.style.transform = ''
     settleTimer = setTimeout(() => {
       panel.style.transition = ''

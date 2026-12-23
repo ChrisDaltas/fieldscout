@@ -121,7 +121,7 @@ export function ScoringTemplatePicker({
       return (
         <div className={cn('flex flex-col gap-2', className)} aria-busy="true" aria-label="Loading scoring templates">
           {Array.from({ length: TEMPLATE_DISPLAY_ORDER.length }, (_, i) => (
-            <span key={i} className="block h-[118px] rounded-[14px] bg-m-b1" />
+            <span key={i} className="block h-[118px] rounded-2xl bg-m-b1" />
           ))}
         </div>
       )
@@ -191,7 +191,7 @@ export function ScoringTemplatePicker({
   if (cards.length === 0) {
     if (m) {
       return (
-        <div className={cn('flex flex-col gap-1 rounded-[14px] bg-m-b1 px-3.5 py-3', className)}>
+        <div className={cn('flex flex-col gap-1 rounded-2xl bg-m-b1 px-3.5 py-3', className)}>
           <p className="text-[14px] font-semibold text-m-t1">No scoring templates yet.</p>
           <p className="text-[12px] font-medium leading-[1.4] text-m-t3">
             The {TEMPLATE_DISPLAY_ORDER.length} league scoring templates ship with the database seed — if you&apos;re
@@ -332,7 +332,7 @@ function TemplateCardButton({
             onSelect()
           }
         }}
-        className={cn('flex flex-col gap-2 rounded-[14px] bg-m-b1 px-3.5 py-3 text-left', selected && 'shadow-m-select')}
+        className={cn('flex flex-col gap-2 rounded-2xl bg-m-b1 px-3.5 py-3 text-left', selected && 'shadow-m-select')}
         data-template-card={card.id}
       >
         <div className="flex w-full items-start gap-3">
@@ -521,7 +521,7 @@ function CompareTable({
     const pin = 'sticky left-0 z-[1] bg-m-b1'
     const sel = (card: TemplateCard) => card.id === selectedId && 'bg-m-gb'
     return (
-      <div className="overflow-x-auto rounded-[14px] bg-m-b1 scrollbar-none" data-compare-table>
+      <div className="overflow-x-auto rounded-2xl bg-m-b1 scrollbar-none" data-compare-table>
         <table className="w-full border-collapse text-[12px] text-m-t1">
           <thead>
             <tr className="border-b border-m-b3">
@@ -568,7 +568,7 @@ function CompareTable({
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-[11px]">
           <thead>
-            <tr className="border-b border-n-4">
+            <tr className="border-b border-n-4 bg-surface-sunken">
               <th className="min-w-36 px-3 py-2.5 text-left align-bottom">
                 <span className="text-[10px] font-semibold text-n-6">Category</span>
               </th>

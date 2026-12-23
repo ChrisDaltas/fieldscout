@@ -126,7 +126,7 @@ export function ShareLinkCard({
   const code = preferredShareCode(inviteSlug, inviteCode)
   const link = code ? buildJoinLink(origin, code) : null
   return (
-    <div className="flex flex-col rounded-[16px] bg-m-b1" data-share-link>
+    <div className="flex flex-col rounded-2xl bg-m-b1" data-share-link>
       <div className="flex flex-col gap-2 p-3.5">
         <div className="flex items-center gap-3">
           <span className="flex min-w-0 flex-1 flex-col gap-px">

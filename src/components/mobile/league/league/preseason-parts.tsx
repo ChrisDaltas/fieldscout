@@ -78,7 +78,7 @@ export function ManagersCard({ leagueId, detail }: { leagueId: string; detail: L
       {canManage && controls.shareLink && <ShareLinkCard inviteCode={detail.league.invite_code} inviteSlug={detail.league.invite_slug} />}
       {canManage && controls.linkClosedNote && <p className={cn(NOTE, 'px-1')}>{controls.linkClosedNote}</p>}
 
-      <ul className="flex flex-col rounded-[16px] bg-m-b1 px-3.5" aria-label="Seats">
+      <ul className="flex flex-col rounded-2xl bg-m-b1 px-3.5" aria-label="Seats">
         {model.seats.map((seat) => (
           <SeatRow
             key={seat.key}
@@ -99,8 +99,8 @@ export function ManagersCard({ leagueId, detail }: { leagueId: string; detail: L
         </p>
       )}
 
-      <Link href={membersPageHref(leagueId)} className="flex h-12 items-center gap-3 rounded-[14px] bg-m-b1 px-3 active:bg-m-b2h" data-door="members">
-        <span className="flex size-8 flex-none items-center justify-center rounded-[9px] bg-m-b2 text-m-t1">
+      <Link href={membersPageHref(leagueId)} className="flex h-12 items-center gap-3 rounded-2xl bg-m-b1 px-3 active:bg-m-b2h" data-door="members">
+        <span className="flex size-8 flex-none items-center justify-center rounded-md bg-m-b2 text-m-t1">
           <MIcon name="coowners" size={16} />
         </span>
         <span className="min-w-0 flex-1 text-[15px] font-semibold text-m-t1">{canManage ? 'Manage members' : 'Members'}</span>

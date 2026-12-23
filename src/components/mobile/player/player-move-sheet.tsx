@@ -64,7 +64,7 @@ export function PlayerMoveSheet({
     <MobileSheet open={open} onOpenChange={onOpenChange} title={title} subtitle={league.data?.league.name}>
       {card.state === 'loading' ? (
         <div className="flex flex-col gap-2 px-5 pb-2">
-          <div className="h-5 w-3/4 animate-pulse rounded-[8px] bg-m-b1" />
+          <div className="h-5 w-3/4 animate-pulse rounded-md bg-m-b1" />
           <div className="h-[46px] animate-pulse rounded-pill bg-m-b1" />
         </div>
       ) : card.state === 'error' || !view ? (
@@ -133,7 +133,7 @@ export function SheetButton({
 /** A refusal, verbatim — the verb names the rule it applied. */
 export function Refusal({ error }: { error: unknown }) {
   return (
-    <p role="alert" className="rounded-[12px] bg-m-gr px-3 py-2 text-[13px] font-medium leading-[1.4] text-m-tr">
+    <p role="alert" className="rounded-xl bg-m-gr px-3 py-2 text-[13px] font-medium leading-[1.4] text-m-tr">
       {error instanceof Error ? error.message : 'The move was refused.'}
     </p>
   )
@@ -285,7 +285,7 @@ function DropChoice({ on, onClick, label, pos, team, id }: { on: boolean; onClic
       role="radio"
       aria-checked={on}
       onClick={onClick}
-      className={cn('flex min-h-[48px] items-center gap-2.5 rounded-[14px] px-3 text-left active:bg-m-b2', on && 'bg-m-b1')}
+      className={cn('flex min-h-[48px] items-center gap-2.5 rounded-2xl px-3 text-left active:bg-m-b2', on && 'bg-m-b1')}
       data-drop-choice={id ?? 'none'}
     >
       {pos && <MPosChip pos={pos} />}

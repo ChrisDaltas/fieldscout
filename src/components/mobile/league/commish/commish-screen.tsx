@@ -310,12 +310,12 @@ function NeedsList({ leagueId, phase, doc, leagueTimeZone }: { leagueId: string;
         </div>
       ))}
       {view.nothing && (
-        <p className="rounded-[16px] bg-m-b1 px-3.5 py-3.5 text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="commish-needs">
+        <p className="rounded-2xl bg-m-b1 px-3.5 py-3.5 text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="commish-needs">
           {view.nothingCopy}
         </p>
       )}
       {view.items.length > 0 && (
-        <ul className="flex flex-col rounded-[16px] bg-m-b1 px-3.5" data-needs-items>
+        <ul className="flex flex-col rounded-2xl bg-m-b1 px-3.5" data-needs-items>
           {view.items.map((item) => (
             <NeedsRow key={item.key} leagueId={leagueId} item={item} />
           ))}
@@ -352,7 +352,7 @@ function Corrections({ leagueId, doc }: { leagueId: string; doc: CommishSummary 
       ) : (
         <>
           <p className={cn(NOTE, 'px-1 pb-2')}>{CORRECTIONS_HINT}</p>
-          <ul className="flex flex-col rounded-[16px] bg-m-b1 px-3.5">
+          <ul className="flex flex-col rounded-2xl bg-m-b1 px-3.5">
             {view.rows.map((row) => (
               <li key={row.key} className={ROW} data-correction-row={row.door ? 'now' : 'not-yet'}>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -431,7 +431,7 @@ function ToolCard({
   const inSeasonSchedule = group.key === 'schedule' && phase === 'in_season'
   return (
     <section
-      className={cn('flex flex-col rounded-[16px] bg-m-b1 px-3.5', !group.note && !inSeasonSchedule && 'pb-1')}
+      className={cn('flex flex-col rounded-2xl bg-m-b1 px-3.5', !group.note && !inSeasonSchedule && 'pb-1')}
       aria-label={group.title}
       data-tool-group={group.key}
     >
@@ -513,7 +513,7 @@ function ScheduleTools({ leagueId, detail, summarySettled }: { leagueId: string;
   if (schedule.isPending) {
     return (
       <div className="border-t border-m-b3 py-3">
-        <div className="h-24 animate-pulse rounded-[12px] bg-m-b2" aria-busy="true" aria-label="Loading" />
+        <div className="h-24 animate-pulse rounded-xl bg-m-b2" aria-busy="true" aria-label="Loading" />
       </div>
     )
   }
@@ -548,7 +548,7 @@ function ScheduleTools({ leagueId, detail, summarySettled }: { leagueId: string;
               </div>
             )}
             {shownWeek && (
-              <ul className="flex flex-col rounded-[12px] bg-m-b0 px-3" aria-label={`Week ${shownWeek.week} matchups`} data-console-edit-week={shownWeek.week}>
+              <ul className="flex flex-col rounded-xl bg-m-b0 px-3" aria-label={`Week ${shownWeek.week} matchups`} data-console-edit-week={shownWeek.week}>
                 {shownWeek.rows.map((row) => (
                   <li key={row.id} className="flex min-h-12 items-center gap-2 border-b border-m-b3 py-2 last:border-b-0" data-console-edit-row={row.id}>
                     <span className="min-w-0 flex-1 text-[14px] font-medium leading-[1.35] text-m-t1">
@@ -670,11 +670,11 @@ function RecentActions({ leagueId, detail }: { leagueId: string; detail: LeagueD
           {COMMISH_LOG_PROBLEM_COPY}
         </MNotice>
       ) : groups.length === 0 ? (
-        <p className="rounded-[16px] bg-m-b1 px-3.5 py-3.5 text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="commish-recent">
+        <p className="rounded-2xl bg-m-b1 px-3.5 py-3.5 text-[13px] font-medium leading-[1.4] text-m-t3" data-empty="commish-recent">
           {COMMISH_LOG_EMPTY_COPY}
         </p>
       ) : (
-        <div className="flex flex-col rounded-[16px] bg-m-b1 px-3.5">
+        <div className="flex flex-col rounded-2xl bg-m-b1 px-3.5">
           {groups.map(({ line }) => (
             <CommishLogRow key={line.id} leagueId={leagueId} line={line} className="border-b border-m-b3 last:border-b-0" />
           ))}

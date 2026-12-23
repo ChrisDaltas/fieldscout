@@ -72,7 +72,7 @@ export function MobileBracket({
     return problem ? <CenteredNote role="alert" message="Couldn’t load the bracket." action="Try again" onAction={onRetry} className="py-6" /> : null
   }
   if (doc.kind !== 'bracket') {
-    return <p className="rounded-[14px] bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3">{pointsRaceCopy(doc.kind)}</p>
+    return <p className="rounded-2xl bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3">{pointsRaceCopy(doc.kind)}</p>
   }
   const shape = bracketShape(doc)
   const av = (id: string | null) => teamAvatarClass(id, teamIds, myTeamId)
@@ -86,7 +86,7 @@ export function MobileBracket({
           <span className="font-semibold text-m-t1">{PROJECTED_TITLE}.</span> {projectionBasisCopy(doc.projection_basis, doc.playoff_teams)}
         </p>
       )}
-      {shape === 'awaiting_build' && <p className="rounded-[14px] bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3">{AWAITING_BUILD_COPY}</p>}
+      {shape === 'awaiting_build' && <p className="rounded-2xl bg-m-b1 px-3 py-3 text-[12px] font-medium text-m-t3">{AWAITING_BUILD_COPY}</p>}
       {Array.from({ length: doc.rounds }, (_, i) => {
         const round = i + 1
         const champ = round === doc.rounds
@@ -141,7 +141,7 @@ function LosersBracket({ doc, name, av, projectedOf }: { doc: PlayoffBracketDoc;
         )}
       </div>
       {losers.winner_team_id && (
-        <Link href={teamPageHref(doc.league_id, losers.winner_team_id)} className="flex items-center gap-2.5 rounded-[14px] bg-m-b1 p-3 active:bg-m-b2" data-losers-winner={losers.winner_team_id}>
+        <Link href={teamPageHref(doc.league_id, losers.winner_team_id)} className="flex items-center gap-2.5 rounded-2xl bg-m-b1 p-3 active:bg-m-b2" data-losers-winner={losers.winner_team_id}>
           <TeamAvatar name={name(losers.winner_team_id)} className={av(losers.winner_team_id)} />
           <span className="flex min-w-0 flex-col">
             <span className="text-[11px] font-medium text-m-t3">Losers bracket winner</span>
@@ -177,7 +177,7 @@ type Av = (id: string | null) => string
 
 function Card({ champ, children }: { champ: boolean; children: React.ReactNode }) {
   return (
-    <div className={cn('overflow-hidden rounded-[14px] bg-m-b1', champ && 'ring-[1.5px] ring-inset ring-pos-te')}>{children}</div>
+    <div className={cn('overflow-hidden rounded-2xl bg-m-b1', champ && 'ring-[1.5px] ring-inset ring-pos-te')}>{children}</div>
   )
 }
 

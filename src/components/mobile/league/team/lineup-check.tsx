@@ -23,7 +23,7 @@ const DOT: Record<CheckTone, string> = {
 export function LineupCheckCard({ rows, onPlayer }: { rows: readonly CheckRow[]; onPlayer: (playerId: string) => void }) {
   return (
     <section aria-labelledby="lineup-check-title" className="px-3 pt-3" data-lineup-check>
-      <div className="rounded-[18px] bg-m-b1 px-[14px] pb-1 pt-3">
+      <div className="rounded-3xl bg-m-b1 px-[14px] pb-1 pt-3">
         <h2 id="lineup-check-title" className="text-[15px] font-semibold tracking-[-0.01em]">
           Lineup check
         </h2>

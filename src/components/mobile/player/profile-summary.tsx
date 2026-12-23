@@ -108,7 +108,7 @@ export function SummaryTab({
               {tiles.map((t) => {
                 const trend = trends[t.key]
                 return (
-                  <div key={t.key} className="flex min-w-0 flex-col gap-0.5 rounded-[12px] bg-m-b1 p-2.5" data-key-stat={t.key}>
+                  <div key={t.key} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-m-b1 p-2.5" data-key-stat={t.key}>
                     <span className="whitespace-nowrap text-[17px] font-bold">{t.value}</span>
                     <span className="truncate text-[10px] font-semibold text-m-t2" title={t.label}>
                       {t.label}
@@ -166,7 +166,7 @@ function SectionHead({
     // carries the keyboard and screen-reader semantics.
     <div
       className={cn(
-        '-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-[10px] px-2 py-1',
+        '-mx-2 -my-1 flex cursor-pointer items-center gap-2 rounded-xl px-2 py-1',
         PRESS.page,
         'has-[[data-row-own]:active]:bg-transparent',
       )}
@@ -200,7 +200,7 @@ function OwnershipRow({ pool, ctx, onOpen }: { pool: PoolPlayer; ctx: ReturnType
       <button
         type="button"
         onClick={onOpen}
-        className={cn('flex items-center gap-2.5 rounded-[12px] bg-m-b1 px-3 py-2.5 text-left', PRESS.card)}
+        className={cn('flex items-center gap-2.5 rounded-xl bg-m-b1 px-3 py-2.5 text-left', PRESS.card)}
         data-profile-ownership
       >
         {ctx.leagueId ? (
@@ -324,7 +324,7 @@ function GamesSection({
         (state === 'loading' ? (
           <div className="-mx-4 flex gap-2 overflow-hidden px-4">
             {[0, 1].map((i) => (
-              <div key={i} className="h-[113px] w-[200px] flex-none animate-pulse rounded-[14px] bg-m-b1" />
+              <div key={i} className="h-[113px] w-[200px] flex-none animate-pulse rounded-2xl bg-m-b1" />
             ))}
           </div>
         ) : state === 'error' ? (
@@ -347,7 +347,7 @@ const OPRK_TEXT = { positive: 'text-m-green', negative: 'text-m-red', caution: '
 function GameCardView({ card: c }: { card: GameCard }) {
   return (
     <div
-      className={cn('flex w-[200px] flex-none flex-col gap-2 rounded-[14px] bg-m-b1 p-3', c.current && 'shadow-m-select')}
+      className={cn('flex w-[200px] flex-none flex-col gap-2 rounded-2xl bg-m-b1 p-3', c.current && 'shadow-m-select')}
       data-game-week={c.week}
       data-current={c.current || undefined}
     >

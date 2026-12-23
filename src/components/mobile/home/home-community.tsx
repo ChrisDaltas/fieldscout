@@ -66,9 +66,9 @@ function ShelfSkeleton() {
     <div className="-mx-4 mt-[10px] flex gap-[10px] overflow-hidden px-4" aria-busy="true" aria-label="Loading lists">
       {Array.from({ length: 3 }, (_, i) => (
         <span key={i} className="flex w-[150px] flex-none flex-col gap-[6px]">
-          <span className="h-[150px] rounded-[14px] bg-m-b1" />
-          <span className="h-3.5 w-4/5 rounded-[14px] bg-m-b1" />
-          <span className="h-3 w-1/2 rounded-[14px] bg-m-b1" />
+          <span className="h-[150px] rounded-2xl bg-m-b1" />
+          <span className="h-3.5 w-4/5 rounded-2xl bg-m-b1" />
+          <span className="h-3 w-1/2 rounded-2xl bg-m-b1" />
         </span>
       ))}
     </div>

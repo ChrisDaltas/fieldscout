@@ -260,7 +260,7 @@ describe('League tab — header and segmented control', () => {
     expect(segs).toHaveLength(3)
     expect(segs[0]).toContain('aria-pressed="true"')
     const track = html.match(/<div role="group" aria-label="League" class="([^"]+)"/)?.[1] ?? ''
-    expect(track.split(' ')).toEqual(expect.arrayContaining(['rounded-pill', 'bg-m-b2', 'p-[3px]', 'gap-0']))
+    expect(track.split(' ')).toEqual(expect.arrayContaining(['rounded-pill', 'bg-m-tray', 'p-[3px]', 'gap-0']))
   })
 })
 
@@ -439,8 +439,8 @@ describe('League › Matchups — second-opponent games', () => {
   it('not one of the Match tab’s matchups: the card is no matchup link — each side opens its team', () => {
     expect(html).not.toContain('/matchup/sA')
     expect(html).not.toContain('/matchup/sB')
-    expect(group).toMatch(/<div class="[^"]*rounded-\[16px\][^"]*" data-matchup="sB" data-mine="true">/)
-    expect(group).toMatch(/<div class="[^"]*rounded-\[16px\][^"]*" data-matchup="sA">/)
+    expect(group).toMatch(/<div class="[^"]*rounded-2xl[^"]*" data-matchup="sB" data-mine="true">/)
+    expect(group).toMatch(/<div class="[^"]*rounded-2xl[^"]*" data-matchup="sA">/)
     const doors = [...group.matchAll(/<a ([^>]*)>/g)].map((m) => m[1]).filter((a) => a.includes('data-team-door="true"')).map((a) => a.match(/href="([^"]+)"/)?.[1])
     expect(doors).toEqual([
       `/app/leagues/league-1/team/${ME}`,
@@ -927,7 +927,7 @@ describe('Your own standings row and matchup card look like everyone else’s �
     const mine = classOf(html, 'data-matchup', 'mB')
     expect(html).toMatch(/data-matchup="mB" data-mine="true"/)
     expect(mine).toEqual(classOf(html, 'data-matchup', 'mA'))
-    expect(mine).toEqual(expect.arrayContaining(['bg-m-b1', 'rounded-[16px]']))
+    expect(mine).toEqual(expect.arrayContaining(['bg-m-b1', 'rounded-2xl']))
     plain(mine)
     // Touchdown Tacos (you) has the #0088FF avatar; Gridiron Gurus does not.
     expect(block(html, 'data-matchup', 'mB')).toMatch(/size-7 bg-accent">T</)

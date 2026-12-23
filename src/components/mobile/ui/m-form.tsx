@@ -98,7 +98,7 @@ export function MRadioCard({
       role="radio"
       aria-checked={on}
       onClick={onPick}
-      className={cn('flex flex-col gap-2 rounded-[14px] bg-m-b1 px-3.5 py-3 text-left', on && 'shadow-m-select')}
+      className={cn('flex flex-col gap-2 rounded-2xl bg-m-b1 px-3.5 py-3 text-left', on && 'shadow-m-select')}
     >
       <span className="flex w-full items-center gap-3">
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -198,11 +198,11 @@ export function SwitchTrack({ on }: { on: boolean }) {
     <span
       aria-hidden="true"
       className={cn(
-        'flex h-[22px] w-[38px] flex-none rounded-pill p-0.5 transition-colors duration-200 ease-linear',
-        on ? 'justify-end bg-confirm' : 'justify-start bg-m-b3s',
+        'flex h-[22px] w-[38px] flex-none rounded-pill p-0.5 shadow-well transition-colors duration-200 ease-linear',
+        on ? 'bg-confirm' : 'bg-m-tray',
       )}
     >
-      <span className="size-[18px] rounded-full bg-m-b0 shadow-m-knob" />
+      <span className={cn('size-[18px] rounded-full bg-m-knob bg-key-fill shadow-key transition-transform duration-spring ease-spring', on && 'translate-x-4')} />
     </span>
   )
 }
@@ -251,15 +251,15 @@ export function MCheckRow({
  * iOS from zooming the page when the field takes focus.
  */
 export const M_TEXT_FIELD =
-  'h-12 w-full rounded-[12px] border-0 bg-m-b2 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none placeholder:font-medium placeholder:text-m-t3 disabled:opacity-60'
+  'h-12 w-full rounded-xl border-0 bg-m-b2 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none placeholder:font-medium placeholder:text-m-t3 disabled:opacity-60'
 
 /** The same field inside a b1 card: on the page colour, so its edge shows. */
 export const M_TEXT_FIELD_ON_CARD =
-  'h-12 w-full rounded-[12px] border-0 bg-m-b0 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none placeholder:font-medium placeholder:text-m-t3 disabled:opacity-60'
+  'h-12 w-full rounded-xl border-0 bg-m-b0 px-3.5 font-sans text-[16px] font-semibold text-m-t1 outline-none placeholder:font-medium placeholder:text-m-t3 disabled:opacity-60'
 
 /** A short number field in a settings row (same fill and type, 36px tall). */
 export const M_NUMBER_FIELD =
-  'h-9 w-[84px] rounded-[10px] border-0 bg-m-b2 px-3 text-right font-sans text-[16px] font-semibold tabular-nums text-m-t1 outline-none placeholder:text-m-t3 disabled:opacity-60'
+  'h-9 w-[84px] rounded-xl border-0 bg-m-b2 px-3 text-right font-sans text-[16px] font-semibold tabular-nums text-m-t1 outline-none placeholder:text-m-t3 disabled:opacity-60'
 
 /**
  * A choice from a list, as the phone's own picker: a native `<select>` drawn
@@ -303,7 +303,7 @@ export function MSelect({
         onChange={(event) => onValueChange(event.target.value)}
         className={cn(
           'min-w-0 max-w-full appearance-none truncate border-0 pr-8 font-sans text-[16px] font-semibold text-m-t1 outline-none disabled:opacity-50',
-          full ? 'h-12 w-full rounded-[12px] pl-3.5' : 'h-9 rounded-[10px] pl-3',
+          full ? 'h-12 w-full rounded-xl pl-3.5' : 'h-9 rounded-xl pl-3',
           onCard ? 'bg-m-b0' : 'bg-m-b2',
         )}
         data-m-select
@@ -478,7 +478,7 @@ export function MStepProgress({ step, total }: { step: number; total: number }) 
   )
 }
 
-const FOOTER_BUTTON = 'flex h-12 items-center justify-center rounded-[14px] text-[15px] font-semibold'
+const FOOTER_BUTTON = 'flex h-12 items-center justify-center rounded-2xl text-[15px] font-semibold'
 
 /**
  * The wizard footer (lr-myrank §2.2: a 48px, radius-14, 15/600 button over a
