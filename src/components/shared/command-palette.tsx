@@ -95,6 +95,9 @@ const NAV_TARGETS: NavTarget[] = [
     icon: 'table',
     keywords: 'research stats browse',
   },
+  ...(featureFlags.highlights
+    ? [{ label: 'Highlights', href: '/app/highlights', icon: 'play', keywords: 'video clips youtube' } as NavTarget]
+    : []),
   { label: 'Lists', href: '/app/lists', icon: 'list' },
   ...(featureFlags.startOrSit
     ? [{ label: 'Start or sit', href: '/app/start-or-sit', icon: 'sort' } as NavTarget]

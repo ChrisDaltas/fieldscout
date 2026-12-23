@@ -48,6 +48,10 @@ export const M_ICON = {
   // Not in the handoff: three dots (the handoff's own `h.01` dot), for a
   // row's "more" control — Members' per-team sheet. Draw at stroke ≥ 2.4.
   more: 'M3.5 8h.01M8 8h.01M12.5 8h.01',
+  // Not in the handoff: a video (the Highlights tab), and "opens outside the
+  // app".
+  video: 'M2 3.5h12v9H2zM6.8 6v4L10 8z',
+  external: 'M5.5 4h6.5v6.5M12 4l-8 8',
   // Not in the handoff: a phone, for Settings › Sessions' "This device" row.
   device: 'M5 1.5h6a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-11a1 1 0 0 1 1-1zM7 12h2',
 } as const

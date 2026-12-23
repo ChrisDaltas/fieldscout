@@ -277,6 +277,10 @@ const APP_URLS_ADDED_SINCE_GOLDEN = [
   // and to everyone while Community is off (the page's own `notFound()`).
   // Desktop: the phone has no Admin screen. Permanent.
   '/app/admin/reports',
+  // Highlights (docs/specs/tasks-highlights.md): the video hub, with one
+  // player's or team's clips at `?player=` / `?team=`. Gated on
+  // `featureFlags.highlights` by `(shell)/highlights/layout.tsx`. Permanent.
+  '/app/highlights',
 ]
 
 describe('route groups are invisible to the URL space', () => {

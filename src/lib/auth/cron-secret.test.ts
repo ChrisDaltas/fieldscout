@@ -57,8 +57,8 @@ describe('every cron route uses the shared check (census)', () => {
     .filter((d) => d.isDirectory())
     .map((d) => path.join(CRON_DIR, d.name, 'route.ts'))
 
-  it('finds the ten cron routes (non-vacuous)', () => {
-    expect(routes).toHaveLength(10)
+  it('finds the eleven cron routes (non-vacuous)', () => {
+    expect(routes).toHaveLength(11)
   })
 
   it.each(routes.map((r) => [path.basename(path.dirname(r)), r]))('%s calls isCronAuthorized and compares no bearer itself', (_name, file) => {

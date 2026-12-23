@@ -27,6 +27,7 @@ describe('mobileRoute — which bar and which lit tab (navigation §(c))', () =>
     expect(mobileRoute('/app/explore', null).accountTab).toBe('community')
     // Community's Latest page (For you's "Latest" → See all) keeps Community lit.
     expect(mobileRoute('/app/explore/latest', null)).toEqual({ leagueId: null, leagueTab: null, accountTab: 'community' })
+    expect(mobileRoute('/app/highlights', null).accountTab).toBe('highlights')
     expect(mobileRoute('/app/research', null).accountTab).toBe('players')
     expect(mobileRoute('/app/players', null).accountTab).toBe('players')
     for (const path of ['/app/profile', '/app/stats', '/app/lists', '/app/lists/new', '/app/lists/abc', '/app/weekly-ranks', '/app/big-board', '/app/big-board/week/3', '/app/start-or-sit']) {
@@ -35,7 +36,7 @@ describe('mobileRoute — which bar and which lit tab (navigation §(c))', () =>
   })
 
   it('leaves the bar alone on screens that keep the league context', () => {
-    for (const path of ['/app/notifications', '/app/messages', '/app/messages/league-lg1', '/app/listsx', '/app/explorex', '/app/start-or-sit/new', '/app/start-or-sit/q1']) {
+    for (const path of ['/app/notifications', '/app/messages', '/app/messages/league-lg1', '/app/listsx', '/app/explorex', '/app/highlightsx', '/app/start-or-sit/new', '/app/start-or-sit/q1']) {
       expect(mobileRoute(path, null), path).toEqual({ leagueId: null, leagueTab: null, accountTab: null })
     }
   })
