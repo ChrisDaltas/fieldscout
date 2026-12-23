@@ -151,10 +151,12 @@ describe('hero and best plays', () => {
         clip('reel', { title: "All of Chuba Hubbard's TDs", ...at(20) }, p1),
         clip('w1', { title: 'Back to Week 1 form', ...at(10) }, p3),
         clip('late', { title: 'Another one', ...at(20) }, p3),
+        clip('play', { title: "Kenneth Walker finishes what the defense started! That's 6!!", ...at(10) }, p2),
+        clip('joke', { title: 'Kenneth Walker thinks he is DJ Khaled', ...at(20) }, p2),
       ],
-      points: pts({ p1: 9, p3: 1 }),
+      points: pts({ p1: 9, p2: 5, p3: 1 }),
     })
-    expect(ids([h.hero!, ...h.bestPlays])).toEqual(['week', 'late'])
+    expect(ids([h.hero!, ...h.bestPlays])).toEqual(['week', 'play', 'late'])
   })
 
   it('no stat line is null and sorts after a real zero and a negative; ties go to the newest, then the id', () => {

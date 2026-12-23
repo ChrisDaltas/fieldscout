@@ -23,6 +23,27 @@ describe('classifyVideo', () => {
     expect(classify("All 3 of Brock Purdy's TDs vs. Chargers", 'SF', 90, ['brock purdy'])).toBe('player_highlights')
   })
 
+  it.each([
+    ['Rattler goes deep and finds Olave!!', 'player_highlights'],
+    ['Milton launches it and Smith hauls it in for another 6!! 🏈', 'player_highlights'],
+    ['Monangai makes it look easy! Bears get on the Board!!', 'player_highlights'],
+    ['Jacob Parrish dives for the pick!!', 'player_highlights'],
+    ['SONNY SCORES WITH STYLE!!', 'player_highlights'],
+    ['ANDY DALTON TALK TO ME NICEEEEEE! Falcons vs Commanders Week 15 CRAZY Ending', 'game_highlights'],
+    ['TRAVIS HUNTER CALLS GAME! Jaguars vs Texans Week 15 Down To The Wire', 'game_highlights'],
+    ['Brady vs. Mahomes Shootout! (Chiefs vs. Patriots Week 6 2018) | Throwback Game of the Week', null],
+    ['Is Shedeur Sanders the guy?', null],
+    ['George Kittle is a character 😅', null],
+    ['We see you Hunter Henry 😌👏', null],
+    ['cameraman understood the assignment (literally)', null],
+  ])('the NFL channel: %s', (title, type) => {
+    expect(classify(title, null, 40, ['george kittle', 'hunter henry', 'shedeur sanders'].filter((n) => title.toLowerCase().includes(n)))).toBe(type)
+  })
+
+  it('keeps the NFL channel’s loose play talk off team channels', () => {
+    expect(classify('Rookies get on the board at the toy drive', 'BUF', 40)).toBeNull()
+  })
+
   it('tells a team’s best plays from a player’s', () => {
     expect(classify("Rams' Top Plays In Win Over Cowboys", 'LAR', 299)).toBe('game_highlights')
     expect(classify("Dallas Goedert's Top Plays vs. Giants", 'PHI', 120, ['dallas goedert'])).toBe('player_highlights')

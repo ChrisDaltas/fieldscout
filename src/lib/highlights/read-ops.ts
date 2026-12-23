@@ -8,6 +8,7 @@ import { normalizePosition } from '@/lib/leagues/scoring/score-week-worker'
 import { getPlayerImageUrl } from '@/lib/player-image'
 import { roundOneDecimal } from '@/lib/players/preset-scoring'
 
+import { namesAPlay } from './classify'
 import type {
   HighlightClip,
   HighlightGameRow,
@@ -172,14 +173,20 @@ function namesItsWeek(clip: ClipRow): boolean {
   return clip.week !== null && new RegExp(`\\bweek ?${clip.week}\\b`, 'i').test(clip.title)
 }
 
+/** How much a title says it is this week's play: names the week, then names a
+ *  play, then neither. */
+function clipRank(clip: ClipRow): number {
+  return namesItsWeek(clip) ? 0 : namesAPlay(clip.title) ? 1 : 2
+}
+
 /** One clip per featured player, most points first; no Shorts. His clip is
- *  one whose title names the week when he has one, else his newest, so "best
- *  plays from 2-TD game | Week 15" beats a later joke or season reel. */
+ *  the best-ranked one, then the newest, so "best plays from 2-TD game |
+ *  Week 15" beats a later joke. */
 function playerPlays(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
   const byPlayer = new Map<string, { clip: ClipRow; points: number | null }>()
   const his = clips
     .filter((c) => c.type === 'player_highlights' && !c.is_short)
-    .sort((a, b) => Number(namesItsWeek(b)) - Number(namesItsWeek(a)) || newestFirst(a, b))
+    .sort((a, b) => clipRank(a) - clipRank(b) || newestFirst(a, b))
   for (const clip of his) {
     const player = featuredOf(clip)
     if (player && !byPlayer.has(player.id)) byPlayer.set(player.id, { clip, points: pointsFor(clip, player.id, points) })

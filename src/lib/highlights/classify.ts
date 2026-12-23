@@ -54,13 +54,22 @@ const CAREER_LOOK_BACK =
   /(?<!\b(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)) (?:nfl )?)\bcareer\b(?! (?:high|long|win|day|night|game|outing|performance|start|debut|best(?! (?:plays?|moments?|highlights?|catches|runs|throws|tds|touchdowns)\b))\b)/
 
 /** A question or an explainer: "How the Broncos earned…". */
-const EXPLAINER_START = /^(?:how|why|what s|whats|everything|inside|can the|will the|who)\b(?! runs)/
+const EXPLAINER_START = /^(?:how|why|what s|whats|everything|inside|can the|will the|is|who)\b(?! runs)/
 
 /** Two of these make a title Spanish, German, French or Portuguese. */
 const FOREIGN_WORDS = /\b(?:los|las|el|la|del|de|una?|con|por|para|que|les|encanta|contra|der|die|und|mit|gegen|le|et|pour|os|com|otra|charla)\b/g
 
 const PLAY_WORD =
   /\b(?:tds?|touchdowns?|ints?|interceptions?|intercepts?|intercepted|pick ?six|picks? off|picked off|strip sacks?|sacks?|fumbles?|catch(?:es)?|mossed|one handed|to the house|flea flicker|field goal|hurdles?|stiff arms?|blocked|what a (?:play|catch|throw|run)|crazy play|play of the|rushing yards|(?:punt|kick) return|threading the needle|runs? it in|highlights?)\b/
+
+/** The NFL channel's looser play talk, for its short clips only: on a team's
+ *  channel "on the board" or "scores" is as often about something else. */
+const NFL_PLAY_WORD =
+  /\b(?:scores|scoop and score|on the board|(?:finds|sees) (?:daylight|the end ?zone)|end ?zone|for the pick|(?:for another|that|for) 6|goes deep|hauls? it in|launches it|snags?|calls game)\b/
+
+/** Jokes and reactions that name a player but show no play. */
+const GAG =
+  /\b(?:dap up|shout ?out|get you a friend|we see you|is a character|so+ chill|excited for|all the love|santa)\b/
 
 const BEST_PLAYS =
   /\b(?:top|best)(?: \d+)?(?: (?:offensive|defensive|special teams))? (?:plays?|catches|runs|throws|touchdowns|tds)\b/
@@ -69,7 +78,7 @@ const EVERY_PLAY =
 const STAT_GAME = /\b\d+ (?:yards?|tds?|touchdowns?)\b.*\b(?:game|performance|day)\b/
 const LEAGUE_WIDE =
   /\bevery (?:single )?touchdown (?:of|from|in)\b|\bbest plays? (?:of|from) (?:week|sunday|saturday|thursday|monday)\b|\btop (?:\d+ )?plays (?:of|from) (?:week|sunday|the week)\b/
-const GAME_STORY = /\b(?:game winning drive|(?:insane|crazy|wild|thrilling|epic) (?:week \d+ )?ending)\b/
+const GAME_STORY = /\b(?:game winning drive|(?:insane|crazy|wild|thrilling|epic) (?:week \d+ )?ending|down to the wire)\b/
 const COMEBACK = /\b(?:comeback|overtime)\b/
 const AGAINST = /\b(?:vs|versus|at(?! the\b)|against|win over|loss to)\b/
 
@@ -115,8 +124,14 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   const { sourceTeam, durationSeconds: length, playerNames = [] } = video
   const norm = normalize(video.title.replace(/&/g, ' and '))
   if (length !== null && length > MAX_SECONDS) return null
-  if (NOT_A_HIGHLIGHT.test(norm) || CAREER_LOOK_BACK.test(norm) || EXPLAINER_START.test(norm) || isForeign(norm)) return null
-  if (isSomebodyOnSomething(video.title)) return null
+  // The NFL's end-of-game cuts shout first ("TRAVIS HUNTER CALLS GAME! Jaguars
+  // vs Texans Week 15 Down To The Wire"), so their words are not a show's.
+  const endOfGame =
+    sourceTeam === null && GAME_STORY.test(norm) && statedWeek(video.title).week !== null && teamsNamed(video.title, playerNames).length >= 2
+  if (!endOfGame) {
+    if (NOT_A_HIGHLIGHT.test(norm) || CAREER_LOOK_BACK.test(norm) || EXPLAINER_START.test(norm) || isForeign(norm)) return null
+    if (isSomebodyOnSomething(video.title) || GAG.test(norm)) return null
+  }
   const season = seasonOf(video.publishedAt)
   if ([...norm.matchAll(/\b((?:19|20)\d{2})\b/g)].some((m) => Number(m[1]) < season)) return null
 
@@ -174,5 +189,12 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   // Some teams tag nearly every short "#highlights": alone it says nothing.
   const played = playerNames.length > 0 ? norm : normalize(video.title.replace(/#highlights?\b/gi, ' '))
   if (PLAY_WORD.test(played)) return sourceTeam !== null && hasQuote(video.title) ? null : 'player_highlights'
-  return sourceTeam === null && playerNames.length > 0 ? 'player_highlights' : null
+  return sourceTeam === null && (playerNames.length > 0 || NFL_PLAY_WORD.test(played)) ? 'player_highlights' : null
+}
+
+/** Whether a stored clip's title names a play or a set of them, not only the
+ *  player: "Hunter Henry TD" does, "Josh Allen can do it all" does not. */
+export function namesAPlay(title: string): boolean {
+  const norm = normalize(title.replace(/&/g, ' and ').replace(/#highlights?\b/gi, ' '))
+  return [PLAY_WORD, NFL_PLAY_WORD, BEST_PLAYS, EVERY_PLAY, STAT_GAME].some((re) => re.test(norm))
 }
