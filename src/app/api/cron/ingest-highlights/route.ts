@@ -10,11 +10,11 @@ import { createTypedAdminClient } from '@/lib/supabase/admin'
 
 /**
  * The weekly highlights ingest (docs/specs/tasks-highlights.md, HL.3), pinged
- * Tuesdays at 15:00Z by pg_cron `ingest-highlights-ping` (migration 229). One
+ * Tuesdays at 15:00Z by pg_cron `ingest-highlights-ping` (migration 232). One
  * pass inside a 50 s budget; what is left waits for the next run.
  *
  * 200 = everything read; 207 = something failed or was left, named in the
- * body; 503 = no YouTube key, or migration 229 is missing; 500 = nothing ran.
+ * body; 503 = no YouTube key, or migration 232 is missing; 500 = nothing ran.
  */
 
 export const maxDuration = 60

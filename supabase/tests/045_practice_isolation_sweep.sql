@@ -207,7 +207,7 @@ select is(
         'draft_budget_adjustments',  -- 099/AP.6: the E69 replay store — UNREACHABLE from a mock (draft_adjust_budget refuses every mock by name, D138/038:1402), so §C's and §E's mid-state allowlists are re-derived UNCHANGED in the same PR
         'draft_dnd_marks', 'draft_liveness', 'draft_picks', 'draft_queues', 'drafts',
         'expert_claim_requests', 'expert_follows', 'expert_profiles', 'follows',
-        -- 229 / HL.7a: the week's most-added players. UNREACHABLE from a mock
+        -- 232 / HL.7a: the week's most-added players. UNREACHABLE from a mock
         -- for the same reason as the clip index below, so §C's and §E's
         -- mid-state allowlists are re-derived UNCHANGED. Census 105 → 106.
         'highlight_waiver_adds',
@@ -334,7 +334,7 @@ select is(
         -- UNCHANGED — the delta cells are the proof. Census 85 → 86.
         'trade_votes', 'trades',
         'transactions',  -- 109/L.D1.1 (§12.9)
-        -- 229 / HL.1: the Highlights clip index. UNREACHABLE from a mock (no
+        -- 232 / HL.1: the Highlights clip index. UNREACHABLE from a mock (no
         -- write policy for any role; written only by the weekly highlights
         -- ingest as service_role, and no mock RPC reads or writes it), so §C's
         -- and §E's mid-state allowlists are re-derived UNCHANGED — the delta

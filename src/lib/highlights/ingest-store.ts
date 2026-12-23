@@ -17,10 +17,10 @@ export type HighlightsDb = SupabaseClient<Database>
 
 const TABLES = ['video_sources', 'videos', 'video_players', 'video_teams', 'highlight_waiver_adds']
 
-/** Migration 229 is not on this database yet. */
+/** Migration 232 is not on this database yet. */
 export class HighlightsNotReadyError extends Error {
   constructor() {
-    super('the highlights tables are not in this database yet (migration 229)')
+    super('the highlights tables are not in this database yet (migration 232)')
     this.name = 'HighlightsNotReadyError'
   }
 }

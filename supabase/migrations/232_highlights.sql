@@ -1,5 +1,5 @@
 -- ============================================================================
--- 229 — HIGHLIGHTS: the index of official YouTube clips
+-- 232 — HIGHLIGHTS: the index of official YouTube clips
 -- (docs/specs/tasks-highlights.md, HL.1).
 --
 -- Five NEW tables and one pg_cron row. Nothing existing is altered or
@@ -144,15 +144,15 @@ REVOKE TRUNCATE ON public.video_sources, public.videos, public.video_players, pu
   public.highlight_waiver_adds FROM anon, authenticated;
 
 COMMENT ON TABLE public.video_sources IS
-  'Official YouTube channels Highlights reads (229). last_published_at = the newest upload already read. Active rows are public; service_role writes only.';
+  'Official YouTube channels Highlights reads (232). last_published_at = the newest upload already read. Active rows are public; service_role writes only.';
 COMMENT ON TABLE public.videos IS
-  'Highlight clips, linked out to YouTube (229). Public while not removed, not hidden and checked within 28 days. removed_at = gone from YouTube; hidden_at = taken out by an operator. Written only by /api/cron/ingest-highlights as service_role.';
+  'Highlight clips on YouTube (232). Public while not removed, not hidden and checked within 28 days. removed_at = gone from YouTube; hidden_at = taken out by an operator. Written only by /api/cron/ingest-highlights as service_role.';
 COMMENT ON TABLE public.video_players IS
-  'Clip ↔ player (229). focus = featured (the clip is about him, at most one) or appears; rule and confidence say how the title matcher tied them. Readable when the clip is.';
+  'Clip ↔ player (232). focus = featured (the clip is about him, at most one) or appears; rule and confidence say how the title matcher tied them. Readable when the clip is.';
 COMMENT ON TABLE public.video_teams IS
-  'Clip ↔ NFL team (229). Readable when the clip is.';
+  'Clip ↔ NFL team (232). Readable when the clip is.';
 COMMENT ON TABLE public.highlight_waiver_adds IS
-  'The most-added players across Sleeper, by finished NFL week (229). Public. Written only by /api/cron/ingest-highlights as service_role, one week at a time.';
+  'The most-added players across Sleeper, by finished NFL week (232). Public. Written only by /api/cron/ingest-highlights as service_role, one week at a time.';
 
 CREATE EXTENSION IF NOT EXISTS pg_cron;
 

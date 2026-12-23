@@ -76,18 +76,18 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | ID | Task | Owns | Rigour | Status |
 |---|---|---|---|---|
 | HL.0 | This file, the flag, the shared types | `docs/specs/tasks-highlights.md`, `src/lib/highlights/types.ts`, `src/lib/feature-flags.ts` | ONE PASS | done |
-| HL.1 | Migration 229 + pgTAP 178: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | built |
+| HL.1 | Migration 232 + pgTAP 180: tables, RLS, Tuesday ping, typegen | `supabase/**`, `src/types/database.ts` | FULL (permissions, production writes) | built |
 | HL.2 | YouTube Data API client, the 33 channels, title classifier, player/game matcher | `src/lib/highlights/{youtube,channels,classify,match}*`, `src/lib/news/match.ts` | ONE PASS | built |
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | built |
 | HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | built |
 | HL.5 | Preview on real clips, then Chris's look | — | — | on the local preview with real clips; waits for Chris |
-| HL.7a | **Redesign, data in:** NFL Network channel, `shortsPlayHere`, better names for Shorts, waiver adds (migration 229 amended: it has never left this branch) | `supabase/**`, `src/types/database.ts`, `src/lib/highlights/{channels,classify,match*,ingest*}`, `scripts/*highlights*` | FULL (production writes) | built |
+| HL.7a | **Redesign, data in:** NFL Network channel, `shortsPlayHere`, better names for Shorts, waiver adds (migration 232 amended: it has never left this branch) | `supabase/**`, `src/types/database.ts`, `src/lib/highlights/{channels,classify,match*,ingest*}`, `scripts/*highlights*` | FULL (production writes) | built |
 | HL.7b | **Redesign, data out:** the new hub answer, `/api/highlights/mine`, lists | `src/lib/highlights/read*`, `src/app/api/highlights/**` | FULL for `mine` (one person's rosters) | built |
 | HL.7c | **Redesign, desktop:** hover play, viewer, new rows, lists | `src/components/highlights/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
 | HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | built |
 | HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | separate breakdown after HL.5 | — | — |
 
-**Older schema (merge deploys before the database push):** with migration 229 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
+**Older schema (merge deploys before the database push):** with migration 232 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
 
 **Needs Chris:** a YouTube Data API key (`YOUTUBE_DATA_API_KEY` in Vercel and `.env.local`) before any live run. Without it the ingest answers a named 503 and makes no request.
 
@@ -95,7 +95,7 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 
 *(Builders add one short line each: what landed, anything that differs from this file, real follow-ups only.)*
 
-- **HL.1** — migration 229 (four tables, public read, Tuesday 15:00Z ping), pgTAP 178, types. For HL.3: service_role bypasses the visibility rule, so a read that uses it must filter `removed_at`, `hidden_at` and the 28 days itself; changing a clip's featured player means removing the old link first; a clip that can't be re-checked must be deleted by day 30, because hiding it is not enough for YouTube's terms.
+- **HL.1** — migration 232 (four tables, public read, Tuesday 15:00Z ping), pgTAP 180, types. For HL.3: service_role bypasses the visibility rule, so a read that uses it must filter `removed_at`, `hidden_at` and the 28 days itself; changing a clip's featured player means removing the old link first; a clip that can't be re-checked must be deleted by day 30, because hiding it is not enough for YouTube's terms.
 - **HL.2:** `readVideo()` (`match.ts`) is the one call the ingest needs; all 33 channel ids checked (Denver and Minnesota were fan accounts). 266 real titles: highlight-or-not precision 98.6%, featured player 98.0%; short team clips with only a surname or nickname get no featured player. The Data API does not mark Shorts: read `shortsPlaylistId()` to set `isShort`.
 - **HL.4 (2026-12-22):** the hub, the two list views, search and nav on desktop and phone, tested against fixtures only (the read routes are HL.3). Player names on cards are links to that player's highlights too, not just the Best players row. Follow-up: the desktop player search (`player-search.tsx`, existing) shows "No players found" when its request fails.
 - **HL.3a (2026-12-22):** the weekly ingest (`ingest.ts`), its route, the first-run script (`npm run ingest:highlights`) and a keyless local seed (`npm run seed:highlights`). An unchecked clip is deleted at 23 days, not 30: the next weekly run would find it at day 30 or later. The first run must be by hand; a whole season does not fit the route's 50 seconds. Follow-up: "All 19 of X's TDs" is a season or career look-back but gets that week's game.
@@ -108,3 +108,4 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 - **HL.7c fix (2026-12-23):** closing the viewer gives the focus back to its card without starting that clip; tabbing to a card still does. The phone viewer should use `returnFocus` too.
 - **HL.7d (2026-12-23):** the phone page and viewer, a Highlights tab and section on the player views, and the first version removed. Phone cards are 138px, because nothing plays on them; a clip that opens YouTube stays a wide card. While a clip plays, touches pass through YouTube's player so a swipe works over it with nothing on top; paused, the player takes its own. The player views ask for his clips once, with their other reads, and show nothing if that read fails.
 - **HL.7d fix (2026-12-23):** on narrow phones the viewer’s count sits beside the clip’s title, so Unmute has room, and the points are never cut off.
+- **Together (2026-12-23):** the migration went from 229 to 232 and its test from 178 to 180, because 231 reached production first. A card's points are always the page's week now, and an older clip says its week (this replaces HL.7b's note). **Open, for Chris:** while a clip plays, touches and clicks pass through YouTube's player (phone viewer, desktop hover). YouTube's rules don't mention it, but they do say not to change the player or disable its links.

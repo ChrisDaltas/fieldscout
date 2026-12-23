@@ -1,5 +1,5 @@
 -- ============================================================================
--- pgTAP 178 — migration 229: the Highlights index.
+-- pgTAP 180 — migration 232: the Highlights index.
 --   A. What each CHECK, key and unique index refuses.
 --   B. Which clips a reader sees, at the edges of the rule.
 --   C. Every client role × every table: reads the visible rows, writes nothing.

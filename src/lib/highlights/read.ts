@@ -4,7 +4,7 @@
  *
  * WHO SEES WHAT is the database's rule, not this file's: every read goes
  * through the anon role, where a removed, hidden or 28-days-unchecked clip does
- * not exist (migration 229). A switched-off source does not exist either, and
+ * not exist (migration 232). A switched-off source does not exist either, and
  * the inner join on `source` drops its clips. So never hand these functions a
  * service-role client.
  *
@@ -74,7 +74,7 @@ export class HighlightsReadError extends Error {
 
 function readFailed(where: string, error: PostgrestErrorLike): HighlightsReadError {
   if (isMissingSchemaObject(error, HIGHLIGHT_TABLES)) {
-    console.error(`highlights: migration 229 is not on this database (${where}): ${error.message}`)
+    console.error(`highlights: migration 232 is not on this database (${where}): ${error.message}`)
     return new HighlightsReadError(503, NOT_READY_COPY)
   }
   console.error(`highlights read failed (${where}): ${error.message}`)
