@@ -73,6 +73,8 @@ export function DraftPick({
 
   return (
     <div
+      // Where a flying pick lands (use-pick-flight.ts).
+      data-pick-player={playerId ?? undefined}
       className={cn(
         'flex min-h-[42px] min-w-0 flex-col justify-center gap-0.5 rounded-md px-[7px] py-[5px]',
         fill,

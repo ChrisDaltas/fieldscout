@@ -29,9 +29,11 @@ import { useLeague } from '@/hooks/use-league'
 import { useLeagueLists } from '@/hooks/use-league-lists'
 import { useDeleteMockDraft } from '@/hooks/use-mock-drafts'
 import { useMockRoomContext } from '@/hooks/use-mock-room'
+import { usePickFlight } from '@/hooks/use-pick-flight'
 import { usePlayersByIds } from '@/hooks/use-players-by-ids'
 import { toast } from '@/hooks/use-toast'
 import { LeagueActionError } from '@/lib/leagues/api/client-fetch'
+import { cn } from '@/lib/utils'
 import { usePlayerWindowsStore } from '@/stores/player-windows-store'
 import type { Draft } from '@/types/database'
 import { shortPlayerName } from '@/utils/format-name'
@@ -889,7 +891,7 @@ function DraftRoomLive({
   // Broadcast hint rows render a placeholder until the keyed refetch lands.
   // The auction adds two ids to the SAME read rather than minting a second
   // fetch: the live nominee and the player this seat is about to nominate.
-  const { playerById } = usePlayersByIds(
+  const { playerById, isPending: namesPending } = usePlayersByIds(
     useMemo(() => {
       const ids = livePicks.map((p) => p.player_id)
       if (liveNomination) ids.push(liveNomination.player_id)
@@ -897,6 +899,13 @@ function DraftRoomLive({
       return ids
     }, [livePicks, liveNomination, nomineeId]),
   )
+  // A pick shows on the board once its player's name is in (a moment), so it
+  // lands as a finished square. If the names can't be read it shows anyway.
+  const boardPicks = useMemo(
+    () => (namesPending ? livePicks.filter((p) => playerById.has(p.player_id)) : livePicks),
+    [livePicks, namesPending, playerById],
+  )
+  const flight = usePickFlight(boardPicks, livePicks.length === 0 || !namesPending)
 
   // ===== THE D135 FORK POINT ==============================================
   // One shell, two centre stages (D135: "one shell + an auction center
@@ -938,10 +947,10 @@ function DraftRoomLive({
       totalRounds: draft.total_rounds,
       draftType,
       snakeReversal,
-      picks: livePicks,
+      picks: boardPicks,
       currentPickNumber: draft.current_pick_number,
     }),
-    [order, draft.total_rounds, draftType, snakeReversal, livePicks, draft.current_pick_number],
+    [order, draft.total_rounds, draftType, snakeReversal, boardPicks, draft.current_pick_number],
   )
 
   // §16.5.4 autopick-on seat badge (L.B3.3): sourced from the §8.4 flag
@@ -1070,6 +1079,7 @@ function DraftRoomLive({
     if (!canDraft || makePick.isPending) return
     // The hook's wrapper stamps ONE action_id per submit (D68(1)) so a
     // React Query retry replays server-side as E2 instead of double-picking.
+    flight.launch(playerId)
     makePick.makePickAsync(playerId).catch((error: unknown) => {
       toast({
         title: 'Pick not made',
@@ -1187,7 +1197,7 @@ function DraftRoomLive({
     )
   }, [isAuction, myTeamId, draft.config, draft.total_rounds, draft.budget_adjustments, picks])
 
-  const ticker = useMemo(() => recentPicks(livePicks, 6), [livePicks])
+  const ticker = useMemo(() => recentPicks(boardPicks, 6), [boardPicks])
   const teamCount = seatIds.length
 
   // L.F1.1 (§16.3 live-region announcements for picks; F55, D620): the
@@ -1470,7 +1480,7 @@ function DraftRoomLive({
     // size this root to exactly the (room) frame's height, so the frame's
     // own wrapper can never overflow while the live room is mounted and the
     // ONE scrollable region in the live room is the board zone below.
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    <div {...flight.rootProps} className="flex h-full min-h-0 flex-col overflow-hidden">
       {/* DR.2: the room's own top chrome, every width (spec §16.4 zone 1;
           D149's first band). The variant/control derivation lives in
           `command-bar-ops.ts` (D154), where the D110(1) mock mask is
@@ -1562,8 +1572,16 @@ function DraftRoomLive({
           identity is the bar's badge (D154) and the reconnecting state is
           the bar's strip (§16.5.4 v2.12) — the zone now hosts draft
           surfaces and nothing else. */}
-      <div className="min-h-0 flex-1 overflow-y-auto">
-      <div className="flex min-w-0 flex-col gap-3 p-3">
+      <div data-board-zone="" className="min-h-0 flex-1 overflow-y-auto">
+      {/* With a dock panel open the board can scroll that much further, so
+          the later rounds come up from behind it. */}
+      <div
+        className={cn(
+          'flex min-w-0 flex-col gap-3 p-3',
+          !isAuction &&
+            '[:has([data-dock-panel])_&]:pb-dock-panel-mobile lg:[:has([data-dock-panel])_&]:pb-dock-panel',
+        )}
+      >
         {isAuction ? (
           // The auction stage is ONE composition at every width — it carries
           // its own §16.4 mobile density treatment inside (my column

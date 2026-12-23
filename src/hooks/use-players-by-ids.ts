@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { createBrowserClient } from '@/lib/supabase/client'
@@ -45,10 +45,13 @@ export function usePlayersByIds(ids: readonly string[]) {
     },
   })
 
-  const playerById = useMemo(
-    () => new Map((query.data ?? []).map((p) => [p.id, p])),
-    [query.data],
-  )
+  // Every new id is a new query, so `data` goes empty until it answers. The
+  // names already read stay up meanwhile: without this, each pick blanked every
+  // name on the draft board. `isPending` still says the new set is loading.
+  const lastData = useRef<PlayerIdentity[] | undefined>(undefined)
+  if (query.data) lastData.current = query.data
+  const data = query.data ?? lastData.current
+  const playerById = useMemo(() => new Map((data ?? []).map((p) => [p.id, p])), [data])
 
   return { ...query, playerById }
 }
