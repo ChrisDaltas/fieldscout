@@ -12,13 +12,20 @@ import type { HighlightType } from './types'
 
 export interface VideoFacts {
   title: string
-  /** The team whose channel posted it; null = the NFL channel. */
+  /** The team whose channel posted it; null = the NFL channel or, with
+   *  `network`, NFL Network. */
   sourceTeam: string | null
+  network?: boolean
   durationSeconds: number | null
   /** ISO instant. */
   publishedAt: string
   /** Normalized player names found in the title (`readNames` in match.ts). */
   playerNames?: readonly string[]
+  /** One of them is a player we hold. */
+  knowsPlayer?: boolean
+  /** Hours since the kickoff of the channel's last game (any game for NFL
+   *  Network); null = none in the last six days. */
+  hoursIn?: number | null
 }
 
 const SHORT_CLIP_SECONDS = 150
@@ -37,11 +44,14 @@ const NOT_A_HIGHLIGHT = new RegExp(
     'react(?:s|ed|ing|ions?)?|recap(?:s|ped|ping)?|review(?:s|ed|ing)?|breaks? down|break ?downs?|breaking down|film|playback|debate',
     'talks?|talkin|talking|discuss(?:es|ing)?|describes?|explains?|reflects?|says|joins?|shares?|answers?',
     'radio|booth|calls',
-    'fantasy|draft|uniforms?|vote|probowlvote|mascots?|puppies|pro ?bowl|practice|training camp|kids|madden',
+    'fantasy|draft|uniforms?|vote|probowlvote|mascots?|puppies|pro ?bowl|practice|training camp|kids|madden|thoughts',
+    'crucial catch|catch em all|holiday touchdown|memory|presented by|loading|griddy',
     // Show names that would otherwise read as a game story.
     'baltimore ravens final drive|birdwatch|vault|final thoughts',
     'memories|throwback|all time|in \\w+ history',
+    '(?:leav(?:es|ing)|exits|enters) (?:the )?field',
     // Reaction shots.
+    'check(?:in|ing) in|(?:so far|from) (?:in |this )(?:the )?(?:\\d+ )?season',
     'smil(?:es|ed|ing)|all of us',
     // A season's or career's worth: "All 19 of Chuba Hubbard's TDs".
     'all (?:[7-9]|\\d\\d+)(?: of)?',
@@ -60,12 +70,32 @@ const EXPLAINER_START = /^(?:how|why|what s|whats|everything|inside|can the|will
 const FOREIGN_WORDS = /\b(?:los|las|el|la|del|de|una?|con|por|para|que|les|encanta|contra|der|die|und|mit|gegen|le|et|pour|os|com|otra|charla)\b/g
 
 const PLAY_WORD =
-  /\b(?:tds?|touchdowns?|ints?|interceptions?|intercepts?|intercepted|pick ?six|picks? off|picked off|strip sacks?|sacks?|fumbles?|catch(?:es)?|mossed|one handed|to the house|flea flicker|field goal|hurdles?|stiff arms?|blocked|what a (?:play|catch|throw|run)|crazy play|play of the|rushing yards|(?:punt|kick) return|threading the needle|runs? it in|highlights?)\b/
+  /\b(?:tds?|touchdowns?|ints?|interceptions?|intercepts?|intercepted|pick ?six|picks? (?:it |him )?off|picked (?:it |him )?off|strip sacks?|sacks?|fumbles?|catch(?! up)(?:es)?|mossed|one handed|to the house|flea flicker|field goal|hurdles?|stiff arms?|blocked|what a (?:play|catch|throw|run)|crazy play|play of the|rushing yards|(?:punt|kick) return|threading the needle|runs? it in|highlights?)\b/
 
 /** The NFL channel's looser play talk, for its short clips only: on a team's
  *  channel "on the board" or "scores" is as often about something else. */
 const NFL_PLAY_WORD =
   /\b(?:scores|scoop and score|on the board|(?:finds|sees) (?:daylight|the end ?zone)|end ?zone|for the pick|(?:for another|that|for) 6|goes deep|hauls? it in|launches it|snags?|calls game)\b/
+
+/** Play talk that counts on a team's channel when it names a player or goes up
+ *  while the game is on. Alone it is as often a contest or a hat. */
+const TEAM_PLAY_WORD =
+  /\b(?:(?:in|into|to|reaches|finds|sees) (?:the )?(?:end ?zone|paint)|pylon|scores?|for (?:six|6|the score|the lead)|tudd(?:y|ies)|takes? it (?:in|himself)|punch(?:es|ed)? it (?:in|home)|(?:qb )?sneak|keeps it himself|calls his own number|wide open|all the way|(?:first|1st|4th|fourth|3rd|third) down|finds \w+|grabs?|snags?|hauls? it in|mosses|dimes?|dots|bombs?|leaps?|scampers?|powers|stretches|torched|hat trick|spikes?|fake punt|takedown|(?:un)?stoppable|downfield|down the sideline|gets around|slips? into|two point conversion|picks? (?:\w+ )?off|(?:the|first) pick|monster pick|red zone|goal line stand|equalizer|gets? to the qb|(?:brings?|takes?) him down|got home|punch out|\d+(?:st|nd|rd|th) pick|career pick|recovery|game winn(?:er|ing (?:play|td|catch|kick))|(?:longest|\d+ yard) fg|(?:\d+|\w+)(?: |-)yard (?:run|gain|bomb|score|pass|strike)|\d+ yards)\b/
+
+/** A team's in-game clip of a player that shows something else. */
+const NOT_THE_PLAY =
+  /\b(?:pre ?game|warm(?:s|ing)? ?ups?|warming|arriv\w*|intros?|introducing|walk(?:s|ing)? (?:in|out|off)|tunnel|chant|crowd|fans?|friends?|fam(?:ily)?|mom|dad|brother|shout ?outs?|celebrat\w*|cell(?:y|ys|ies)|dance|dancing|hyped?|coach|birthday|bday|drip|fit|speech|handshakes?|hugs?|jerseys?|swaps?|cleats|gloves|gear|respect|love|energy|ready|let go|favou?rite|proposal|grand(?:pa|ma)|lets go|go time|captains?|coin toss|mood|onto the field|feeling|meets?|link(?:s|ed)? up|vibes|speaks?|said|belief|after|before|following|leaves|leaving|heads|checking|checkin|congrats|congratulations|happy|excited|halftime|sidelines? (?:talk|chat)|locker|back home|let get it|lets get it|dubs?|wins?|victory|table break|souvenir|radio|reaction|knew|knows?|wanted)\b/
+const NOT_THE_PLAY_TAG = /#(?:\w*celebration|dance|pre ?game|post ?game|victory|win|hype|awaygame|fans?|lockerroom|micdup|fashion|outfit|fit|video ?game|throwback\w*)\b/i
+/** From kickoff to about the final whistle. */
+const GAME_HOURS = { min: 0.05, max: 3.4 }
+
+/** NFL Network's play clips go up while games are on; the rest is studio talk. */
+const NETWORK_HOURS = 8
+const NETWORK_TALK =
+  /^(?:will|can|could|are|is|was|does|do|did|should|who|where|when|which|what (?:will|is|are|does|did)|how|why)\b|\b(?:gmfb|gameday|insiders|rewind|debate|explains|gives|gave|knows?|knew|likes|loves?|loving|praise|message|legacy|matchup|trip|fans?|boos|mascots?|cheerleaders|announcer|coach|celly|miss you|expects|wants|nothing but|kept it real|keeping it real|contenders|fewest|in honor|watch out|congratulations|ready)\b/
+/** Play talk without a name that is still plainly a play. */
+const NETWORK_PLAY_WORD =
+  /\b(?:\d+ yards to the|what a grab|somehow he held on|stiff arm|put(?:s|ting)? up (?:6|six)|concentration play|picked it off|holds|score your first|can t cover|cant cover|for 6|for six|ball in a bucket|end ?zone)\b/
 
 /** Jokes and reactions that name a player but show no play. */
 const GAG =
@@ -121,7 +151,7 @@ function hasQuote(title: string): boolean {
 }
 
 export function classifyVideo(video: VideoFacts): HighlightType | null {
-  const { sourceTeam, durationSeconds: length, playerNames = [] } = video
+  const { sourceTeam, network = false, durationSeconds: length, playerNames = [], knowsPlayer = false, hoursIn = null } = video
   const norm = normalize(video.title.replace(/&/g, ' and '))
   if (length !== null && length > MAX_SECONDS) return null
   // The NFL's end-of-game cuts shout first ("TRAVIS HUNTER CALLS GAME! Jaguars
@@ -134,6 +164,12 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   }
   const season = seasonOf(video.publishedAt)
   if ([...norm.matchAll(/\b((?:19|20)\d{2})\b/g)].some((m) => Number(m[1]) < season)) return null
+
+  if (network) {
+    if (length !== null && length > SHORT_CLIP_SECONDS) return null
+    if (hoursIn === null || hoursIn > NETWORK_HOURS || NETWORK_TALK.test(norm) || hasQuote(video.title)) return null
+    return playerNames.length > 0 || PLAY_WORD.test(norm) || NETWORK_PLAY_WORD.test(norm) ? 'player_highlights' : null
+  }
 
   // Hashtags are noise for the title rules; the short-clip rule reads them.
   const text = video.title.replace(/#\w+/g, ' ')
@@ -188,13 +224,21 @@ export function classifyVideo(video: VideoFacts): HighlightType | null {
   if (length !== null && length > SHORT_CLIP_SECONDS) return null
   // Some teams tag nearly every short "#highlights": alone it says nothing.
   const played = playerNames.length > 0 ? norm : normalize(video.title.replace(/#highlights?\b/gi, ' '))
-  if (PLAY_WORD.test(played)) return sourceTeam !== null && hasQuote(video.title) ? null : 'player_highlights'
-  return sourceTeam === null && (playerNames.length > 0 || NFL_PLAY_WORD.test(played)) ? 'player_highlights' : null
+  if (sourceTeam === null) return PLAY_WORD.test(played) || playerNames.length > 0 || NFL_PLAY_WORD.test(played) ? 'player_highlights' : null
+  if (hasQuote(video.title)) return null
+  // "#highlights" on a player's celebration is still a celebration.
+  const tagOnly = !PLAY_WORD.test(normalize(video.title.replace(/#highlights?\b/gi, ' ')))
+  if (PLAY_WORD.test(played) && !(tagOnly && NOT_THE_PLAY.test(whole))) return 'player_highlights'
+  const inGame = hoursIn !== null && hoursIn >= GAME_HOURS.min && hoursIn <= GAME_HOURS.max
+  if (NOT_THE_PLAY.test(whole) || NOT_THE_PLAY_TAG.test(video.title)) return null
+  if (TEAM_PLAY_WORD.test(whole) && (knowsPlayer || inGame)) return 'player_highlights'
+  // "HUNTER HENRY‼️" in the third quarter is a play.
+  return knowsPlayer && inGame ? 'player_highlights' : null
 }
 
 /** Whether a stored clip's title names a play or a set of them, not only the
  *  player: "Hunter Henry TD" does, "Josh Allen can do it all" does not. */
 export function namesAPlay(title: string): boolean {
   const norm = normalize(title.replace(/&/g, ' and ').replace(/#highlights?\b/gi, ' '))
-  return [PLAY_WORD, NFL_PLAY_WORD, BEST_PLAYS, EVERY_PLAY, STAT_GAME].some((re) => re.test(norm))
+  return [PLAY_WORD, NFL_PLAY_WORD, TEAM_PLAY_WORD, BEST_PLAYS, EVERY_PLAY, STAT_GAME].some((re) => re.test(norm))
 }

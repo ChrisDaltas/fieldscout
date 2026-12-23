@@ -19,6 +19,26 @@ export function quietWordAbbreviations(title: string): string {
   return title.replace(/\b(?:NO|WAS|CAR|TEN|MIN|SEA|DEN|IND|NE)\b/g, (w) => w.toLowerCase())
 }
 
+/**
+ * The title without what teams hang on it: the next game ("Next up: #CINatIND
+ * Dec 26"), the TV credit ("📺: @NFLonCBS") and Pro Bowl vote tags, whose name
+ * becomes a hashtag. An arrow between two names reads as "to".
+ */
+export function cleanTitle(title: string): string {
+  const cut = title
+    .replace(/(?:\b(?:next up|up next|next game)\b|🔜)[\s\S]*$/i, ' ')
+    .replace(/#ProBowlVote\s+(\p{Lu}[\p{L}.'’-]+)\s+(\p{Lu}[\p{L}.'’-]+)/gu, (_, a: string, b: string) => ` #${`${a}${b}`.replace(/[^\p{L}]/gu, '')}`)
+    .replace(/(?:📺|📲)\s*:?/gu, ' | ')
+    .replace(/@\w+/g, ' ')
+    .replace(/\b(?:stream )?on (?:fox|cbs|espn|abc|nbc|nfl ?\+|prime(?: video)?|nfl network)(?:\/paramount\+?)?(?![a-z])/gi, ' | ')
+    .replace(/(^|[|:]\s*)(?:nfl on )?(?:fox|cbs|espn|abc|nbc|nfln|anf|nfl ?\+|prime(?: video)?)\+?(?=\s*(?:$|[|#]))/gi, '$1 ')
+    .replace(/(?:➡|→|👉|➜)\uFE0F?/gu, ' to ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  // A title that was nothing else keeps its words.
+  return cut || title
+}
+
 /** Removes whole phrases from normalized text. */
 export function withoutPhrases(norm: string, phrases: readonly string[]): string {
   let out = ` ${norm} `

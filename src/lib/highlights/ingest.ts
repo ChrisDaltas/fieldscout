@@ -1,6 +1,5 @@
 import type { TimeProvider } from '@/lib/leagues/time/time-provider'
 import { loadMatchPlayers } from '@/lib/news/ingest'
-import { buildIndex, type PlayerIndex } from '@/lib/news/match'
 
 import { HIGHLIGHT_CHANNELS, type HighlightChannel, shortsPlaylistId } from './channels'
 import { seasonOf } from './classify'
@@ -9,6 +8,7 @@ import {
   deleteUncheckedSince,
   type HighlightsDb,
   loadSeasonGames,
+  loadStatLines,
   moveWatermark,
   type NewClip,
   readDueClips,
@@ -18,19 +18,23 @@ import {
   storeClips,
   syncSources,
 } from './ingest-store'
-import { type ClipReading, type MatchGame, type NameRefusal, readVideo } from './match'
+import { ingestWaiverAdds, type TrendingAdds, type WaiverReport } from './ingest-waivers'
+import { type ClipReading, type MatchGame, readVideo } from './match'
+import { buildNameBook, type NameBook, type NameRefusal } from './match-names'
+import { finishedWeeks } from './read-ops'
 import { type UploadsResult, type VideosResult, type YouTubeClient, YouTubeError, type YouTubeVideo } from './youtube'
 
 /**
  * The once-a-week highlights ingest (docs/specs/tasks-highlights.md, HL.3):
  * read each channel's new uploads, keep the highlights, then re-check every
- * stored clip. One pass. A channel that fails is named and the rest go on;
+ * stored clip. It also saves the week's most-added players. One pass. A channel that fails is named and the rest go on;
  * its `last_published_at` stays put, so the next run reads the same uploads.
  */
 
 export interface HighlightsReader {
   /** YouTube quota units spent so far. */
   readonly unitsUsed: number
+  /** For NFL Network, its Shorts only. */
   listUploads(channel: HighlightChannel, options: { since: string; maxPages: number }): Promise<UploadsResult>
   listShortIds(channel: HighlightChannel, options: { since: string; maxPages: number }): Promise<{ ids: string[]; truncated: boolean }>
   /** `goneIds` holds only ids YouTube itself says are gone. An id in neither
@@ -43,7 +47,8 @@ export function youtubeReader(client: YouTubeClient): HighlightsReader {
     get unitsUsed() {
       return client.unitsUsed
     },
-    listUploads: (channel, options) => client.listUploads(channel.uploadsPlaylistId, options),
+    listUploads: (channel, options) =>
+      client.listUploads(channel.kind === 'network' ? shortsPlaylistId(channel.channelId) : channel.uploadsPlaylistId, options),
     async listShortIds(channel, options) {
       const { items, truncated } = await client.listUploads(shortsPlaylistId(channel.channelId), options)
       return { ids: items.map((i) => i.youtubeId), truncated }
@@ -83,6 +88,8 @@ export interface IngestHighlightsDeps {
   budgetMs?: number
   /** Pages of 50 per channel. */
   maxPages?: number
+  /** Sleeper's most-added list; left out = the waiver adds are not read. */
+  trending?: () => Promise<TrendingAdds>
   /** Reads and decides, writes nothing. */
   dryRun?: boolean
   /** Told of every upload looked at. */
@@ -130,6 +137,8 @@ export interface IngestHighlightsReport {
     left: number
     error: string | null
   }
+  /** null = not asked for. */
+  waivers: WaiverReport | null
   quotaUnits: number
   /** The quota or key error that ended the YouTube requests. */
   halted: string | null
@@ -187,7 +196,7 @@ function unusable(video: YouTubeVideo, channel: HighlightChannel): DropReason | 
 
 interface Run {
   deps: IngestHighlightsDeps
-  index: PlayerIndex
+  book: NameBook
   games: MatchGame[]
   report: IngestHighlightsReport
   uploadsDeadline: number
@@ -234,8 +243,8 @@ async function readSource(run: Run, state: SourceState, firstRunSince: string, o
   const items = [...byId.values()].sort((a, b) => Date.parse(a.publishedAt) - Date.parse(b.publishedAt))
   out.listed = items.length
 
-  let shorts: Set<string> | null = null
-  if (items.length > 0 && !stopReason(run, run.uploadsDeadline)) {
+  let shorts: Set<string> | null = channel.kind === 'network' ? new Set(byId.keys()) : null
+  if (!shorts && items.length > 0 && !stopReason(run, run.uploadsDeadline)) {
     try {
       const list = await reader.listShortIds(channel, { since, maxPages })
       shorts = new Set(list.ids)
@@ -273,8 +282,8 @@ async function readSource(run: Run, state: SourceState, firstRunSince: string, o
       const reading = bad
         ? null
         : readVideo(
-            { title: video.title, sourceTeam: channel.team, durationSeconds, publishedAt: video.publishedAt },
-            run.index,
+            { title: video.title, sourceTeam: channel.team, network: channel.kind === 'network', durationSeconds, publishedAt: video.publishedAt },
+            run.book,
             run.games,
           )
       decisions.push({
@@ -411,6 +420,7 @@ export async function ingestHighlights(deps: IngestHighlightsDeps): Promise<Inge
     totals: { listed: 0, new: 0, known: 0, dropped: 0 },
     refusedNames: [],
     recheck: { due: 0, checked: 0, updated: 0, gone: 0, expired: 0, left: 0, error: null },
+    waivers: null,
     quotaUnits: 0,
     halted: null,
     outOfTime: false,
@@ -419,12 +429,17 @@ export async function ingestHighlights(deps: IngestHighlightsDeps): Promise<Inge
   }
   const run: Run = {
     deps,
-    index: buildIndex(players),
+    book: buildNameBook(players, await loadStatLines(db, season)),
     games,
     report,
     uploadsDeadline: started.getTime() + budgetMs * UPLOADS_SHARE,
     deadline: started.getTime() + budgetMs,
     refused: new Map(),
+  }
+
+  if (deps.trending) {
+    const week = finishedWeeks(games)[0]?.week ?? null
+    report.waivers = await ingestWaiverAdds(db, { season, week }, startedAt, deps.trending, dryRun)
   }
 
   // The channel read longest ago goes first, so one that was left out last
@@ -470,7 +485,7 @@ export async function ingestHighlights(deps: IngestHighlightsDeps): Promise<Inge
   report.refusedNames = [...run.refused.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
   report.quotaUnits = deps.reader.unitsUsed
   report.nothingNew = whyNothingNew(report)
-  const clean = report.sources.every((s) => s.status === 'read') && (dryRun || report.recheck.error === null)
+  const clean = report.sources.every((s) => s.status === 'read') && (dryRun || report.recheck.error === null) && !report.waivers?.error
   const ran = report.sources.some((s) => s.status === 'read' || s.status === 'incomplete') || report.recheck.checked > 0
   report.outcome = clean ? 'ok' : ran ? 'partial' : 'failed'
   return report

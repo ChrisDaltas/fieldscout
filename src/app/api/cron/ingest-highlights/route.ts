@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { isCronAuthorized } from '@/lib/auth/cron-secret'
 import { ingestHighlights, youtubeReader } from '@/lib/highlights/ingest'
 import { HighlightsNotReadyError } from '@/lib/highlights/ingest-store'
+import { fetchTrendingAdds } from '@/lib/highlights/ingest-waivers'
 import { createYouTubeClient } from '@/lib/highlights/youtube'
 import { systemTime } from '@/lib/leagues/time/time-provider'
 import { createTypedAdminClient } from '@/lib/supabase/admin'
@@ -38,13 +39,15 @@ export async function GET(request: Request) {
       db: createTypedAdminClient(),
       time: systemTime,
       reader: youtubeReader(client),
+      trending: fetchTrendingAdds,
       budgetMs: BUDGET_MS,
     })
     for (const s of report.sources) if (s.error) console.error('[ingest-highlights]', s.key, s.status, s.error)
     if (report.recheck.error) console.error('[ingest-highlights] re-check:', report.recheck.error)
+    if (report.waivers?.error) console.error('[ingest-highlights] waiver adds:', report.waivers.error)
     console.log(
       '[ingest-highlights]',
-      JSON.stringify({ outcome: report.outcome, ...report.totals, recheck: report.recheck, units: report.quotaUnits, nothingNew: report.nothingNew }),
+      JSON.stringify({ outcome: report.outcome, ...report.totals, recheck: report.recheck, waivers: report.waivers, units: report.quotaUnits, nothingNew: report.nothingNew }),
     )
     const status = { ok: 200, partial: 207, failed: 500 }[report.outcome]
     return NextResponse.json(report, { status })

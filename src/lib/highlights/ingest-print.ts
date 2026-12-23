@@ -1,4 +1,6 @@
 import type { IngestHighlightsReport, VideoDecision } from './ingest'
+import type { RematchReport } from './ingest-rematch'
+import type { WaiverReport } from './ingest-waivers'
 
 /** Plain-text output for the two highlights scripts. */
 
@@ -21,14 +23,24 @@ export function reportLines(r: IngestHighlightsReport): string[] {
     `season ${r.season}: ${r.players} players, ${r.games} games`,
     ...r.sources.map((s) => {
       const why = [s.error, s.note].filter(Boolean).join('; ')
-      return `${s.key.padEnd(4)} ${s.status.padEnd(10)} ${s.listed} uploads, ${s.new} new, ${s.known} known, ${s.dropped} dropped${why ? ` — ${why}` : ''}`
+      return `${s.key.padEnd(11)} ${s.status.padEnd(10)} ${s.listed} uploads, ${s.new} new, ${s.known} known, ${s.dropped} dropped${why ? ` — ${why}` : ''}`
     }),
     ...(r.skipped.length > 0 ? [`switched off: ${r.skipped.join(', ')}`] : []),
     `total: ${t.listed} uploads, ${t.new} new, ${t.known} known, ${t.dropped} dropped`,
     ...(r.nothingNew ? [`nothing new: ${r.nothingNew}`] : []),
     `names not matched: ${r.refusedNames.map((n) => `${n.name} (${n.reason}, ${n.count})`).join('; ') || 'none'}`,
     `re-check: ${c.checked} of ${c.due} checked, ${c.updated} updated, ${c.gone} gone, ${c.expired} expired, ${c.left} left${c.error ? ` — ${c.error}` : ''}`,
+    ...(r.waivers ? [waiverLine(r.waivers)] : []),
     `quota units: ${r.quotaUnits}${r.halted ? `; ${r.halted}` : ''}`,
     `outcome: ${r.outcome}${r.dryRun ? ' (dry run: nothing was written)' : ''}`,
   ]
+}
+
+function waiverLine(w: WaiverReport): string {
+  if (w.week === null) return `waiver adds: season ${w.season} has no finished week yet`
+  return `waiver adds, week ${w.week}: ${w.stored} stored of ${w.listed} listed, ${w.unknown} ids we do not know, ${w.otherPositions} kickers or defenses${w.error ? ` — ${w.error}` : ''}`
+}
+
+export function rematchLine(r: RematchReport, dryRun: boolean): string {
+  return `re-read ${r.clips} clips: ${r.kept} kept (${r.featured} with a featured player), ${r.dropped} dropped, ${r.hiddenLeft} hidden left alone${dryRun ? ' (dry run: nothing was written)' : ''}`
 }
