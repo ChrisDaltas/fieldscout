@@ -15,6 +15,7 @@ import { MobileFallbackHeader } from '@/components/mobile/shell/fallback-header'
 import { MobileDock, useMobileDock } from '@/components/mobile/shell/mobile-dock'
 import { ListWindowsHost } from '@/components/lists/v2/list-windows-host'
 import { CommandPalette } from '@/components/shared/command-palette'
+import { useWarmPlayerPool } from '@/hooks/use-warm-players'
 import { cn } from '@/lib/utils'
 import { useUIStore } from '@/stores/ui-store'
 
@@ -41,6 +42,7 @@ export function AppShell({ children }: AppShellProps) {
     (s) => s.setCreateListSeedPlayerId,
   )
 
+  useWarmPlayerPool()
   const railTool = useActiveRailTool()
   // Mobile (FieldScout Mobile handoff): the bottom dock replaces the top
   // bar, sidebar and right-side bar; content clears the dock by its height.

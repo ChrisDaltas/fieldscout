@@ -1,7 +1,8 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { PositionBadge } from '@/components/players/position-badge'
 import { PlayerAvatarImage } from '@/components/players/player-image'
@@ -23,6 +24,7 @@ import { featureFlags } from '@/lib/feature-flags'
 import { useAuth } from '@/hooks/use-auth'
 import { useLayoutModeValue } from '@/hooks/use-layout-mode'
 import { openPlayer } from '@/hooks/use-open-player'
+import { searchInHand } from '@/hooks/use-player-pool'
 import { useUIStore } from '@/stores/ui-store'
 import { profileHrefFor } from './username-link-ops'
 
@@ -107,6 +109,9 @@ const NAV_TARGETS: NavTarget[] = [
   { label: 'Settings', href: '/app/settings', icon: 'setup', keywords: 'account' },
 ]
 
+const PLAYER_HITS = 8
+const NO_PLAYERS: { term: string; rows: PlayerHit[] } = { term: '', rows: [] }
+
 /**
  * The search overlay — one surface for players, lists, users, and quick nav
  * on the v7 Command primitives (white menu panel, 31px rows, sunken active
@@ -128,7 +133,16 @@ export function CommandPalette() {
 
   const [query, setQuery] = useState('')
   const [debounced, setDebounced] = useState('')
-  const [players, setPlayers] = useState<PlayerHit[]>([])
+  const queryClient = useQueryClient()
+  // What's typed, matched against the players already in this browser: shown
+  // on every keystroke, until the server has answered that same term.
+  const typed = query.trim()
+  const inHand = useMemo(
+    () => (isOpen && typed ? searchInHand(queryClient, typed, { limit: PLAYER_HITS }) : undefined),
+    [isOpen, typed, queryClient],
+  )
+  // The server's players, with the term they answer.
+  const [found, setFound] = useState<{ term: string; rows: PlayerHit[] }>(NO_PLAYERS)
   const [lists, setLists] = useState<ListHit[]>([])
   const [users, setUsers] = useState<UserHit[]>([])
   const [isSearching, setIsSearching] = useState(false)
@@ -156,7 +170,7 @@ export function CommandPalette() {
   useEffect(() => {
     if (!isOpen) {
       setQuery('')
-      setPlayers([])
+      setFound(NO_PLAYERS)
       setLists([])
       setUsers([])
     }
@@ -165,7 +179,7 @@ export function CommandPalette() {
   // Live search: players + community (lists, users)
   useEffect(() => {
     if (!debounced) {
-      setPlayers([])
+      setFound(NO_PLAYERS)
       setLists([])
       setUsers([])
       setIsSearching(false)
@@ -176,12 +190,19 @@ export function CommandPalette() {
     abortRef.current = controller
     setIsSearching(true)
 
-    const params = new URLSearchParams({ q: debounced, limit: '8' })
+    const params = new URLSearchParams({ q: debounced, limit: String(PLAYER_HITS) })
     const playersReq = fetch(`/api/players/search?${params}`, {
       signal: controller.signal,
     })
-      .then((r) => r.json())
-      .then((data: { results?: PlayerHit[] }) => setPlayers(data.results ?? []))
+      .then((r) => {
+        if (!r.ok) throw new Error(`Player search failed (${r.status})`)
+        return r.json()
+      })
+      .then((data: { results?: PlayerHit[] }) => setFound({ term: debounced, rows: data.results ?? [] }))
+      .catch(() => {
+        // A failed search leaves the matches in hand; it never answers "none".
+        if (!controller.signal.aborted) setFound(NO_PLAYERS)
+      })
     const communityReq = fetch(communitySearchHref(debounced, 8), {
       signal: controller.signal,
     })
@@ -203,6 +224,7 @@ export function CommandPalette() {
     router.push(href)
   }
 
+  const players: PlayerHit[] = !typed ? [] : found.term === typed ? found.rows : (inHand ?? found.rows)
   const hasHits = players.length + lists.length + users.length > 0
 
   return (
@@ -220,6 +242,7 @@ export function CommandPalette() {
             {players.map((player) => (
               <CommandItem
                 key={player.id}
+                data-warm-player={player.id}
                 value={`${player.full_name} ${player.id}`}
                 onSelect={() => {
                   // D494 (R1530): the pick opens the mini card first, like every

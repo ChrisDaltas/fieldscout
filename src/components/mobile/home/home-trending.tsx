@@ -83,7 +83,7 @@ function TrendRow({ entry, onOpen }: { entry: TrendEntry<BuilderPlayer>; onOpen:
     .filter(Boolean)
     .join(' · ')
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 border-b border-m-b2 py-[9px] text-left">
+    <button type="button" onClick={onOpen} data-warm-player={entry.player.id} className="flex w-full items-center gap-3 border-b border-m-b2 py-[9px] text-left">
       <MHeadshot player={p} size={36} />
       <span className="flex min-w-0 flex-1 flex-col gap-px">
         <span className="truncate text-[14px] font-semibold leading-[17px] text-m-t1">{p.full_name}</span>

@@ -1,8 +1,9 @@
 'use client'
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { searchInHand } from '@/hooks/use-player-pool'
 import { communitySearchHref } from '@/lib/community/community-search'
 
 /**
@@ -50,13 +51,17 @@ export function communityTerm(term: string): string {
 
 /** `term` is the trimmed query; an empty one reads nothing. */
 export function useMobileSearch(term: string) {
+  const client = useQueryClient()
   const people = communityTerm(term)
   const params = new URLSearchParams({ q: term, limit: String(MOBILE_SEARCH_PAGE) })
 
   const players = useQuery({
     queryKey: mobileSearchKeys.players(term),
     enabled: term.length > 0,
-    placeholderData: keepPreviousData,
+    // This term's matches from the pool already on the phone, until the
+    // server's answer lands; without a pool, the last term's rows.
+    placeholderData: (previous: PoolPlayer[] | undefined) =>
+      searchInHand(client, term, { limit: MOBILE_SEARCH_PAGE, matchTeam: true }) ?? previous,
     staleTime: 60 * 1000,
     queryFn: async (): Promise<PoolPlayer[]> => {
       const body = await getJson<{ results?: unknown }>(`/api/players/search?${params}&matchTeam=true`, 'Player search')

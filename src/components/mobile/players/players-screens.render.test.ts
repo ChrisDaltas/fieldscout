@@ -300,7 +300,7 @@ describe('League › Players (mobile)', () => {
       last_games: 17,
       projected_pts: projected,
     })
-    qc.setQueryData(['home', 'players', 'ppr'], {
+    qc.setQueryData(['player-pool', 'ppr'], {
       players: [builder('fa-open', 'Jordan Open', 250, 200), builder('mine', 'Mine Guy', 300, 100), builder('theirs', 'Theirs Guy', 220, 190)],
     })
     qc.setQueryData(poolValueKeys.window(LEAGUE, 5, ['fa-open', 'theirs'].join(',')), {
@@ -463,7 +463,8 @@ describe('League › Players search (mobile)', () => {
 
 describe('account Players tab (mobile research)', () => {
   const researchPool: ResearchPool = {
-    season: { current: 2099, last: 2098 },
+    scoring: 'ppr',
+    season: { current: 2099, last: 2098, default: 'current' },
     players: [
       {
         id: 'r1',
@@ -472,6 +473,9 @@ describe('account Players tab (mobile research)', () => {
         team: 'ATL',
         headshot_url: null,
         status: 'Active',
+        search_name: 'bijanrobinson',
+        adp: 2,
+        bye_week: 5,
         depth_chart_order: 1,
         depth_chart_position: 'RB',
         current_pts: 120.5,
@@ -489,6 +493,9 @@ describe('account Players tab (mobile research)', () => {
         team: 'KC',
         headshot_url: null,
         status: 'Active',
+        search_name: 'somekicker',
+        adp: null,
+        bye_week: 10,
         depth_chart_order: null,
         depth_chart_position: null,
         current_pts: 50,
@@ -504,7 +511,7 @@ describe('account Players tab (mobile research)', () => {
 
   it('lists the pool with ranks, stats and the add-to-list door — no league actions', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
-    qc.setQueryData(['mobile-research-pool', 'ppr'], researchPool)
+    qc.setQueryData(['player-pool', 'ppr'], researchPool)
     const html = render(qc, createElement(ResearchPlayersScreen, {}))
     expect(html).toContain('>Players</h1>')
     // Its search lives behind the header's magnifier, not above the pills.
@@ -526,7 +533,7 @@ describe('account Players tab (mobile research)', () => {
 
   it('stars a favourite from the favourites set, and never guesses a season year', () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
-    qc.setQueryData(['mobile-research-pool', 'ppr'], researchPool)
+    qc.setQueryData(['player-pool', 'ppr'], researchPool)
     qc.setQueryData(['favorites', 'player-set'], new Set(['r1']))
     const html = render(qc, createElement(ResearchPlayersScreen, {}))
     expect(html).toMatch(/aria-pressed="true" aria-label="Remove Bijan Robinson from favorites"/)

@@ -80,7 +80,7 @@ export function TrendingSection({
             {tiles.map((t) => (
               <div key={t.id} className="flex w-[190px] flex-none flex-col gap-2 rounded-2xl bg-m-b1 p-2.5" data-trend-tile={t.id}>
                 {/* The top area — headshot included — opens the profile. */}
-                <button type="button" onClick={() => onOpen(t.id)} className="flex min-w-0 items-center gap-2 text-left">
+                <button type="button" onClick={() => onOpen(t.id)} data-warm-player={t.id} className="flex min-w-0 items-center gap-2 text-left">
                   <MHeadshot player={t.player} size={36} />
                   <span className="flex min-w-0 flex-1 flex-col gap-px">
                     <span className="truncate text-[13px] font-semibold text-m-t1">

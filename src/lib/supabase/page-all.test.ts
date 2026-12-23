@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { pageAll } from './page-all'
+import { pageAll, pageAllParallel } from './page-all'
 
 /**
  * Regression tests for the production bug of 2026-08-05: PostgREST caps every
@@ -92,5 +92,53 @@ describe('pageAll', () => {
         })
       }),
     ).rejects.toThrow('page 2 died')
+  })
+})
+
+describe('pageAllParallel', () => {
+  it('returns every row once, in order, reading the later pages together', async () => {
+    const { build, requests } = server(pool(5333), 1000)
+    const out = await pageAllParallel<number>(build)
+
+    expect(out).toEqual(pool(5333))
+    expect(requests).toHaveLength(6)
+  })
+
+  it('lands every row when the server caps BELOW the page size', async () => {
+    const { build } = server(pool(1086), 400)
+    expect(await pageAllParallel<number>(build)).toEqual(pool(1086))
+  })
+
+  it('needs one request when the first page is everything', async () => {
+    const { build, requests } = server(pool(1000), 1000)
+    expect(await pageAllParallel<number>(build)).toHaveLength(1000)
+    expect(requests).toHaveLength(1)
+  })
+
+  it('handles an empty pool', async () => {
+    expect(await pageAllParallel<number>(server([], 1000).build)).toEqual([])
+  })
+
+  it('refuses to run without a count — it could not know what it missed', async () => {
+    const { build } = server(pool(10), 1000, { count: false })
+    await expect(pageAllParallel<number>(build)).rejects.toThrow('count')
+  })
+
+  it('a later page that fails fails the read; a short one is read again the slow way', async () => {
+    const good = server(pool(2500), 1000)
+    const failing = (from: number, to: number) =>
+      from === 1000 ? Promise.resolve({ data: null, error: { message: 'boom' }, count: null }) : good.build(from, to)
+    await expect(pageAllParallel<number>(failing)).rejects.toThrow('boom')
+
+    let short = true
+    const once = async (from: number, to: number) => {
+      const page = await good.build(from, to)
+      if (from === 1000 && short) {
+        short = false
+        return { ...page, data: page.data.slice(0, 10) }
+      }
+      return page
+    }
+    expect(await pageAllParallel<number>(once)).toEqual(pool(2500))
   })
 })

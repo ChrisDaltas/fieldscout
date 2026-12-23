@@ -100,7 +100,7 @@ describe('the tables use the rule', () => {
   it('the desktop Players table opens on, and resets to, the read’s default — never a fixed season', () => {
     const table = src('src/components/players/players-spreadsheet.tsx')
     expect(table).toMatch(/shownStatsSeason\(seasonPick, defaultSeason\)/)
-    expect(table).toMatch(/setDefaultSeason\(data\.season\.default\)/)
+    expect(table).toMatch(/defaultSeason = pool\.data\?\.season\.default/)
     // Reset clears the pick, so the table falls back to the default.
     expect(table).toMatch(/const resetFilters = \(\) => \{[^}]*setSeasonPick\(null\)/)
     expect(table).not.toMatch(/useState<SeasonKey>\('(last|current)'\)/)
@@ -108,7 +108,7 @@ describe('the tables use the rule', () => {
   })
 
   it('the players read names the default from the rule', () => {
-    const route = src('src/app/api/players/builder/route.ts')
+    const route = src('src/lib/players/player-pool.ts')
     expect(route).toMatch(/default: defaultStatsSeason\(currentHasGames\)/)
     expect(route).toMatch(/currentSeasonHasGames\(supabase, CURRENT_SEASON\)/)
   })

@@ -22,6 +22,7 @@ import {
 import { useAdpBoard, useAuctionBoard, type BoardSourcePlayer } from '@/hooks/use-board-sources'
 import { isOffensePosition, presetTotalsPoints } from '@/lib/players/preset-scoring'
 import { pageAll, type PageResponse } from '@/lib/supabase/page-all'
+import { playerPoolQuery, poolAt } from '@/hooks/use-player-pool'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { firstEmbed } from '@/utils/supabase-embed'
 
@@ -491,16 +492,10 @@ const BUILDER_SCORING: Record<Exclude<Scoring, 'quarter'>, BuilderScoring> = {
 
 const round1 = (n: number) => Math.round(n * 10) / 10
 
-async function fetchBuilderPool(dbPosition: string, scoring: BuilderScoring): Promise<BuilderPlayer[]> {
-  const res = await fetch(`/api/players/builder?positions=${encodeURIComponent(dbPosition)}&scoring=${scoring}`)
-  if (!res.ok) {
-    const body = (await res.json().catch(() => ({}))) as { error?: string }
-    throw new Error(body.error ?? `Request failed with ${res.status}`)
-  }
-  const body = (await res.json()) as { players?: BuilderPlayer[] }
-  // A body without the pool is a failure, never "no players" (CLAUDE.md).
-  if (!Array.isArray(body.players)) throw new Error('The player pool came back without players')
-  return body.players
+/** One position of the app's one copy of the pool (`playerPoolQuery`). */
+async function fetchBuilderPool(qc: QueryClient, dbPosition: string, scoring: BuilderScoring): Promise<BuilderPlayer[]> {
+  const pool = await qc.fetchQuery(playerPoolQuery(scoring))
+  return poolAt(pool.players, [dbPosition])
 }
 
 /**
@@ -611,7 +606,7 @@ async function loadPool(qc: QueryClient, dbPosition: string, scoring: Scoring): 
     qc.fetchQuery({
       queryKey: ['mobile-rankings', 'builder', dbPosition, key],
       staleTime: STALE,
-      queryFn: () => fetchBuilderPool(dbPosition, key),
+      queryFn: () => fetchBuilderPool(qc, dbPosition, key),
     })
   if (scoring === 'quarter') {
     const [std, half] = await Promise.all([builder('standard'), builder('half_ppr')])

@@ -105,6 +105,7 @@ function InjuryRow({ p, onOpen }: { p: HomeInjury; onOpen: () => void }) {
       position={p.position}
       headshotUrl={p.headshot_url}
       team={p.team}
+      playerId={p.id}
       onOpen={onOpen}
       meta={
         <>

@@ -1,0 +1,107 @@
+import { createHash } from 'node:crypto'
+
+import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { unstable_cache } from 'next/cache'
+
+import type { ScoringRulesDoc } from '@/lib/leagues/scoring/rules-doc'
+import type { ScoringSystemKey } from '@/lib/players/core-stats-ops'
+import { computePoolStandings, type PoolStandings, storedLines, systemRules } from '@/lib/players/core-stats-service'
+import { computePlayerPool, type PlayerPool, type PoolScoring } from '@/lib/players/player-pool'
+import { presetLines } from '@/lib/players/preset-scoring'
+import type { Database } from '@/types/database'
+
+/**
+ * The finished stats, worked out once and shared (perf, 2026-12-23).
+ *
+ * Scoring the whole player pool takes over a second, and every stats table
+ * and player card used to do it again. The answer depends only on public
+ * tables (`players`, `player_stats`) and the scoring rules, so one copy serves
+ * everybody.
+ *
+ * WHEN A COPY IS REPLACED: each is stored under the stats' own version — how
+ * many rows there are and when one last changed (`statsVersion`). New stats
+ * are a new version, so the next reader gets them; between games nothing
+ * changes and the copy keeps serving. `BACKSTOP_SECONDS` covers the few
+ * writes that stamp no time (a projection, a bye week): past it, the next
+ * reader still gets the copy at once and a new one is made behind them.
+ *
+ * WHAT MUST STAY TRUE: everything here is read with the public key and no
+ * sign-in, never the viewer's client and never the service role, so a shared
+ * copy cannot hold anything a signed-out visitor couldn't read. A league's
+ * scoring rules are read by the route with the VIEWER's client after the
+ * membership check, and are part of the key; league names, members and
+ * rosters never come in. A failed read throws and is not stored.
+ */
+const BACKSTOP_SECONDS = 300
+
+function publicClient(): SupabaseClient<Database> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+  if (!url || !key) throw new Error('supabase env missing')
+  return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
+}
+
+async function tableVersion(supabase: SupabaseClient<Database>, table: 'players' | 'player_stats'): Promise<string> {
+  const { data, error, count } = await supabase
+    .from(table)
+    .select('updated_at', { count: 'exact' })
+    .order('updated_at', { ascending: false, nullsFirst: false })
+    .limit(1)
+  if (error) throw new Error(`${table}: ${error.message}`)
+  return `${count ?? 0}@${data?.[0]?.updated_at ?? 'never'}`
+}
+
+/** Changes whenever a player or a stat line is written, added or removed. */
+export async function statsVersion(supabase: SupabaseClient<Database>): Promise<string> {
+  const [players, stats] = await Promise.all([tableVersion(supabase, 'players'), tableVersion(supabase, 'player_stats')])
+  return `${players}|${stats}`
+}
+
+/** The work under way in this server, by key: people who arrive while a new
+ *  copy is being made wait for that one instead of each starting their own. */
+const inFlight = new Map<string, Promise<unknown>>()
+
+async function shared<T>(key: string[], compute: (supabase: SupabaseClient<Database>) => Promise<T>): Promise<T> {
+  const supabase = publicClient()
+  const parts = [...key, await statsVersion(supabase)]
+  const id = JSON.stringify(parts)
+  const running = inFlight.get(id) as Promise<T> | undefined
+  if (running) return running
+  const run = unstable_cache(() => compute(supabase), parts, { revalidate: BACKSTOP_SECONDS })()
+  inFlight.set(id, run)
+  try {
+    return await run
+  } finally {
+    inFlight.delete(id)
+  }
+}
+
+/** The stats tables' whole pool in one scoring. */
+export function sharedPlayerPool(scoring: PoolScoring): Promise<PlayerPool> {
+  return shared(['player-pool', scoring], (supabase) => computePlayerPool(supabase, scoring))
+}
+
+/** Every player's total, average and ranks under a preset scoring. */
+export function sharedPresetStandings(system: ScoringSystemKey, season: number, week: number | null): Promise<PoolStandings> {
+  return shared(['player-core-stats-pool', system, String(season), String(week)], (supabase) =>
+    computePoolStandings(supabase, systemRules(system), new Map(), season, week, presetLines),
+  )
+}
+
+/**
+ * The same under a league's own rules: the current ones, plus each opened
+ * week's stored rules. The key is the rules themselves, so two leagues that
+ * score alike share a copy and a scoring change makes a new one.
+ */
+export function sharedLeagueStandings(
+  rules: ScoringRulesDoc,
+  pastWeekRules: ReadonlyMap<number, ScoringRulesDoc>,
+  season: number,
+  week: number | null,
+): Promise<PoolStandings> {
+  const past = [...pastWeekRules].sort(([a], [b]) => a - b)
+  const digest = createHash('sha256').update(JSON.stringify([rules, past])).digest('hex')
+  return shared(['player-core-stats-league', digest, String(season), String(week)], (supabase) =>
+    computePoolStandings(supabase, rules, pastWeekRules, season, week, storedLines),
+  )
+}
