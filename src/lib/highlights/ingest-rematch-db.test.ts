@@ -23,6 +23,7 @@ const PLAYERS = [
   { id: 'hl7a-wr', full_name: 'Thaddeus Winterbourne', position: 'WR', team: 'BUF' },
 ]
 const GAME = { id: 'hl7a-g15', season: 2096, week: 15, home_team: 'BUF', away_team: 'CHI', kickoff_at: '2096-12-16T18:00:00Z' }
+const NEXT_GAME = 'hl7a-g15-next'
 const CHECKED = '2096-12-18T15:00:00+00:00'
 const HIDDEN = '2096-12-19T00:00:00+00:00'
 
@@ -35,7 +36,7 @@ async function cleanup() {
   await must(db.from('highlight_waiver_adds').delete().eq('season', 2096))
   await must(db.from('videos').delete().eq('source_key', channel.key))
   await must(db.from('video_sources').delete().eq('key', channel.key))
-  await must(db.from('nfl_games').delete().eq('id', GAME.id))
+  await must(db.from('nfl_games').delete().in('id', [GAME.id, NEXT_GAME]))
   await must(db.from('players').delete().in('id', PLAYERS.map((p) => p.id)))
 }
 const clip = (youtube_id: string, title: string, hidden_at: string | null = null) => ({
@@ -59,11 +60,11 @@ beforeAll(async () => {
 })
 afterAll(cleanup)
 
-const run = (dryRun = false) => rematchHighlights({ db, time: new VirtualClock(new Date('2096-12-20T00:00:00Z')), channels: [channel], dryRun })
+const run = (dryRun = false, now = '2096-12-20T00:00:00Z') => rematchHighlights({ db, time: new VirtualClock(new Date(now)), channels: [channel], dryRun })
 
 describe('rematchHighlights', () => {
   it('a dry run counts and writes nothing', async () => {
-    expect(await run(true)).toEqual({ clips: 4, kept: 2, dropped: 1, hiddenLeft: 1, featured: 2 })
+    expect(await run(true)).toEqual({ season: 2096, clips: 4, kept: 2, dropped: 1, hiddenLeft: 1, otherSeasons: 0, featured: 2 })
     expect(await videos()).toHaveLength(4)
   })
 
@@ -81,6 +82,16 @@ describe('rematchHighlights', () => {
     ])
     // Again: the same answer.
     expect(await run()).toMatchObject({ clips: 3, kept: 2, dropped: 0, hiddenLeft: 1 })
+  })
+  it('leaves clips of an earlier season as they are', async () => {
+    // Season 2097's schedule is out; nothing of 2096 is loaded with it.
+    await must(db.from('nfl_games').insert({ ...GAME, id: NEXT_GAME, season: 2097, kickoff_at: '2097-12-15T18:00:00Z' }))
+    const before = await videos()
+    const links = () => must(db.from('video_players').select('*').eq('video_id', 'hl7a-play__').order('player_id'))
+    const linksBefore = await links()
+    expect(await run(false, '2097-06-01T00:00:00Z')).toEqual({ season: 2097, clips: 0, kept: 0, dropped: 0, hiddenLeft: 0, otherSeasons: 3, featured: 0 })
+    expect(await videos()).toEqual(before)
+    expect(await links()).toEqual(linksBefore)
   })
 })
 

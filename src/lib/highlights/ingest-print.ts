@@ -42,5 +42,5 @@ function waiverLine(w: WaiverReport): string {
 }
 
 export function rematchLine(r: RematchReport, dryRun: boolean): string {
-  return `re-read ${r.clips} clips: ${r.kept} kept (${r.featured} with a featured player), ${r.dropped} dropped, ${r.hiddenLeft} hidden left alone${dryRun ? ' (dry run: nothing was written)' : ''}`
+  return `re-read ${r.clips} clips of season ${r.season}: ${r.kept} kept (${r.featured} with a featured player), ${r.dropped} dropped, ${r.hiddenLeft} hidden left alone, ${r.otherSeasons} from other seasons left alone${dryRun ? ' (dry run: nothing was written)' : ''}`
 }

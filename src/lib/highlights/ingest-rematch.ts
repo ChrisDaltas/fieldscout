@@ -11,13 +11,19 @@ import { buildNameBook } from './match-names'
  * Reads every stored clip's title again with today's rules (HL.7a). A clip
  * keeps its first reading otherwise, so a better rule would only help new
  * ones. No YouTube calls. Clips that no longer read as highlights are deleted;
- * a hidden one is left as it is, so it stays hidden.
+ * a hidden one is left as it is, so it stays hidden. Only the newest season's
+ * games and stat lines are loaded, so clips published in another season are
+ * left as they are: without those they would lose their week or be dropped.
  */
 export interface RematchReport {
+  /** The season whose clips were read again. */
+  season: number
   clips: number
   kept: number
   dropped: number
   hiddenLeft: number
+  /** Clips from other seasons, not read and not in `clips`. */
+  otherSeasons: number
   featured: number
 }
 
@@ -33,13 +39,22 @@ const BATCH = 100
 
 export async function rematchHighlights({ db, time, channels = HIGHLIGHT_CHANNELS, dryRun = false, onDropped }: RematchDeps): Promise<RematchReport> {
   const byKey = new Map(channels.map((c) => [c.key, c]))
-  const clips = (await readAllClips(db)).filter((c) => byKey.has(c.source_key))
+  const stored = (await readAllClips(db)).filter((c) => byKey.has(c.source_key))
   const players = await loadMatchPlayers(db)
   if (players.length === 0) throw new Error('no players in the database — clips cannot be matched')
   const { season, games } = await loadSeasonGames(db, seasonOf(time.now().toISOString()))
+  const clips = stored.filter((c) => seasonOf(c.published_at) === season)
   const book = buildNameBook(players, await loadStatLines(db, season))
 
-  const report: RematchReport = { clips: clips.length, kept: 0, dropped: 0, hiddenLeft: 0, featured: 0 }
+  const report: RematchReport = {
+    season,
+    clips: clips.length,
+    kept: 0,
+    dropped: 0,
+    hiddenLeft: 0,
+    otherSeasons: stored.length - clips.length,
+    featured: 0,
+  }
   for (let from = 0; from < clips.length; from += BATCH) {
     const gone: string[] = []
     const readings: Parameters<typeof storeReadings>[1][number][] = []
