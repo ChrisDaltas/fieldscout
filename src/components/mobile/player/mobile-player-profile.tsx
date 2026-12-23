@@ -24,6 +24,7 @@ import {
   teamLine,
 } from '@/components/mobile/player/profile-ops'
 import { GameLogTab, HistoryTab, TeamTab } from '@/components/mobile/player/profile-stats-tabs'
+import { MPlayerHighlights } from '@/components/mobile/player/profile-highlights'
 import { SummaryTab } from '@/components/mobile/player/profile-summary'
 import { isPlainClick, markProfileResume, nflTeamDoor, useProfileResume, type TeamDoor } from '@/components/mobile/player/profile-team-door'
 import { trailBackTo, usePageHoldsDraft, useProfileUiStore, type ProfileDraftContext } from '@/components/mobile/player/profile-ui-store'
@@ -37,6 +38,7 @@ import { useCardLeagueView } from '@/components/players/player-card-actions'
 import { dropOffered } from '@/components/players/player-card-league-ops'
 import { scheduleRows, thisWeek } from '@/components/players/player-page-ops'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
+import { usePlayerClips } from '@/hooks/use-highlights'
 import { useLeague } from '@/hooks/use-league'
 import { useMobileProfileStatLines } from '@/hooks/use-mobile-pprofile-stat-lines'
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
@@ -149,7 +151,7 @@ export function MobilePlayerProfile({ target, onClose }: { target: PlayerModalTa
   )
 }
 
-type Tab = 'summary' | 'log' | 'leagues' | 'tx' | 'team' | 'history'
+type Tab = 'summary' | 'highlights' | 'log' | 'leagues' | 'tx' | 'team' | 'history'
 type Sheet = { kind: 'list' } | { kind: MoveSheetKind; leagueId: string } | null
 type Builder = { leagueId: string; teamId: string } | null
 
@@ -160,7 +162,7 @@ export type ProfileNav = { kind: 'close'; run: () => void } | { kind: 'back'; la
 /** Opens another player's profile in place, remembering where it was left. */
 type OpenPlayer = (playerId: string, from: { name: string; tab: Tab }) => void
 
-const TABS: readonly Tab[] = ['summary', 'log', 'leagues', 'tx', 'team', 'history']
+const TABS: readonly Tab[] = ['summary', 'highlights', 'log', 'leagues', 'tx', 'team', 'history']
 
 /** The tab a profile opens on: the one Back returns it to, else Summary. */
 function openingTab(playerId: string, hasTeam: boolean): Tab {
@@ -318,6 +320,7 @@ function ReadAhead({ target, team }: { target: PlayerModalTarget; team: string |
   useNflTeamSchedule(CURRENT_SEASON, team)
   useDefenseSplits(CURRENT_SEASON)
   useMobileProfileStatLines(target.playerId, CURRENT_SEASON)
+  usePlayerClips(target.playerId)
   return null
 }
 
@@ -359,7 +362,9 @@ export function ProfileLoaded({
   const draft = draftSeat && draftSeat.playerId === player.id ? draftSeat : null
 
   // Summary — or, back from a teammate's profile, the tab it was left on.
-  const [tab, setTab] = useState<Tab>(() => openingTab(player.id, !!player.team))
+  const [picked, setTab] = useState<Tab>(() => openingTab(player.id, !!player.team))
+  const clips = usePlayerClips(player.id)
+  const tab = picked === 'highlights' && !clips.has ? 'summary' : picked
   useEffect(() => {
     const ui = useProfileUiStore.getState()
     if (ui.restore?.playerId === player.id) ui.setRestore(null)
@@ -381,6 +386,7 @@ export function ProfileLoaded({
   const leaguesOn = featureFlags.leagues
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: 'summary', label: 'Summary' },
+    ...(clips.has ? [{ key: 'highlights' as const, label: 'Highlights' }] : []),
     { key: 'log', label: 'Game log' },
     ...(leaguesOn ? [{ key: 'leagues' as const, label: 'Leagues' }, { key: 'tx' as const, label: 'Transactions' }] : []),
     ...(player.team ? [{ key: 'team' as const, label: 'Team' }] : []),
@@ -496,6 +502,7 @@ export function ProfileLoaded({
             onLeagues={() => pick(leaguesOn ? 'leagues' : 'summary')}
           />
         )}
+        {tab === 'highlights' && <MPlayerHighlights read={clips.read} />}
         {tab === 'log' && (
           <GameLogTab
             player={player}

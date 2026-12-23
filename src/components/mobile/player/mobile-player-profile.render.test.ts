@@ -9,7 +9,7 @@ import { createElement, type ReactElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const flags = vi.hoisted(() => ({ leagues: false, messages: false }))
+const flags = vi.hoisted(() => ({ leagues: false, messages: false, highlights: false }))
 vi.mock('@/lib/feature-flags', () => ({ featureFlags: flags }))
 vi.mock('next/navigation', () => ({
   usePathname: () => '/app',
@@ -32,6 +32,8 @@ vi.mock('@/lib/supabase/client', () => ({
 }))
 
 import type { LeagueDetail } from '@/hooks/use-league'
+import { MIXED_LIST } from '@/components/highlights/highlights.fixtures'
+import { highlightsKeys } from '@/hooks/use-highlights'
 import { leaguesKeys, type MyLeagueRow } from '@/hooks/use-leagues'
 import type { ProfileStatLine } from '@/hooks/use-mobile-pprofile-stat-lines'
 import type { PlayerStatsPlayer, PlayerStatsResponse } from '@/hooks/use-player-stats'
@@ -285,6 +287,32 @@ describe('mobile player profile — leagues gated off', () => {
   it('scoring chip: a player with no bye on file still gets it, last', () => {
     const out = html(createElement(ProfileLoaded, { data: { ...data, player: { ...player, bye_week: null } }, target, onClose: () => {} }), seeded())
     expect([...out.matchAll(/data-strip="(\w+)"/g)].map((m) => m[1])).toEqual(['rank', 'avg', 'total', 'scoring'])
+  })
+
+  describe('Highlights tab', () => {
+    const profile = (clips: unknown[] | null, on = true) => {
+      flags.highlights = on
+      const qc = seeded()
+      if (clips) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }), { pages: [{ ...MIXED_LIST, clips }], pageParams: [null] })
+      const out = html(createElement(ProfileLoaded, { data, target, onClose: () => {} }), qc)
+      flags.highlights = false
+      return out
+    }
+    const tabs = (out: string) => [...out.matchAll(/data-profile-tab="(\w+)"/g)].map((m) => m[1])
+
+    it('is there only for a player with clips, and only with the flag on', () => {
+      expect(tabs(profile(MIXED_LIST.clips))).toEqual(['summary', 'highlights', 'log', 'team', 'history'])
+      for (const out of [profile([]), profile(null), profile(MIXED_LIST.clips, false)]) expect(tabs(out)).not.toContain('highlights')
+    })
+    it('opens on what plays here, then More on YouTube', () => {
+      useProfileUiStore.getState().setRestore({ playerId: 'p1', tab: 'highlights' })
+      const [here, youtube] = profile(MIXED_LIST.clips).split('More on YouTube')
+      expect(here!.match(/data-reel-card=/g)).toHaveLength(2)
+      expect(youtube!.match(/data-clip-card=/g)).toHaveLength(1)
+      // Left on it, but his clips aren't here: Summary, not an empty body.
+      expect(profile(null)).toMatch(/aria-selected="true"[^>]*data-profile-tab="summary"/)
+      useProfileUiStore.getState().setRestore(null)
+    })
   })
 
   it('tabs pattern: one tab stop, the selected tab controls the panel that names it', () => {
