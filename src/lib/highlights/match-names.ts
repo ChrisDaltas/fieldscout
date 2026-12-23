@@ -94,6 +94,7 @@ const NICKNAMES: Record<string, string> = {
   ceedee: 'CeeDee Lamb',
   jahmyr: 'Jahmyr Gibbs',
   jamo: 'Jameson Williams',
+  uno: "Ja'Marr Chase",
   'amon ra': 'Amon-Ra St. Brown',
   jamarr: "Ja'Marr Chase",
   ja17: 'Josh Allen',
