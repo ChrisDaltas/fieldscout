@@ -11,6 +11,11 @@ export function highlightsOk(body: object): NextResponse {
   return NextResponse.json(body, { headers: { 'Cache-Control': KEEP } })
 }
 
+/** One person's answer: no cache keeps it. */
+export function highlightsPrivate(body: object): NextResponse {
+  return NextResponse.json(body, { headers: { 'Cache-Control': 'private, no-store' } })
+}
+
 export function highlightsError(status: number, error: string): NextResponse {
   return NextResponse.json({ error }, { status, headers: { 'Cache-Control': 'no-store' } })
 }
