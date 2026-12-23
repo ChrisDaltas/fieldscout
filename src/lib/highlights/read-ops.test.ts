@@ -223,7 +223,7 @@ describe('games, positions, newest', () => {
   })
 
   it('the full game leads its row, a team’s included, ahead of a newer ending or Short', () => {
-    const g = { game_id: 'g', type: 'game_highlights' }
+    const g = { game_id: 'g', type: 'game_highlights' as const }
     const h = hub({
       games: [game('g', 15)],
       clips: [
