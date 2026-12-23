@@ -85,7 +85,7 @@ function Hero({ clip, week }: { clip: HighlightClip; week: number | null }) {
         aria-label={clipLinkLabel(clip)}
         className="block active:opacity-70"
       >
-        <ClipThumb clip={clip} hero className="rounded-[18px] bg-m-b3" />
+        <ClipThumb clip={clip} hero className="rounded-2xl bg-m-b3" />
         <span className="mt-2.5 line-clamp-2 text-[17px] font-semibold leading-[22px] tracking-[-0.01em] text-m-t1">{clip.title}</span>
         <span className="mt-1 flex items-center gap-1 text-[13px] font-medium leading-[17px] text-m-t3">
           <span className="min-w-0 truncate">{heroMeta(clip)}</span>
@@ -185,7 +185,7 @@ function Teams({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
             <Link
               href={teamHighlightsHref(team.abbr)}
               aria-label={`${teamFullName(team)} highlights`}
-              className="flex aspect-square items-center justify-center rounded-[14px] bg-white p-1.5 shadow-m-outline active:opacity-70"
+              className="flex aspect-square items-center justify-center rounded-2xl bg-white p-1.5 shadow-m-outline active:opacity-70"
             >
               <TeamLogo abbr={team.abbr} className="size-full object-contain" />
             </Link>
@@ -196,13 +196,13 @@ function Teams({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
   )
 }
 
-const BLOCK = 'block animate-pulse rounded-[14px] bg-m-b1'
+const BLOCK = 'block animate-pulse rounded-2xl bg-m-b1'
 
 function HubSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
       <span className={cn(BLOCK, 'mt-1 h-5 w-52')} />
-      <span className={cn(BLOCK, 'mt-3 aspect-video rounded-[18px]')} />
+      <span className={cn(BLOCK, 'mt-3 aspect-video rounded-2xl')} />
       <span className={cn(BLOCK, 'mt-3 h-5 w-4/5')} />
       {[0, 1].map((i) => (
         <div key={i} className="mt-8">

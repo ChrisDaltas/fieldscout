@@ -50,7 +50,7 @@ export function MHighlightsSearchPanel({ onClose, initialQuery = '' }: { onClose
           inputRef.current?.blur()
         }}
       >
-        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-[12px] bg-m-b2 px-3">
+        <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-md bg-m-b2 px-3">
           <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
           <input
             ref={inputRef}

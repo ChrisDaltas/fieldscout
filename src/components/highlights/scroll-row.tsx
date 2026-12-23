@@ -76,7 +76,7 @@ export function ScrollRow({
       <ul
         ref={listRef}
         onScroll={measure}
-        className="-mx-2 -mb-4 flex snap-x scroll-px-2 gap-[clamp(6px,calc((100%_-_1000px)/4),12px)] overflow-x-auto px-2 pb-4 pt-1.5 scrollbar-none motion-safe:scroll-smooth"
+        className="-mx-2 -mb-4 flex snap-x scroll-px-2 gap-[clamp(6px,calc((100%_-_1000px)/4),12px)] overflow-x-auto px-2 pb-4 pt-1.5 scrollbar-none scroll-smooth"
       >
         {children}
       </ul>

@@ -30,7 +30,7 @@ export function MClipCard({
       className={cn('relative flex active:opacity-70', row ? 'gap-3 py-2.5' : 'h-full flex-col gap-2')}
       data-clip-card={clip.youtubeId}
     >
-      <ClipThumb clip={clip} className={cn('flex-none rounded-[14px] bg-m-b3', row && 'w-[150px] self-start')} />
+      <ClipThumb clip={clip} className={cn('flex-none rounded-2xl bg-m-b3', row && 'w-[150px] self-start')} />
       <div className="flex min-w-0 flex-1 flex-col gap-[3px]">
         <h3 className="line-clamp-2 text-[14px] font-semibold leading-[18px] tracking-[-0.01em] text-m-t1">
           <a

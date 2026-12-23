@@ -30,7 +30,7 @@ export function MHighlightsList({ target }: { target: HighlightsTarget }) {
       <div className="px-4 pb-8 pt-3">
         {team && (
           <div className="mb-2 flex items-center gap-3">
-            <span className="flex size-12 flex-none items-center justify-center rounded-[14px] bg-white p-1.5 shadow-m-outline">
+            <span className="flex size-12 flex-none items-center justify-center rounded-2xl bg-white p-1.5 shadow-m-outline">
               <TeamLogo abbr={team.abbr} className="size-full object-contain" />
             </span>
             <h2 className="min-w-0 flex-1 truncate text-[20px] font-bold tracking-[-0.02em]">{teamFullName(team)}</h2>
