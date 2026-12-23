@@ -59,10 +59,11 @@ export interface HighlightTopPlayer extends HighlightPlayer {
 
 export type HighlightPosition = 'QB' | 'RB' | 'WR' | 'TE'
 
-/** A player and the clip his card shows. */
+/** A player and the clip his card shows. `player.points` are the page's
+ *  week's, whatever week the clip is from. */
 export interface HighlightPlayerCard {
   player: HighlightPlayer
-  /** null = no clip of his that week: the card is his photo. */
+  /** null = no clip to show: the card is his photo. */
   clip: HighlightClip | null
   /** His clips that play here, this one included, best first: what the
    *  viewer rolls through from his card. */

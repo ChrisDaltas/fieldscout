@@ -18,6 +18,7 @@ describe('classifyVideo', () => {
 
   it('drops reaction shots and season reels, keeps a game’s worth', () => {
     expect(classify('Drake Maye was smiling ear-to-ear after that play 😌', null, 12, ['drake maye'])).toBeNull()
+    expect(classify('SNF. Sunday Night Fits. #bengals #joeburrow #jamarrchase', 'CIN', 15, ['jamarr chase'])).toBeNull()
     expect(classify('Reed pick-six, Dan Miller was all of us | #DetroitLions', 'DET', 20)).toBeNull()
     expect(classify("All 19 of Chuba Hubbard's TDs 😤 | Carolina Panthers", 'CAR', 200, ['chuba hubbard'])).toBeNull()
     expect(classify("All 3 of Brock Purdy's TDs vs. Chargers", 'SF', 90, ['brock purdy'])).toBe('player_highlights')

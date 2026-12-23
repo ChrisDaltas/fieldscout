@@ -18,6 +18,7 @@ import {
   pagedClips,
   pageIsEmpty,
   pageRows,
+  playerCardLine,
   playerHighlightsHref,
   playerRoll,
   pointsLabel,
@@ -38,6 +39,15 @@ import {
   NABERS_SHORT_2,
   PAGE,
 } from './highlights.fixtures'
+
+describe('playerCardLine', () => {
+  it('names the clip’s week only when it is not the page’s', () => {
+    const player = NABERS_SHORT.featured!
+    const at = (week: number | null) => playerCardLine({ player, clip: { ...NABERS_SHORT, week }, more: [] }, 15)
+    expect([at(15), at(13), at(null)]).toEqual(['WR · NYG', 'WR · NYG · Wk 13 clip', 'WR · NYG'])
+    expect(playerCardLine({ player, clip: null, more: [] }, 15)).toBe('WR · NYG')
+  })
+})
 
 describe('pageRows', () => {
   it('keeps §3’s order and leaves out what is empty', () => {

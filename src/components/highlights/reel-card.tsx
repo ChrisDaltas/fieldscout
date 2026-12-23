@@ -11,7 +11,7 @@ import { youTubeWatchUrl } from '@/utils/youtube'
 
 import { ClipThumb } from './clip-thumb'
 import { useOpenViewer } from './clip-viewer-context'
-import { clipContext, clipLinkLabel, clipPlayLabel, clipTitle, playerHighlightsHref, playerRoll, pointsLabel } from './highlights-ops'
+import { clipContext, clipLinkLabel, clipPlayLabel, clipTitle, playerCardLine, playerHighlightsHref, playerRoll, pointsLabel } from './highlights-ops'
 import { SoundButton } from './sound-button'
 import { useHoverPlay } from './use-hover-play'
 
@@ -102,11 +102,22 @@ export function ClipReelCard({ clip, onOpen, linkPlayer = true }: { clip: Highli
  * YouTube; his photo when he has none. The card opens the viewer on his
  * clips; his name opens his highlights.
  */
-export function PlayerReelCard({ card, rank, note }: { card: HighlightPlayerCard; rank?: number; note?: string }) {
+export function PlayerReelCard({
+  card,
+  week,
+  rank,
+  note,
+}: {
+  card: HighlightPlayerCard
+  /** The page's week. */
+  week: number | null
+  rank?: number
+  note?: string
+}) {
   const openViewer = useOpenViewer()
   const { player, clip } = card
   const roll = playerRoll(card)
-  const body = (end: React.ReactNode) => <PlayerBody player={player} rank={rank} note={note} end={end} />
+  const body = (end: React.ReactNode) => <PlayerBody player={player} line={playerCardLine(card, week)} rank={rank} note={note} end={end} />
 
   if (clip && roll) {
     return (
@@ -148,7 +159,19 @@ function PlayerPhoto({ player }: { player: HighlightPlayer }) {
   )
 }
 
-function PlayerBody({ player, rank, note, end }: { player: HighlightPlayer; rank?: number; note?: string; end: React.ReactNode }) {
+function PlayerBody({
+  player,
+  line,
+  rank,
+  note,
+  end,
+}: {
+  player: HighlightPlayer
+  line: string
+  rank?: number
+  note?: string
+  end: React.ReactNode
+}) {
   return (
     <>
       <p className="flex min-w-0 items-baseline gap-1.5 text-[13px] leading-[17px] tracking-[-0.01em]">
@@ -157,7 +180,7 @@ function PlayerBody({ player, rank, note, end }: { player: HighlightPlayer; rank
           {player.name}
         </Link>
       </p>
-      <Foot start={[player.position, player.team].filter(Boolean).join(' · ')} points={pointsLabel(player.points)} end={end} />
+      <Foot start={line} points={pointsLabel(player.points)} end={end} />
       {note && <p className="text-[10px] font-medium leading-[14px] text-n-3">{note}</p>}
     </>
   )

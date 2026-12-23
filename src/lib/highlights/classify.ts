@@ -50,6 +50,8 @@ const NOT_A_HIGHLIGHT = new RegExp(
     'baltimore ravens final drive|birdwatch|vault|final thoughts',
     'memories|throwback|fbf|tbt|all time|in \\w+ history',
     '(?:leav(?:es|ing)|exits|enters) (?:the )?field',
+    // What they wore on the way in: "Sunday Night Fits".
+    'fits|outfits?|drip',
     // Reaction shots.
     'check(?:in|ing) in|(?:so far|from) (?:in |this )(?:the )?(?:\\d+ )?season',
     'smil(?:es|ed|ing)|all of us',

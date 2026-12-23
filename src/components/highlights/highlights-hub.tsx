@@ -71,7 +71,7 @@ export function HighlightsHubView() {
 function Row({ row }: { row: PageRow }) {
   switch (row.kind) {
     case 'ranked':
-      return <PlayersOfTheWeek title={row.title} note={row.note} groups={row.groups} />
+      return <PlayersOfTheWeek title={row.title} week={row.week} note={row.note} groups={row.groups} />
     case 'mine':
       return <YourPlayers />
     case 'waiver':
@@ -79,7 +79,7 @@ function Row({ row }: { row: PageRow }) {
         <ScrollRow rowKey={row.key} title={row.title}>
           {row.players.map((card) => (
             <li key={card.player.id} className={REEL}>
-              <PlayerReelCard card={card} note={addsLabel(card.adds)} />
+              <PlayerReelCard card={card} week={row.week} note={addsLabel(card.adds)} />
             </li>
           ))}
         </ScrollRow>
@@ -91,7 +91,17 @@ function Row({ row }: { row: PageRow }) {
   }
 }
 
-function PlayersOfTheWeek({ title, note, groups }: { title: string; note: string | null; groups: RankedGroup[] }) {
+function PlayersOfTheWeek({
+  title,
+  week,
+  note,
+  groups,
+}: {
+  title: string
+  week: number | null
+  note: string | null
+  groups: RankedGroup[]
+}) {
   return (
     <section aria-labelledby="highlights-week" className="flex flex-col gap-5" data-highlights-section="players-of-the-week">
       <div className="-mb-2 flex items-baseline gap-2">
@@ -104,7 +114,7 @@ function PlayersOfTheWeek({ title, note, groups }: { title: string; note: string
         <ScrollRow key={group.position} rowKey={`week-${group.position}`} title={group.title} level={3}>
           {group.players.map((card) => (
             <li key={card.player.id} className={REEL}>
-              <PlayerReelCard card={card} rank={card.rank} />
+              <PlayerReelCard card={card} week={week} rank={card.rank} />
             </li>
           ))}
         </ScrollRow>
@@ -123,7 +133,7 @@ function YourPlayers() {
       <ScrollRow rowKey="mine" title="Your players">
         {mine.data.players.map((card) => (
           <li key={card.player.id} className={REEL}>
-            <PlayerReelCard card={card} />
+            <PlayerReelCard card={card} week={mine.data.week} />
           </li>
         ))}
       </ScrollRow>

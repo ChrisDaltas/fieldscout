@@ -45,9 +45,9 @@ export function highlightsTarget(params: Pick<URLSearchParams, 'get'>): Highligh
 // ---------------------------------------------------------------------------
 
 export type PageRow =
-  | { kind: 'ranked'; key: 'players-of-the-week'; title: string; note: string | null; groups: RankedGroup[] }
+  | { kind: 'ranked'; key: 'players-of-the-week'; title: string; week: number | null; note: string | null; groups: RankedGroup[] }
   | { kind: 'mine'; key: 'mine' }
-  | { kind: 'waiver'; key: 'waiver'; title: string; players: HighlightWaiverPlayer[] }
+  | { kind: 'waiver'; key: 'waiver'; title: string; week: number | null; players: HighlightWaiverPlayer[] }
   | { kind: 'clips'; key: string; title: string; note: string | null; clips: HighlightClip[]; playAll?: true }
   | { kind: 'teams'; key: 'teams'; title: string; teams: NflTeamInfo[] }
 
@@ -76,6 +76,7 @@ export function pageRows(page: HighlightsPage): PageRow[] {
             kind: 'ranked',
             key: 'players-of-the-week',
             title: 'Players of the week',
+            week: page.week,
             note: page.week === null ? null : `Week ${page.week}`,
             groups,
           } as const,
@@ -83,7 +84,7 @@ export function pageRows(page: HighlightsPage): PageRow[] {
       : []),
     { kind: 'mine', key: 'mine' },
     ...(page.waiver.length > 0
-      ? [{ kind: 'waiver', key: 'waiver', title: 'Waiver wire pickups', players: page.waiver } as const]
+      ? [{ kind: 'waiver', key: 'waiver', title: 'Waiver wire pickups', week: page.week, players: page.waiver } as const]
       : []),
     ...clips('quick-clips', 'Quick clips', page.quickClips).map((r) => ({ ...r, playAll: true }) as PageRow),
     ...page.games.flatMap((g) => clips(`game-${g.gameId}`, gameTitle(g), gameClips(g), gameNote(g))),
@@ -227,6 +228,13 @@ export function durationLabel(seconds: number | null): string | null {
   const h = Math.floor(s / 3600)
   const m = Math.floor((s % 3600) / 60)
   return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
+}
+
+/** Under a player's name: "WR · CIN", and "Wk 13 clip" when his clip is not
+ *  from the page's week, because the points beside it are. */
+export function playerCardLine({ player, clip }: HighlightPlayerCard, pageWeek: number | null): string {
+  const older = clip !== null && clip.week !== null && clip.week !== pageWeek
+  return [player.position, player.team, older ? `Wk ${clip.week} clip` : null].filter(Boolean).join(' · ')
 }
 
 /** What follows the player's name on a card: "NYG · Wk 15". */

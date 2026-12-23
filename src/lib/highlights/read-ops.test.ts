@@ -150,10 +150,12 @@ describe('which clip a player shows', () => {
     expect(card(Array.from({ length: 20 }, (_, i) => clip(`c${i}`, HERE, p))).more).toHaveLength(12)
   })
 
-  it('an older clip brings its own week’s points', () => {
+  it('an older clip that plays here comes before this week’s on YouTube when its week is allowed; the points stay this week’s', () => {
     const points = new Map([[pointsKey(2026, 15, 'p'), 20], [pointsKey(2026, 14, 'p'), 3]])
-    const c = playerCard(p, [clip('w14', { ...HERE, week: 14 }, p)], points, AT, 2)
-    expect([c.clip?.youtubeId, c.player.points]).toEqual(['w14', 3])
+    const clips = [clip('yt', { title: 'His best plays | Week 15' }, p), clip('w14', { ...HERE, week: 14 }, p), clip('undated', { ...HERE, week: null }, p)]
+    expect(playerCard(p, clips, points, AT, 2)).toMatchObject({ clip: { youtubeId: 'w14', week: 14 }, player: { points: 20 } })
+    expect(playerCard(p, clips, points, AT, 1).clip?.youtubeId).toBe('yt')
+    expect(playerCard(p, [clip('undated', { ...HERE, week: null }, p)], points, AT, 15).clip).toBeNull()
   })
 })
 

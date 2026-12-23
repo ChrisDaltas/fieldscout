@@ -59,7 +59,7 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | 6 | **Best plays** | The old row, less prominent |
 | 7 | **Teams** · **New this week** | As before |
 
-**Which clip a player shows:** this week's that plays here (best title rank, then newest); else this week's that opens YouTube, as a still with the YouTube arrow; else his photo with no play mark.
+**Which clip a player shows:** this week's that plays here (best title rank, then newest); else his latest earlier one this season that plays here, with its week on the card; else this week's that opens YouTube, as a still with the YouTube arrow; else his photo with no play mark. (Your players looks back two weeks, Waiver wire pickups three.) The points are always this week's.
 
 **A clip that plays here is a 9:16 card,** at least 200px wide. Desktop: resting on it for about a third of a second starts it, muted, with a mute button beside it; leaving stops it. One plays at a time. Clicking opens the viewer. Phone: tapping opens the viewer.
 

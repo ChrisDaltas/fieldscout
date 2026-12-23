@@ -208,9 +208,11 @@ function weeksAgo(clip: ClipRow, at: SeasonWeek): number {
 // ---------------------------------------------------------------------------
 
 /**
- * His clip: the best that plays here from the last `weeks` weeks; else this
- * week's best that opens YouTube; else none. His points are from the clip's
- * week, or the page's when there is no clip.
+ * His clip: the best that plays here from the last `weeks` weeks, newest week
+ * first; else this week's that opens YouTube; else none. An older clip that
+ * plays here comes before a newer one that sends people away (Chris,
+ * 2026-12-23: "we're trying to keep people here"); the card says its week.
+ * The points are always the page's week's.
  */
 export function playerCard(
   player: PlayerRow,
@@ -226,7 +228,7 @@ export function playerCard(
   const best = here[0]
   const clip = best && ago(best) < weeks ? best : (his.find((c) => !playsHere(c) && ago(c) === 0) ?? null)
   return {
-    player: toPlayer(player, clip ? pointsFor(clip, player.id, points) : (points.get(pointsKey(at.season, at.week, player.id)) ?? null)),
+    player: toPlayer(player, points.get(pointsKey(at.season, at.week, player.id)) ?? null),
     clip: clip && toClip(clip, points),
     more: here.slice(0, MORE_CAP).map((c) => toClip(c, points)),
   }
@@ -382,7 +384,7 @@ export function buildPage({ season, week, games, clips, scored, adds, playerClip
   const at: SeasonWeek = { season, week: week ?? 0 }
   const cardClips = [...new Map([...clips, ...playerClips].map((c) => [c.youtube_id, c])).values()]
   const top = (position: 'QB' | 'RB' | 'WR'): HighlightRankedPlayer[] =>
-    topFive(scored, position).map(({ player }, i) => ({ ...playerCard(player, cardClips, points, at), rank: i + 1 }))
+    topFive(scored, position).map(({ player }, i) => ({ ...playerCard(player, cardClips, points, at, at.week), rank: i + 1 }))
   return {
     season,
     week,
