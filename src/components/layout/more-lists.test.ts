@@ -59,6 +59,12 @@ interface MoreEntry {
 const SHARED: MoreEntry[] = [
   { href: '/app/stats', label: 'My stats', icon: 'chart', flag: null },
   {
+    href: '/app/trade-calculator',
+    label: 'Trade calculator',
+    icon: 'transfer',
+    flag: null,
+  },
+  {
     href: '/app/mocks',
     label: 'Mock Drafts',
     icon: 'rocket',
