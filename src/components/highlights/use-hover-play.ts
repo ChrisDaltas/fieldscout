@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
-import { createHoverPlay, STILL, type HoverPlay, type HoverState } from './hover-play'
+import { createHoverPlay, hoverCardProps, STILL, type HoverPlay, type HoverState } from './hover-play'
 
 /**
  * Hover (and keyboard focus) play for one card. `cardProps` go on the card,
@@ -32,21 +32,7 @@ export function useHoverPlay(videoId: string | null) {
     }
   }, [videoId])
 
-  const cardProps = useMemo(
-    () => ({
-      onPointerEnter: (e: React.PointerEvent) => {
-        if (e.pointerType === 'mouse') play.current?.rest(true)
-      },
-      onPointerLeave: () => play.current?.rest(false),
-      onFocus: (e: React.FocusEvent) => {
-        if (e.target.matches(':focus-visible')) play.current?.rest(true)
-      },
-      onBlur: (e: React.FocusEvent) => {
-        if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) play.current?.rest(false)
-      },
-    }),
-    [],
-  )
+  const cardProps = useMemo(() => hoverCardProps(() => play.current), [])
 
   return { state, hostRef, cardProps, toggleMute: () => play.current?.toggleMute() }
 }

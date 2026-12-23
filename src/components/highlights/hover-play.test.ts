@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { createHoverPlay, REST_MS, START_LIMIT_MS, type HoverState } from './hover-play'
+import { createHoverPlay, hoverCardProps, REST_MS, returnFocus, START_LIMIT_MS, type HoverState } from './hover-play'
 import type { ClipPlayerEvents, MountClipPlayer } from './youtube-player'
 
 interface Fake {
@@ -154,5 +154,57 @@ describe('a clip that won’t play', () => {
     a.play.rest(true)
     vi.advanceTimersByTime(5000)
     expect(players).toHaveLength(1)
+  })
+})
+
+describe('the keyboard’s focus', () => {
+  /** A page of one card whose button takes the focus, as after a key press. */
+  function page() {
+    const a = card('a')
+    const props = hoverCardProps(() => a.play)
+    const doc: { activeElement: unknown } = { activeElement: null }
+    const event = () => ({ target: button, relatedTarget: null, currentTarget: { contains: () => false, matches: () => false } }) as unknown as React.FocusEvent
+    const button = {
+      ownerDocument: doc,
+      matches: (selector: string) => selector === ':focus-visible',
+      focus: () => {
+        doc.activeElement = button
+        props.onFocus(event())
+      },
+    } as unknown as HTMLElement
+    const blur = (windowLeft = false) => {
+      if (!windowLeft) doc.activeElement = null
+      props.onBlur(event())
+    }
+    return { a, button, blur, windowBack: () => props.onFocus(event()), focused: () => doc.activeElement === button }
+  }
+
+  it('starts a clip it is tabbed to', () => {
+    const { a, button, blur } = page()
+    button.focus()
+    vi.advanceTimersByTime(REST_MS)
+    expect(a.phase()).toBe('loading')
+    blur()
+    expect(a.phase()).toBe('still')
+  })
+
+  it('given back by the viewer leaves the card a still, until it is tabbed to again', () => {
+    const { a, button, blur, windowBack, focused } = page()
+    returnFocus(button)
+    expect(focused()).toBe(true)
+    vi.advanceTimersByTime(REST_MS * 2)
+    expect(players).toEqual([])
+
+    // Another app and back is not a choice to rest here either.
+    blur(true)
+    windowBack()
+    vi.advanceTimersByTime(REST_MS * 2)
+    expect(players).toEqual([])
+
+    blur()
+    button.focus()
+    vi.advanceTimersByTime(REST_MS)
+    expect(a.phase()).toBe('loading')
+    blur()
   })
 })

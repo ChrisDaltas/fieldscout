@@ -116,3 +116,30 @@ export function createHoverPlay({
     destroy: stop,
   }
 }
+
+/** The control the closing viewer gave the focus back to, until it leaves. */
+let returned: Element | null = null
+
+/** Gives the focus back without starting the card's clip: nobody chose to rest there. */
+export function returnFocus(to: HTMLElement) {
+  returned = to
+  to.focus({ preventScroll: true })
+}
+
+/** What a card listens to. A touch never starts it: a tap opens the viewer. */
+export function hoverCardProps(play: () => HoverPlay | null) {
+  return {
+    onPointerEnter: (e: React.PointerEvent) => {
+      if (e.pointerType === 'mouse') play()?.rest(true)
+    },
+    onPointerLeave: () => play()?.rest(false),
+    onFocus: (e: React.FocusEvent) => {
+      if (e.target !== returned && e.target.matches(':focus-visible')) play()?.rest(true)
+    },
+    onBlur: (e: React.FocusEvent) => {
+      // Still the active element when it is the window that lost the focus.
+      if (e.target === returned && e.target.ownerDocument.activeElement !== returned) returned = null
+      if (!e.currentTarget.contains(e.relatedTarget) && !e.currentTarget.matches(':hover')) play()?.rest(false)
+    },
+  }
+}

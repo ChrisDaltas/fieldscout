@@ -13,6 +13,7 @@ import { cn } from '@/lib/utils'
 import { ClipThumb } from './clip-thumb'
 import type { ViewerList } from './clip-viewer-context'
 import { clipContext, clipTitle, durationLabel, playerHighlightsHref, pointsLabel } from './highlights-ops'
+import { returnFocus } from './hover-play'
 import { SoundButton } from './sound-button'
 import { useClipRoll } from './use-clip-roll'
 
@@ -32,7 +33,7 @@ export function ClipViewer({ list, onClose }: { list: ViewerList; onClose: () =>
         }}
         onCloseAutoFocus={(e) => {
           e.preventDefault()
-          if (opener instanceof HTMLElement && opener.isConnected) opener.focus({ preventScroll: true })
+          if (opener instanceof HTMLElement && opener.isConnected) returnFocus(opener)
         }}
         data-clip-viewer
       >
