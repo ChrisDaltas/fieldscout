@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildIndex } from '@/lib/news/match'
-
 import { FIXTURE_PLAYERS } from './__fixtures__/players'
-import { findGame, type FindGameInput, type MatchGame, readNames, readVideo } from './match'
+import { findGame, type FindGameInput, type MatchGame, readVideo } from './match'
+import { buildNameBook, readNames as readNamesIn } from './match-names'
 import { teamsNamed } from './match-teams'
 
-const index = buildIndex(FIXTURE_PLAYERS)
+const index = buildNameBook(FIXTURE_PLAYERS)
+const readNames = (title: string, team: string | null, book: typeof index) => {
+  const { matches, refused } = readNamesIn(title, { team }, book)
+  return { matches, refused }
+}
 const game = (week: number, away_team: string, home_team: string, kickoff_at: string): MatchGame => ({
   id: `${week}-${away_team}-${home_team}`,
   season: 2026,
@@ -34,7 +37,7 @@ describe('featured player', () => {
   })
 
   it('is nobody when two share the play; both still appear', () => {
-    const r = read('Tommy DeVito to Hunter Henry for the TD!')
+    const r = read('Tommy DeVito and Hunter Henry TD!')
     expect(r?.players.map((p) => p.role)).toEqual(['appears', 'appears'])
     expect(featured('Carson Beck & Tre Wallace touchdowns', 'ARI')).toBeNull()
     expect(featured("Somebody Else & Tre Wallace's best plays", 'ARI')).toBeNull()
@@ -62,7 +65,7 @@ describe('readNames refuses instead of guessing', () => {
   })
 
   it('does not read "NO" or "WAS" in capitals as a team', () => {
-    const pair = buildIndex([
+    const pair = buildNameBook([
       { id: 'a', full_name: 'Mike Williams', team: 'NO' },
       { id: 'b', full_name: 'Mike Williams', team: 'NYJ' },
     ])

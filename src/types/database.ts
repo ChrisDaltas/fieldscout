@@ -1625,6 +1625,41 @@ export type Database = {
           },
         ]
       }
+      highlight_waiver_adds: {
+        Row: {
+          adds: number
+          fetched_at: string
+          player_id: string
+          rank: number
+          season: number
+          week: number
+        }
+        Insert: {
+          adds: number
+          fetched_at: string
+          player_id: string
+          rank: number
+          season: number
+          week: number
+        }
+        Update: {
+          adds?: number
+          fetched_at?: string
+          player_id?: string
+          rank?: number
+          season?: number
+          week?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "highlight_waiver_adds_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       job_pauses: {
         Row: {
           id: string

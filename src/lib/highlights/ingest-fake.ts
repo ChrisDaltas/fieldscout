@@ -6,7 +6,7 @@ import type { YouTubeVideo } from './youtube'
 
 export function testChannel(key: string, team: string | null, label: string): HighlightChannel {
   const tail = key.replace(/[^a-z0-9]/g, '').padEnd(22, '0')
-  return { key, channelId: `UC${tail}`, uploadsPlaylistId: `UU${tail}`, team, label }
+  return { key, kind: team ? 'team' : key.includes('network') ? 'network' : 'nfl', channelId: `UC${tail}`, uploadsPlaylistId: `UU${tail}`, team, label }
 }
 
 export function testVideo(channel: HighlightChannel, id: string, title: string, publishedAt: string, over: Partial<YouTubeVideo> = {}): YouTubeVideo {

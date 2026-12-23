@@ -1,29 +1,33 @@
 /**
- * The YouTube channels Highlights reads: the NFL's own and all 32 teams'.
- * Every id was opened and checked on 2026-12-22 (name, following, recent
- * uploads, and the YouTube link on the team's own website where it has one).
+ * The YouTube channels Highlights reads: the NFL's own, NFL Network's and all
+ * 32 teams'. Every id was opened and checked on 2026-12-22 (NFL Network's on
+ * 2026-12-23; name, following, recent uploads, and the YouTube link on the team's own website where it has one).
  * Handles are not proof: @denverbroncos and @minnesotavikings are not the
  * teams' channels. Check the same way before changing an id.
  */
 
 export interface HighlightChannel {
-  /** Stable key for storage: 'nfl' or the lower-case team abbreviation. */
+  /** Stable key for storage: 'nfl', 'nfl-network' or the lower-case team
+   *  abbreviation. */
   key: string
+  /** 'network': only its Shorts are read; the rest is studio talk. */
+  kind: 'nfl' | 'network' | 'team'
   channelId: string
   /** Every upload, newest first: the channel id with UC replaced by UU. */
   uploadsPlaylistId: string
-  /** Team abbreviation (`src/lib/nfl-teams.ts`); null = the NFL channel. */
+  /** Team abbreviation (`src/lib/nfl-teams.ts`); null = the NFL's and NFL Network's. */
   team: string | null
   /** Shown as the clip's source. */
   label: string
 }
 
 function channel(key: string, channelId: string, team: string | null, label: string): HighlightChannel {
-  return { key, channelId, uploadsPlaylistId: `UU${channelId.slice(2)}`, team, label }
+  return { key, kind: team ? 'team' : key === 'nfl' ? 'nfl' : 'network', channelId, uploadsPlaylistId: `UU${channelId.slice(2)}`, team, label }
 }
 
 export const HIGHLIGHT_CHANNELS: readonly HighlightChannel[] = [
   channel('nfl', 'UCDVYQ4Zhbm3S2dlz7P1GBDg', null, 'NFL'),
+  channel('nfl-network', 'UC_1H9v258pXiyLDaW0R5exw', null, 'NFL Network'),
   channel('buf', 'UCcEvCxUe2Sm5W6MliEUv0vg', 'BUF', 'Buffalo Bills'),
   channel('mia', 'UCHUSfEzpSRkUUsRkk_aJwDw', 'MIA', 'Miami Dolphins'),
   channel('ne', 'UCMm_V8YjmnZRhToXIqDYDuw', 'NE', 'New England Patriots'),

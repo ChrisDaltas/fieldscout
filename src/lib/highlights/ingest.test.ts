@@ -22,6 +22,7 @@ const store = vi.hoisted(() => ({
   inactive: new Set<string>(),
   failStoreOf: null as string | null,
   writes: 0,
+  waivers: [] as object[],
 }))
 
 vi.mock('@/lib/news/ingest', () => ({
@@ -37,11 +38,14 @@ vi.mock('./ingest-store', () => ({
       isActive: !store.inactive.has(channel.key),
       lastPublishedAt: store.watermarks.get(channel.key) ?? null,
     })),
+  loadStatLines: async () => [{ playerId: 'p-nabers', season: 2026, week: 15, team: 'NYG' }],
+  readPositions: async () => new Map([['p-allen', 'QB'], ['p-kick', 'K']]),
+  replaceWaiverAdds: async (_db: unknown, at: object, rows: object[]) => void store.waivers.push({ at, rows }),
   loadSeasonGames: async () => ({
     season: 2026,
     games: [
-      { id: 'g1', season: 2026, week: 1, home_team: 'BUF', away_team: 'NYG', kickoff_at: '2026-09-10T00:20:00.000Z' },
-      { id: 'g15', season: 2026, week: 15, home_team: 'BUF', away_team: 'CHI', kickoff_at: '2026-12-20T18:00:00.000Z' },
+      { id: 'g1', season: 2026, week: 1, home_team: 'BUF', away_team: 'NYG', kickoff_at: '2026-09-10T00:20:00.000Z', status: 'final', operator_hold: null },
+      { id: 'g15', season: 2026, week: 15, home_team: 'BUF', away_team: 'CHI', kickoff_at: '2026-12-20T18:00:00.000Z', status: 'final', operator_hold: null },
     ],
   }),
   readKnownClips: async (_db: unknown, ids: string[]) =>
@@ -109,6 +113,7 @@ beforeEach(() => {
   store.inactive.clear()
   store.failStoreOf = null
   store.writes = 0
+  store.waivers = []
   clock = new VirtualClock(new Date(NOW))
   reader = new FakeReader()
   reader.videos = [
@@ -332,5 +337,47 @@ describe('failures and the budget (rule 5)', () => {
 
   it('refuses a since that is not a date', async () => {
     await expect(run({ since: 'tuesday' })).rejects.toThrow('not a date')
+  })
+})
+
+describe('NFL Network', () => {
+  it('stores its play clips as Shorts without asking for a Shorts list', async () => {
+    const network = testChannel('nfl-network', null, 'NFL Network')
+    reader.videos = [
+      testVideo(network, 'play', 'Nabers is HIM 😤', '2026-12-20T19:00:00Z'),
+      testVideo(network, 'talk', 'Will the Giants or Bills come out on top? 🤔', '2026-12-20T19:00:00Z'),
+    ]
+    reader.onShorts = () => { throw new Error('not needed') }
+    const seen: VideoDecision[] = []
+    const r = await run({ channels: [network], onVideo: (d) => seen.push(d) })
+    expect(source(r, 'nfl-network')).toMatchObject({ status: 'read', new: 1, dropped: 1, note: null })
+    expect(store.rows.get(id('play'))!.is_short).toBe(true)
+    expect(seen.find((d) => d.youtubeId === id('play'))!.reading!.players).toEqual([
+      { playerId: 'p-nabers', role: 'featured', rule: 'only_name:week_surname', confidence: 0.85 },
+    ])
+  })
+})
+
+describe('waiver adds', () => {
+  const list = [{ player_id: 'p-kick', count: 90 }, { player_id: 'p-allen', count: 50 }, { player_id: 'p-nobody', count: 40 }]
+
+  it('stores the players we can show for the latest finished week, with their place on the list', async () => {
+    const r = await run({ trending: async () => list })
+    expect(store.waivers).toEqual([{ at: { season: 2026, week: 15 }, rows: [{ player_id: 'p-allen', adds: 50, rank: 2 }] }])
+    expect(r.waivers).toEqual({ season: 2026, week: 15, listed: 3, stored: 1, unknown: 1, otherPositions: 1, error: null })
+    expect(r.outcome).toBe('ok')
+  })
+
+  it('a failure is named, writes nothing and does not stop the videos', async () => {
+    const r = await run({ trending: async () => { throw new Error('Sleeper is down') } })
+    expect(r).toMatchObject({ outcome: 'partial', totals: { new: 3 }, waivers: { stored: 0, error: 'Sleeper is down' } })
+    // A list with nobody on it that we can show keeps last week's rows.
+    expect((await run({ trending: async () => [list[2]] })).waivers!.error).toContain('last list kept')
+    expect(store.waivers).toEqual([])
+  })
+
+  it('a dry run reads the list and writes nothing', async () => {
+    expect((await run({ dryRun: true, trending: async () => list })).waivers).toMatchObject({ stored: 1 })
+    expect(store.waivers).toEqual([])
   })
 })

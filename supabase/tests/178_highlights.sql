@@ -3,17 +3,18 @@
 --   A. What each CHECK, key and unique index refuses.
 --   B. Which clips a reader sees, at the edges of the rule.
 --   C. Every client role × every table: reads the visible rows, writes nothing.
---   D. service_role, the ingest, can write all four.
+--   D. service_role, the ingest, can write all five.
 --   E. The Tuesday ping.
 -- ============================================================================
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(91);
+select plan(111);
 
 -- Rows from a local ingest would change the counts below.
 delete from videos;
 delete from video_sources;
+delete from highlight_waiver_adds;
 
 insert into players (id, full_name, position, team) values
   ('hl178-a', 'HL178 Alpha', 'WR', 'DEN'), ('hl178-b', 'HL178 Bravo', 'QB', 'DEN');
@@ -39,6 +40,7 @@ from (values
 insert into video_players (video_id, player_id, focus, confidence, rule)
 select youtube_id, 'hl178-a', 'featured', 0.9, 'title_name' from videos;
 insert into video_teams (video_id, nfl_team) select youtube_id, 'DEN' from videos;
+insert into highlight_waiver_adds values (2026, 15, 'hl178-a', 900, 1, now());
 
 -- ---------------------------------------------------------------------------
 -- A. Constraints. try_* insert a good row with one value changed.
@@ -65,6 +67,9 @@ select throws_ok($$ select pg_temp.try_source('{"kind": "college"}') $$, '23514'
 select throws_ok($$ select pg_temp.try_source('{"nfl_team": null}') $$, '23514', null, 'A a team channel needs its team');
 select throws_ok($$ select pg_temp.try_source('{"nfl_team": "OAK"}') $$, '23514', null, 'A … one of the 32');
 select throws_ok($$ select pg_temp.try_source('{"kind": "nfl"}') $$, '23514', null, 'A the NFL channel has no team');
+select throws_ok($$ select pg_temp.try_source('{"kind": "network"}') $$, '23514', null, 'A NFL Network has no team either');
+select lives_ok($$ select pg_temp.try_source(jsonb_build_object('key', 'x-network', 'kind', 'network', 'nfl_team', null,
+  'youtube_channel_id', 'UC' || repeat('w', 22))) $$, 'A NFL Network is accepted without one');
 select throws_ok($$ select pg_temp.try_source('{"label": ""}') $$, '23514', null, 'A an empty label is refused');
 select lives_ok($$ select pg_temp.try_source('{}') $$, 'A the unchanged source row is accepted');
 
@@ -104,6 +109,13 @@ select lives_ok($$ select pg_temp.try_source(jsonb_build_object('key', 'x-' || l
   'BUF MIA NE NYJ BAL CIN CLE PIT HOU IND JAX TEN DEN KC LV LAC DAL NYG PHI WAS CHI DET GB MIN ATL CAR NO TB ARI LAR SF SEA', ' ')) t $$,
   'A … and on a channel');
 
+select throws_ok($$ insert into highlight_waiver_adds values (2026, 15, 'hl178-a', 5, 2, now()) $$, '23505', null, 'A a player is listed once a week');
+select throws_ok($$ insert into highlight_waiver_adds values (2026, 15, 'hl178-b', 0, 2, now()) $$, '23514', null, 'A nobody is listed with no adds');
+select throws_ok($$ insert into highlight_waiver_adds values (2026, 15, 'hl178-b', 5, 0, now()) $$, '23514', null, 'A ranks start at 1');
+select throws_ok($$ insert into highlight_waiver_adds values (2026, 23, 'hl178-b', 5, 2, now()) $$, '23514', null, 'A waiver adds are for a real week');
+select throws_ok($$ insert into highlight_waiver_adds values (2026, 15, 'nobody', 5, 2, now()) $$, '23503', null, 'A … and a player we hold');
+select lives_ok($$ insert into highlight_waiver_adds values (2026, 14, 'hl178-a', 5, 1, now()) $$, 'A the same player can be listed in another week');
+
 -- A deleted clip takes its links along; a deleted game only unties its clips.
 delete from videos where youtube_id = 'hl178try-_A';
 select is((select count(*)::int from video_players where video_id = 'hl178try-_A') + (select count(*)::int from video_teams where video_id = 'hl178try-_A'), 0,
@@ -124,6 +136,7 @@ begin
   return next is((select string_agg(video_id, ' ' order by video_id) from video_players), v_visible, who || ' sees player links of those clips only');
   return next is((select string_agg(video_id, ' ' order by video_id) from video_teams), v_visible, who || ' sees team links of those clips only');
   return next is((select string_agg(key, ' ' order by key) from video_sources), 'nfl team-den', who || ' sees active channels only');
+  return next is((select string_agg(week || ':' || adds, ' ' order by week) from highlight_waiver_adds), '14:5 15:900', who || ' sees the waiver adds');
 
   return next throws_ok($q$ insert into video_sources (key, youtube_channel_id, uploads_playlist_id, kind, label)
     values ('mine', 'UC' || repeat('z', 22), 'UU' || repeat('z', 22), 'nfl', 'Mine') $q$, '42501', null, who || ' INSERT video_sources refused');
@@ -131,21 +144,25 @@ begin
     values ('hl178client', 'nfl', 'x', 'top_plays', 'https://x.test/x.jpg', now(), now()) $q$, '42501', null, who || ' INSERT videos refused');
   return next throws_ok($q$ insert into video_players values ('hl178fresh_', 'hl178-b', 'appears', 1, 'r') $q$, '42501', null, who || ' INSERT video_players refused');
   return next throws_ok($q$ insert into video_teams values ('hl178fresh_', 'KC') $q$, '42501', null, who || ' INSERT video_teams refused');
+  return next throws_ok($q$ insert into highlight_waiver_adds values (2026, 15, 'hl178-b', 5, 2, now()) $q$, '42501', null, who || ' INSERT highlight_waiver_adds refused');
 
   return next results_eq($q$ with w as (update video_sources set label = 'x' returning 1) select count(*)::int from w $q$, array[0], who || ' UPDATE video_sources: 0 rows');
   return next results_eq($q$ with w as (update videos set title = 'x' returning 1) select count(*)::int from w $q$, array[0], who || ' UPDATE videos: 0 rows');
   return next results_eq($q$ with w as (update video_players set confidence = 0 returning 1) select count(*)::int from w $q$, array[0], who || ' UPDATE video_players: 0 rows');
   return next results_eq($q$ with w as (update video_teams set nfl_team = 'KC' returning 1) select count(*)::int from w $q$, array[0], who || ' UPDATE video_teams: 0 rows');
+  return next results_eq($q$ with w as (update highlight_waiver_adds set adds = 1 returning 1) select count(*)::int from w $q$, array[0], who || ' UPDATE highlight_waiver_adds: 0 rows');
 
   return next results_eq($q$ with w as (delete from video_teams returning 1) select count(*)::int from w $q$, array[0], who || ' DELETE video_teams: 0 rows');
   return next results_eq($q$ with w as (delete from video_players returning 1) select count(*)::int from w $q$, array[0], who || ' DELETE video_players: 0 rows');
   return next results_eq($q$ with w as (delete from videos returning 1) select count(*)::int from w $q$, array[0], who || ' DELETE videos: 0 rows');
   return next results_eq($q$ with w as (delete from video_sources returning 1) select count(*)::int from w $q$, array[0], who || ' DELETE video_sources: 0 rows');
+  return next results_eq($q$ with w as (delete from highlight_waiver_adds returning 1) select count(*)::int from w $q$, array[0], who || ' DELETE highlight_waiver_adds: 0 rows');
 
   return next throws_ok('truncate video_sources cascade', '42501', null, who || ' TRUNCATE video_sources refused');
   return next throws_ok('truncate videos cascade', '42501', null, who || ' TRUNCATE videos refused');
   return next throws_ok('truncate video_players', '42501', null, who || ' TRUNCATE video_players refused');
   return next throws_ok('truncate video_teams', '42501', null, who || ' TRUNCATE video_teams refused');
+  return next throws_ok('truncate highlight_waiver_adds', '42501', null, who || ' TRUNCATE highlight_waiver_adds refused');
 end;
 $$;
 
@@ -158,11 +175,11 @@ reset role;
 
 select is((select count(*)::int from videos where title = youtube_id), 5, 'C every clip is unchanged after the client attempts');
 select is((select string_agg(tablename || ' ' || cmd || ' ' || array_to_string(roles, ','), '; ' order by tablename) from pg_policies
-           where schemaname = 'public' and tablename in ('video_sources', 'videos', 'video_players', 'video_teams')),
-  'video_players SELECT anon,authenticated; video_sources SELECT anon,authenticated; video_teams SELECT anon,authenticated; videos SELECT anon,authenticated',
+           where schemaname = 'public' and tablename in ('video_sources', 'videos', 'video_players', 'video_teams', 'highlight_waiver_adds')),
+  'highlight_waiver_adds SELECT anon,authenticated; video_players SELECT anon,authenticated; video_sources SELECT anon,authenticated; video_teams SELECT anon,authenticated; videos SELECT anon,authenticated',
   'C one SELECT policy per table and no write policy');
 select is((select count(*)::int from pg_class where relrowsecurity
-           and oid in ('video_sources'::regclass, 'videos'::regclass, 'video_players'::regclass, 'video_teams'::regclass)), 4, 'C RLS is on for all four');
+           and oid in ('video_sources'::regclass, 'videos'::regclass, 'video_players'::regclass, 'video_teams'::regclass, 'highlight_waiver_adds'::regclass)), 5, 'C RLS is on for all five');
 
 -- ---------------------------------------------------------------------------
 -- D. The ingest's role
@@ -177,6 +194,8 @@ select lives_ok($$ insert into video_players values ('hl178ingest', 'hl178-b', '
 select lives_ok($$ insert into video_teams values ('hl178ingest', 'BUF') $$, 'D … its team');
 select results_eq($$ with w as (update videos set last_checked_at = now() returning 1) select count(*)::int from w $$, array[6], 'D … and re-checks every clip');
 select results_eq($$ with w as (delete from videos where youtube_id = 'hl178ingest' returning 1) select count(*)::int from w $$, array[1], 'D … and deletes one');
+select lives_ok($$ insert into highlight_waiver_adds values (2026, 15, 'hl178-b', 40, 7, now()) $$, 'D service_role adds a waiver row');
+select results_eq($$ with w as (delete from highlight_waiver_adds where week = 15 returning 1) select count(*)::int from w $$, array[2], 'D … and clears a week');
 reset role;
 
 -- ---------------------------------------------------------------------------

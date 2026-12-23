@@ -68,9 +68,15 @@ export function createFeedReader(options: FeedReaderOptions = {}): HighlightsRea
     unitsUsed: 0,
 
     async listUploads(channel, { since }) {
-      const lists = [await feed(channel, `channel_id=${channel.channelId}`), await playlist(channel, 'UULF')]
-      // A failed Shorts feed is reported by listShortIds.
-      lists.push(await playlist(channel, 'UUSH').catch(() => []))
+      const lists =
+        channel.kind === 'network'
+          ? [await playlist(channel, 'UUSH')]
+          : [
+              await feed(channel, `channel_id=${channel.channelId}`),
+              await playlist(channel, 'UULF'),
+              // A failed Shorts feed is reported by listShortIds.
+              await playlist(channel, 'UUSH').catch(() => []),
+            ]
       const items = new Map(lists.flatMap((list) => newer(list, since)).map((i) => [i.youtubeId, i]))
       return {
         items: [...items.values()].sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt)),

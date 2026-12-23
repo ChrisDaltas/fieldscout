@@ -5,12 +5,17 @@ import { NFL_TEAMS } from '@/lib/nfl-teams'
 import { clipPlaysHere, HIGHLIGHT_CHANNELS, shortsPlaylistId } from './channels'
 
 describe('HIGHLIGHT_CHANNELS', () => {
-  it('is the NFL plus all 32 teams, each with its own channel', () => {
-    expect(HIGHLIGHT_CHANNELS).toHaveLength(33)
-    expect(new Set(HIGHLIGHT_CHANNELS.map((c) => c.channelId)).size).toBe(33)
-    expect(new Set(HIGHLIGHT_CHANNELS.map((c) => c.key)).size).toBe(33)
+  it('is the NFL, NFL Network and all 32 teams, each with its own channel', () => {
+    expect(HIGHLIGHT_CHANNELS).toHaveLength(34)
+    expect(new Set(HIGHLIGHT_CHANNELS.map((c) => c.channelId)).size).toBe(34)
+    expect(new Set(HIGHLIGHT_CHANNELS.map((c) => c.key)).size).toBe(34)
     const teams = HIGHLIGHT_CHANNELS.flatMap((c) => (c.team ? [c.team] : []))
     expect(teams.sort()).toEqual(Object.keys(NFL_TEAMS).sort())
+  })
+
+  it('marks NFL Network, whose Shorts play here', () => {
+    expect(HIGHLIGHT_CHANNELS.filter((c) => c.kind !== 'team').map((c) => [c.key, c.kind, c.team])).toEqual([['nfl', 'nfl', null], ['nfl-network', 'network', null]])
+    expect(clipPlaysHere('nfl-network', true)).toBe(true)
   })
 
   it('derives the playlists from the channel id', () => {
