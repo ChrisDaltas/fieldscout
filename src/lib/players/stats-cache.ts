@@ -18,8 +18,8 @@ import type { Database } from '@/types/database'
  * tables (`players`, `player_stats`) and the scoring rules, so one copy serves
  * everybody.
  *
- * WHEN A COPY IS REPLACED: each is stored under the stats' own version — how
- * many rows there are and when one last changed (`statsVersion`). New stats
+ * WHEN A COPY IS REPLACED: each is stored under the stats' own version — when
+ * a player and a stat line last changed (`statsVersion`). New stats
  * are a new version, so the next reader gets them; between games nothing
  * changes and the copy keeps serving. So EVERY write to a column read here
  * must move the row's `updated_at` — a write that doesn't stays unseen until
@@ -34,9 +34,9 @@ import type { Database } from '@/types/database'
  */
 /**
  * On Vercel a copy past this age is GONE, not served while a new one is made
- * (measured 2026-12-23: at five minutes, a quiet site worked everything out
- * again for almost every visitor, 2–5 s each). The version is what keeps the
- * stats right; this only clears out old copies.
+ * (measured 2026-12-23), so a short life would make visitors to a quiet site
+ * wait for the whole calculation. The version is what keeps the stats right;
+ * this only clears out old copies.
  */
 const KEEP_SECONDS = 24 * 60 * 60
 
@@ -61,18 +61,24 @@ function publicClient(): SupabaseClient<Database> {
 }
 
 async function tableVersion(supabase: SupabaseClient<Database>, table: 'players' | 'player_stats'): Promise<string> {
-  const { data, error, count } = await supabase
+  const { data, error } = await supabase
     .from(table)
-    .select('updated_at', { count: 'exact' })
+    .select('updated_at')
     .order('updated_at', { ascending: false, nullsFirst: false })
     .limit(1)
   if (error) throw new Error(`${table}: ${error.message}`)
   const latest = data?.[0]?.updated_at ?? null
   const writing = latest !== null && Date.now() - Date.parse(latest) < WRITING_MS
-  return `${count ?? 0}@${latest ?? 'never'}${writing ? '~writing' : ''}`
+  return `${latest ?? 'never'}${writing ? '~writing' : ''}`
 }
 
-/** Changes whenever a player or a stat line is written, added or removed. */
+/**
+ * Changes whenever a player or a stat line is written or added. Asked on every
+ * read, so it must stay one index entry per table (migration 231): counting
+ * the rows as well read the whole table, and took seconds after a quiet spell.
+ * A DELETED row is therefore not seen until the copy runs out; the app never
+ * deletes either (a stat that is taken back is cleared in place).
+ */
 export async function statsVersion(supabase: SupabaseClient<Database>): Promise<string> {
   const [players, stats] = await Promise.all([tableVersion(supabase, 'players'), tableVersion(supabase, 'player_stats')])
   return `${players}|${stats}`
