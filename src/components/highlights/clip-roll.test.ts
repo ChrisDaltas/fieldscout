@@ -34,6 +34,20 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe('a browser that won’t start it', () => {
+  it('goes muted first; refused even then, it waits for a press instead of skipping on', () => {
+    const v = open()
+    events.onAutoplayBlocked?.()
+    expect([calls.slice(1), v.state().soundBlocked]).toEqual([['mute', 'play'], true])
+    events.onAutoplayBlocked?.()
+    vi.advanceTimersByTime(ROLL_START_LIMIT_MS * 2)
+    expect(v.at()).toEqual([0, 'paused'])
+    v.roll.togglePlay()
+    expect(calls.at(-1)).toBe('play')
+    v.roll.destroy()
+  })
+})
+
 describe('rolling on', () => {
   it('plays the next clip at each end, in one player, and stops after the last', () => {
     const v = open(2)

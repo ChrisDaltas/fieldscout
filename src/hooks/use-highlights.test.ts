@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { EMPTY_HUB, EMPTY_PAGE, HUB, MINE, PAGE, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
+import { EMPTY_PAGE, MINE, PAGE, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
 
-import { highlightClipsUrl, readHighlightClips, readHighlightsHub, readHighlightsPage, readMyHighlights } from './use-highlights'
+import { highlightClipsUrl, readHighlightClips, readHighlightsPage, readMyHighlights } from './use-highlights'
 
 function answer(status: number, body: unknown) {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
@@ -18,8 +18,8 @@ describe('the page read', () => {
     answer(200, EMPTY_PAGE)
     expect((await readHighlightsPage()).week).toBeNull()
   })
-  it('the first version’s answer is a failure, not a page with rows missing', async () => {
-    answer(200, HUB)
+  it('an answer without its rows is a failure, not a page with rows missing', async () => {
+    answer(200, {})
     await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
     answer(200, { ...PAGE, playersOfTheWeek: { QB: [], RB: [] } })
     await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
@@ -27,6 +27,8 @@ describe('the page read', () => {
   it('throws the server’s own message', async () => {
     answer(503, { error: 'Highlights are not set up yet' })
     await expect(readHighlightsPage()).rejects.toThrow('Highlights are not set up yet')
+    answer(500, '<html>')
+    await expect(readHighlightsPage()).rejects.toThrow('Highlights failed (500)')
   })
 })
 
@@ -39,27 +41,6 @@ describe('your players', () => {
     await expect(readMyHighlights()).rejects.toThrow('unexpected answer')
     answer(500, { error: 'Your leagues didn’t load' })
     await expect(readMyHighlights()).rejects.toThrow('Your leagues didn’t load')
-  })
-})
-
-describe('the hub read', () => {
-  it('returns the hub, an empty one included', async () => {
-    answer(200, HUB)
-    expect((await readHighlightsHub()).week).toBe(15)
-    answer(200, EMPTY_HUB)
-    expect((await readHighlightsHub()).week).toBeNull()
-  })
-  it('throws the server’s own message on a failure', async () => {
-    answer(503, { error: 'Highlights are not set up yet' })
-    await expect(readHighlightsHub()).rejects.toThrow('Highlights are not set up yet')
-  })
-  it('throws with the status when the failure isn’t JSON', async () => {
-    answer(500, '<html>')
-    await expect(readHighlightsHub()).rejects.toThrow('Highlights failed (500)')
-  })
-  it('a 200 of the wrong shape is a failure, not an empty hub', async () => {
-    answer(200, {})
-    await expect(readHighlightsHub()).rejects.toThrow('unexpected answer')
   })
 })
 

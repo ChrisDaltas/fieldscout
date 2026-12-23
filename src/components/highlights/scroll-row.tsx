@@ -14,6 +14,7 @@ export function ScrollRow({
   note,
   action,
   level = 2,
+  titleClassName,
   children,
 }: {
   rowKey: string
@@ -23,6 +24,7 @@ export function ScrollRow({
   action?: React.ReactNode
   /** 3 = one of several rows under a section's own title. */
   level?: 2 | 3
+  titleClassName?: string
   /** `<li>`s. */
   children: React.ReactNode
 }) {
@@ -54,7 +56,7 @@ export function ScrollRow({
   return (
     <section aria-labelledby={headingId} data-highlights-row={rowKey}>
       <div className="mb-1 flex min-h-btn-sm items-center gap-2">
-        <Heading id={headingId} className={level === 2 ? 'text-h5 text-ink' : 'text-[13px] font-semibold tracking-[-0.01em] text-n-3'}>
+        <Heading id={headingId} className={titleClassName ?? (level === 2 ? 'text-h5 text-ink' : 'text-[13px] font-semibold tracking-[-0.01em] text-n-3')}>
           {title}
         </Heading>
         {note && <p className="truncate pt-0.5 text-[11px] font-medium text-n-6">{note}</p>}

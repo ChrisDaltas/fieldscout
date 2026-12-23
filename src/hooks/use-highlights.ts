@@ -5,7 +5,8 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { useAuth } from '@/hooks/use-auth'
 import { MOBILE_SEARCH_PAGE, mobileSearchKeys } from '@/hooks/use-mobile-search'
-import type { HighlightsHub, HighlightsList, HighlightsPage, MyHighlights } from '@/lib/highlights/types'
+import { featureFlags } from '@/lib/feature-flags'
+import type { HighlightsList, HighlightsPage, MyHighlights } from '@/lib/highlights/types'
 
 /**
  * Highlights reads (docs/specs/tasks-highlights.md §3): the page, the signed-in
@@ -21,7 +22,6 @@ export type HighlightsTarget = { kind: 'player'; id: string } | { kind: 'team'; 
 
 export const highlightsKeys = {
   all: ['highlights'] as const,
-  hub: () => ['highlights', 'hub'] as const,
   page: () => ['highlights', 'page'] as const,
   mine: (userId: string) => ['highlights', 'mine', userId] as const,
   clips: (target: HighlightsTarget) =>
@@ -47,8 +47,8 @@ async function getJson(url: string, what: string): Promise<unknown> {
   return body
 }
 
-/** The page. The first version's answer is a failure here, not a page with
- *  its new rows missing. */
+/** The page. An answer without one of its rows is a failure, not a page with
+ *  that row missing. */
 export async function readHighlightsPage(): Promise<HighlightsPage> {
   const body = (await getJson('/api/highlights', 'Highlights')) as Partial<HighlightsPage> | null
   const week = body?.playersOfTheWeek
@@ -63,23 +63,10 @@ export async function readMyHighlights(): Promise<MyHighlights> {
   return body
 }
 
-/** The first version's read, until the phone is on `useHighlightsPage`. */
-export async function readHighlightsHub(): Promise<HighlightsHub> {
-  const body = (await getJson('/api/highlights', 'Highlights')) as HighlightsHub | null
-  if (!body || !Array.isArray(body.bestPlays) || !Array.isArray(body.games) || !Array.isArray(body.newest)) {
-    throw new Error('Highlights: unexpected answer')
-  }
-  return body
-}
-
 export async function readHighlightClips(target: HighlightsTarget, cursor: string | null): Promise<HighlightsList> {
   const body = (await getJson(highlightClipsUrl(target, cursor), 'Highlights')) as HighlightsList | null
   if (!body || !Array.isArray(body.clips)) throw new Error('Highlights: unexpected answer')
   return body
-}
-
-export function useHighlightsHub() {
-  return useQuery({ queryKey: highlightsKeys.hub(), queryFn: readHighlightsHub, staleTime: STALE_MS })
 }
 
 export function useHighlightsPage() {
@@ -97,14 +84,24 @@ export function useMyHighlights() {
   })
 }
 
-export function useHighlightClips(target: HighlightsTarget) {
+export function useHighlightClips(target: HighlightsTarget, enabled = true) {
   return useInfiniteQuery({
+    enabled,
     queryKey: highlightsKeys.clips(target),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam }) => readHighlightClips(target, pageParam),
     getNextPageParam: (last: HighlightsList) => last.nextCursor ?? undefined,
     staleTime: STALE_MS,
   })
+}
+
+/** One player's clips for his player view. `has` stays false until the first
+ *  page has come back with one in it, and that page is what the section then
+ *  shows, so there is one request. None at all while the flag is off. */
+export function usePlayerClips(playerId: string) {
+  const on = Boolean(featureFlags.highlights)
+  const read = useHighlightClips({ kind: 'player', id: playerId }, on)
+  return { read, has: on && (read.data?.pages.some((p) => p.clips.length > 0) ?? false) }
 }
 
 /** Players for the phone's Highlights search: the full-screen search's player

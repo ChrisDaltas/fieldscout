@@ -9,12 +9,8 @@ import {
   durationLabel,
   gameNote,
   gameTitle,
-  heroHeading,
-  heroMeta,
   HIGHLIGHT_TEAMS,
   highlightsTarget,
-  hubIsEmpty,
-  hubRows,
   pagedClips,
   pageIsEmpty,
   pageRows,
@@ -25,15 +21,12 @@ import {
   rowCells,
 } from './highlights-ops'
 import {
-  CMC_CLIP,
   CROWD_SHORT,
   DEVITO_SHORT,
-  EMPTY_HUB,
   EMPTY_PAGE,
   GAME_CLIP,
   HENRY_CLIP,
   HERO,
-  HUB,
   NABERS_CLIP,
   NABERS_SHORT,
   NABERS_SHORT_2,
@@ -104,44 +97,9 @@ describe('rowCells', () => {
   })
 })
 
-describe('hubRows', () => {
-  it('keeps the spec’s order and hides clip rows with fewer than three clips', () => {
-    // Hidden: Jaguars at Texans (one clip) and Top TEs (one clip).
-    expect(hubRows(HUB).map((r) => r.title)).toEqual([
-      'Best plays',
-      'Best players',
-      'Patriots at Chiefs',
-      'Top QBs',
-      'Top RBs',
-      'Top WRs',
-      'Teams',
-      'New this week',
-    ])
-  })
-
-  it('shows a row at exactly three clips and hides it at two', () => {
-    const at = (n: number) => hubRows({ ...HUB, bestPlays: HUB.bestPlays.slice(0, n) }).some((r) => r.key === 'best-plays')
-    expect([at(3), at(2)]).toEqual([true, false])
-  })
-
-  it('Best players and Teams are not held to three', () => {
-    const rows = hubRows({ ...EMPTY_HUB, bestPlayers: HUB.bestPlayers.slice(0, 1) })
-    expect(rows.map((r) => r.key)).toEqual(['best-players', 'teams'])
-  })
-
-  it('Teams holds all 32', () => {
-    expect(HIGHLIGHT_TEAMS).toHaveLength(32)
-    expect(HIGHLIGHT_TEAMS[0]?.abbr).toBe('ARI')
-  })
-})
-
-describe('hubIsEmpty', () => {
-  it('is true only when no clip exists anywhere', () => {
-    expect(hubIsEmpty(EMPTY_HUB)).toBe(true)
-    expect(hubIsEmpty(HUB)).toBe(false)
-    // One clip in rows too short to show is still not "nothing indexed".
-    expect(hubIsEmpty({ ...EMPTY_HUB, newest: [HERO] })).toBe(false)
-  })
+it('Teams holds all 32', () => {
+  expect(HIGHLIGHT_TEAMS).toHaveLength(32)
+  expect(HIGHLIGHT_TEAMS[0]?.abbr).toBe('ARI')
 })
 
 describe('highlightsTarget', () => {
@@ -162,7 +120,7 @@ describe('highlightsTarget', () => {
 
 describe('wording', () => {
   it('names a game, its score and its day in Eastern time', () => {
-    const game = HUB.games[1]!
+    const game = PAGE.games[1]!
     expect(gameTitle(game)).toBe('Patriots at Chiefs')
     // 01:15 UTC on the 22nd is Monday night, the 21st, in the East.
     expect(gameNote(game)).toBe('NE 31, KC 28 · Mon, Dec 21')
@@ -189,8 +147,6 @@ describe('wording', () => {
     expect(clipContext(GAME_CLIP)).toBe('Wk 15')
     expect(clipContext({ featured: null, week: null })).toBeNull()
     expect(clipLinkLabel(HENRY_CLIP)).toBe('GAME WINNING TD BY HUNTER HENRY!!, Hunter Henry, Week 15, NFL, opens on YouTube')
-    expect(heroMeta(CMC_CLIP)).toBe('Christian McCaffrey · SF · 27.2 pts · San Francisco 49ers')
-    expect([heroHeading(15), heroHeading(null)]).toEqual(['Best plays from Week 15', 'Best plays'])
   })
 
   it('drops the hashtags a Short’s title ends in, and nothing else', () => {
@@ -199,10 +155,15 @@ describe('wording', () => {
     expect(clipTitle('The #1 pick, again')).toBe('The #1 pick, again')
     expect(clipTitle('#nfl #shorts')).toBe('#nfl #shorts')
     expect(clipPlayLabel(NABERS_SHORT)).toBe('Play Malik Nabers toe-tap TD 🔥, Malik Nabers, Week 15')
-    expect([addsLabel(41250), addsLabel(1)]).toEqual(['Added 41,250 times', 'Added 1 time'])
+    expect([addsLabel(41250), addsLabel(1), addsLabel(1_545_740, true)]).toEqual(['Added 41,250 times', 'Added 1 time', 'Added 1.5M times'])
   })
 
   it('shows a video once when two pages both carry it', () => {
     expect(pagedClips([{ clips: [HERO, GAME_CLIP] }, { clips: [GAME_CLIP, HENRY_CLIP] }])).toEqual([HERO, GAME_CLIP, HENRY_CLIP])
   })
+})
+
+it('the first version’s pieces are gone', async () => {
+  const all = { ...(await import('./highlights-ops')), ...(await import('@/hooks/use-highlights')), ...(await import('./highlights.fixtures')) }
+  for (const name of ['hubRows', 'hubIsEmpty', 'heroHeading', 'heroMeta', 'useHighlightsHub', 'readHighlightsHub', 'HUB', 'EMPTY_HUB']) expect(all).not.toHaveProperty(name)
 })

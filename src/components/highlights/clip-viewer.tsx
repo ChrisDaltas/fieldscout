@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/compone
 import { Icon } from '@/components/ui/icon'
 import type { HighlightClip } from '@/lib/highlights/types'
 import { cn } from '@/lib/utils'
+import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 import { ClipThumb } from './clip-thumb'
 import type { ViewerList } from './clip-viewer-context'
@@ -143,7 +144,10 @@ function About({ clip, onLeave }: { clip: HighlightClip; onLeave: () => void }) 
         {player && (
           <Link
             href={playerHighlightsHref(player.id)}
-            onClick={onLeave}
+            onClick={() => {
+              usePlayerModalStore.getState().leavePlayerView()
+              onLeave()
+            }}
             className="ml-auto shrink-0 font-semibold text-accent-strong underline decoration-transparent underline-offset-2 transition-colors hover:decoration-current"
           >
             All his highlights

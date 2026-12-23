@@ -3,39 +3,38 @@
 import Link from 'next/link'
 import { useId, useState } from 'react'
 
-import { ClipThumb } from '@/components/highlights/clip-thumb'
+import { useOpenViewer } from '@/components/highlights/clip-viewer-context'
 import {
-  clipCountLabel,
-  clipLinkLabel,
+  addsLabel,
   EMPTY_COPY,
-  heroHeading,
-  heroMeta,
-  hubIsEmpty,
-  hubRows,
-  playerHighlightsHref,
-  pointsLabel,
+  pageIsEmpty,
+  pageRows,
+  playableClips,
   teamFullName,
   teamHighlightsHref,
-  type HubRow,
+  type PageRow,
 } from '@/components/highlights/highlights-ops'
 import { TeamLogo } from '@/components/highlights/team-logo'
-import { MHeadshot } from '@/components/mobile/ui/m-headshot'
-import { MIcon } from '@/components/mobile/ui/m-icon'
 import { HeaderIconButton, MobileScreen } from '@/components/mobile/ui/mobile-header'
-import { useHighlightsHub } from '@/hooks/use-highlights'
-import type { HighlightClip, HighlightTopPlayer } from '@/lib/highlights/types'
+import { Icon } from '@/components/ui/icon'
+import { useHighlightsPage, useMyHighlights } from '@/hooks/use-highlights'
 import type { NflTeamInfo } from '@/lib/nfl-teams'
 import { cn } from '@/lib/utils'
-import { youTubeWatchUrl } from '@/utils/youtube'
 
 import { MClipCard } from './m-clip-card'
 import { MHighlightsError } from './m-highlights-error'
 import { MHighlightsSearch } from './m-highlights-search'
+import { MClipReel, MPlayerReel } from './m-reel-card'
 
-/** The Highlights hub on the phone (docs/specs/tasks-highlights.md §3): the
- *  desktop hub's rows, drawn in the phone's own language. */
+const TITLE = 'text-[18px] font-bold leading-[22px] tracking-[-0.02em]'
+/** Two and a half to a phone's width, so a row shows that it goes on. Nothing
+ *  plays on the card, so YouTube's 200px doesn't apply. */
+const REEL = 'w-[138px] flex-none snap-start'
+
+/** The Highlights page on the phone (docs/specs/tasks-highlights.md §3): the
+ *  desktop page's rows, drawn in the phone's own language. */
 export function MHighlightsHub() {
-  const hub = useHighlightsHub()
+  const page = useHighlightsPage()
   const [searching, setSearching] = useState(false)
   return (
     <MobileScreen
@@ -47,21 +46,20 @@ export function MHighlightsHub() {
       }
     >
       <div className="px-4 pb-8 pt-2">
-        {hub.data ? (
-          hubIsEmpty(hub.data) ? (
+        {page.data ? (
+          pageIsEmpty(page.data) ? (
             <p className="px-4 py-16 text-center text-[14px] font-medium text-m-t3" data-highlights-empty>
               {EMPTY_COPY}
             </p>
           ) : (
             <div className="flex flex-col gap-7">
-              {hub.data.hero && <Hero clip={hub.data.hero} week={hub.data.week} />}
-              {hubRows(hub.data).map((row) => (
+              {pageRows(page.data).map((row) => (
                 <Row key={row.key} row={row} />
               ))}
             </div>
           )
-        ) : hub.isError ? (
-          <MHighlightsError error={hub.error} retrying={hub.isFetching} onRetry={() => void hub.refetch()} />
+        ) : page.isError ? (
+          <MHighlightsError error={page.error} retrying={page.isFetching} onRetry={() => void page.refetch()} />
         ) : (
           <HubSkeleton />
         )}
@@ -71,56 +69,99 @@ export function MHighlightsHub() {
   )
 }
 
-function Hero({ clip, week }: { clip: HighlightClip; week: number | null }) {
-  const headingId = useId()
-  return (
-    <section aria-labelledby={headingId} data-highlights-row="hero">
-      <h2 id={headingId} className="mb-2.5 text-[18px] font-bold tracking-[-0.02em]">
-        {heroHeading(week)}
-      </h2>
-      <a
-        href={youTubeWatchUrl(clip.youtubeId)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={clipLinkLabel(clip)}
-        className="block active:opacity-70"
-      >
-        <ClipThumb clip={clip} hero className="rounded-2xl bg-m-b3" />
-        <span className="mt-2.5 line-clamp-2 text-[17px] font-semibold leading-[22px] tracking-[-0.01em] text-m-t1">{clip.title}</span>
-        <span className="mt-1 flex items-center gap-1 text-[13px] font-medium leading-[17px] text-m-t3">
-          <span className="min-w-0 truncate">{heroMeta(clip)}</span>
-          <MIcon name="external" size={12} stroke={1.8} className="flex-none" />
-        </span>
-      </a>
-    </section>
-  )
-}
-
-function Row({ row }: { row: HubRow }) {
+function Row({ row }: { row: PageRow }) {
   switch (row.kind) {
-    case 'clips':
+    case 'ranked':
       return (
-        <Shelf rowKey={row.key} title={row.title} note={row.note}>
-          {row.clips.map((clip) => (
-            <li key={clip.youtubeId} className="w-[230px] flex-none snap-start">
-              <MClipCard clip={clip} />
-            </li>
+        <section className="flex flex-col gap-4" data-highlights-section="players-of-the-week">
+          <div className="-mb-1.5 flex items-baseline gap-2">
+            <h2 className={TITLE}>{row.title}</h2>
+            {row.note && <p className="text-[13px] font-medium text-m-t3">{row.note}</p>}
+          </div>
+          {row.groups.map((group) => (
+            <Shelf key={group.position} rowKey={`week-${group.position}`} title={group.title} level={3}>
+              {group.players.map((card) => (
+                <li key={card.player.id} className={REEL}>
+                  <MPlayerReel card={card} week={row.week} rank={card.rank} />
+                </li>
+              ))}
+            </Shelf>
           ))}
-        </Shelf>
+        </section>
       )
-    case 'players':
+    case 'mine':
+      return <YourPlayers />
+    case 'waiver':
       return (
         <Shelf rowKey={row.key} title={row.title}>
-          {row.players.map((player) => (
-            <li key={player.id} className="w-[92px] flex-none snap-start">
-              <PlayerTile player={player} />
+          {row.players.map((card) => (
+            <li key={card.player.id} className={REEL}>
+              <MPlayerReel card={card} week={row.week} note={addsLabel(card.adds, true)} />
             </li>
           ))}
         </Shelf>
       )
+    case 'clips':
+      return <ClipsShelf row={row} />
     case 'teams':
       return <Teams title={row.title} teams={row.teams} />
   }
+}
+
+/** Loads on its own: the page never waits for it, and there is no row until
+ *  there is something in it. */
+function YourPlayers() {
+  const mine = useMyHighlights()
+  if (mine.data) {
+    if (mine.data.players.length === 0) return null
+    return (
+      <Shelf rowKey="mine" title="Your players">
+        {mine.data.players.map((card) => (
+          <li key={card.player.id} className={REEL}>
+            <MPlayerReel card={card} week={mine.data.week} />
+          </li>
+        ))}
+      </Shelf>
+    )
+  }
+  if (!mine.isError) return null
+  return (
+    <MHighlightsError
+      title="Couldn’t load your players’ highlights."
+      error={mine.error}
+      retrying={mine.isFetching}
+      onRetry={() => void mine.refetch()}
+    />
+  )
+}
+
+function ClipsShelf({ row }: { row: Extract<PageRow, { kind: 'clips' }> }) {
+  const openViewer = useOpenViewer()
+  const reels = playableClips(row.clips)
+  return (
+    <Shelf
+      rowKey={row.key}
+      title={row.title}
+      note={row.note}
+      action={
+        row.playAll && reels.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => openViewer(reels, 0)}
+            className="flex h-8 flex-none items-center gap-1.5 rounded-pill bg-m-ink pl-3 pr-3.5 text-[13px] font-semibold text-white active:bg-m-ink/70"
+          >
+            <Icon name="play" size={13} /> Play all
+          </button>
+        ) : null
+      }
+    >
+      {row.clips.map((clip) => (
+        <li key={clip.youtubeId} className={clip.playsHere ? REEL : 'w-[230px] flex-none snap-start'}>
+          {clip.playsHere ? <MClipReel clip={clip} onOpen={() => openViewer(reels, reels.indexOf(clip))} /> : <MClipCard clip={clip} />}
+        </li>
+      ))}
+    </Shelf>
+  )
 }
 
 /** A titled row that scrolls sideways, edge to edge. */
@@ -128,45 +169,35 @@ function Shelf({
   rowKey,
   title,
   note,
+  action,
+  level = 2,
   children,
 }: {
   rowKey: string
   title: string
   note?: string | null
+  /** A button at the title's end. */
+  action?: React.ReactNode
+  /** 3 = one of several rows under a section's own title. */
+  level?: 2 | 3
   children: React.ReactNode
 }) {
   const headingId = useId()
+  const Heading = level === 2 ? 'h2' : 'h3'
   return (
     <section aria-labelledby={headingId} data-highlights-row={rowKey}>
-      <h2 id={headingId} className="text-[18px] font-bold leading-[22px] tracking-[-0.02em]">
-        {title}
-      </h2>
-      {note && <p className="mt-0.5 text-[13px] font-medium text-m-t3">{note}</p>}
-      {/* Padding inside the scroller, so a headshot's ring isn't cut off. */}
-      <ul className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pt-2.5 scrollbar-none">{children}</ul>
+      <div className="flex items-center gap-3">
+        <div className="min-w-0 flex-1">
+          <Heading id={headingId} className={level === 2 ? TITLE : 'text-[14px] font-semibold leading-[18px] tracking-[-0.01em] text-m-t3'}>
+            {title}
+          </Heading>
+          {note && <p className="mt-0.5 text-[13px] font-medium text-m-t3">{note}</p>}
+        </div>
+        {action}
+      </div>
+      {/* Padding inside the scroller, so a card's edge isn't cut off. */}
+      <ul className="-mx-4 -mb-3.5 flex snap-x scroll-px-4 items-stretch gap-2.5 overflow-x-auto px-4 pb-3.5 pt-2.5 scrollbar-none">{children}</ul>
     </section>
-  )
-}
-
-function PlayerTile({ player }: { player: HighlightTopPlayer }) {
-  const points = pointsLabel(player.points)
-  return (
-    <Link
-      href={playerHighlightsHref(player.id)}
-      className="flex flex-col items-center pt-1 text-center active:opacity-70"
-      data-highlights-player={player.id}
-    >
-      <MHeadshot
-        player={{ id: player.id, full_name: player.name, position: player.position, team: player.team, headshot_url: player.headshotUrl }}
-        size={64}
-      />
-      <span className="mt-2.5 line-clamp-2 text-[13px] font-semibold leading-4 text-m-t1">{player.name}</span>
-      <span className="mt-0.5 text-[11px] font-medium leading-[14px] text-m-t3">
-        {[player.position, player.team].filter(Boolean).join(' · ')}
-      </span>
-      {points && <span className="fs-num text-[11px] font-semibold leading-[14px] text-m-t1">{points}</span>}
-      <span className="text-[11px] font-medium leading-[14px] text-m-t3">{clipCountLabel(player.clipCount)}</span>
-    </Link>
   )
 }
 
@@ -176,7 +207,7 @@ function Teams({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
   const headingId = useId()
   return (
     <section aria-labelledby={headingId} data-highlights-row="teams">
-      <h2 id={headingId} className="mb-2.5 text-[18px] font-bold leading-[22px] tracking-[-0.02em]">
+      <h2 id={headingId} className={cn(TITLE, 'mb-2.5')}>
         {title}
       </h2>
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(48px,1fr))] gap-2">
@@ -185,7 +216,7 @@ function Teams({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
             <Link
               href={teamHighlightsHref(team.abbr)}
               aria-label={`${teamFullName(team)} highlights`}
-              className="flex aspect-square items-center justify-center rounded-2xl bg-white p-1.5 shadow-m-outline active:opacity-70"
+              className="flex aspect-square items-center justify-center rounded-xl bg-white bg-key-fill p-1.5 shadow-key-fill transition-transform duration-spring ease-spring active:scale-[0.97]"
             >
               <TeamLogo abbr={team.abbr} className="size-full object-contain" />
             </Link>
@@ -201,15 +232,13 @@ const BLOCK = 'block animate-pulse rounded-2xl bg-m-b1'
 function HubSkeleton() {
   return (
     <div aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
-      <span className={cn(BLOCK, 'mt-1 h-5 w-52')} />
-      <span className={cn(BLOCK, 'mt-3 aspect-video rounded-2xl')} />
-      <span className={cn(BLOCK, 'mt-3 h-5 w-4/5')} />
+      <span className={cn(BLOCK, 'mt-1 h-5 w-44')} />
       {[0, 1].map((i) => (
-        <div key={i} className="mt-8">
-          <span className={cn(BLOCK, 'h-5 w-28')} />
-          <div className="mt-3 flex gap-3 overflow-hidden">
-            {[0, 1].map((j) => (
-              <span key={j} className={cn(BLOCK, 'aspect-video w-[230px] flex-none')} />
+        <div key={i} className="mt-5">
+          <span className={cn(BLOCK, 'h-4 w-28')} />
+          <div className="mt-2.5 flex gap-2.5 overflow-hidden">
+            {[0, 1, 2].map((j) => (
+              <span key={j} className={cn(BLOCK, 'aspect-[9/20] w-[138px] flex-none')} />
             ))}
           </div>
         </div>

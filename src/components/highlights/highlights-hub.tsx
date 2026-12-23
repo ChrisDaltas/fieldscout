@@ -31,7 +31,7 @@ import { ScrollRow } from './scroll-row'
 import { TeamLogo } from './team-logo'
 
 /** Five to a row at any desktop width from 1280, never under YouTube’s 200px. */
-const REEL = 'w-[clamp(200px,calc((100%_-_48px)/5),240px)] shrink-0 snap-start'
+export const REEL = 'w-[clamp(200px,calc((100%_-_48px)/5),240px)] shrink-0 snap-start'
 /** Two of these, one above the other, are as tall as one of those. */
 const WIDE = 'flex w-[clamp(236px,calc((100%_-_48px)*0.236),284px)] shrink-0 snap-start flex-col gap-3 self-start'
 
@@ -199,7 +199,7 @@ function TeamsRow({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
               href={teamHighlightsHref(team.abbr)}
               title={teamFullName(team)}
               aria-label={`${teamFullName(team)} highlights`}
-              className="flex aspect-square items-center justify-center rounded-xl border border-n-4 bg-white p-2 transition-shadow hover:shadow-hard-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex aspect-square items-center justify-center rounded-xl bg-white bg-key p-2 shadow-key transition-[background-color,transform] duration-spring ease-spring hover:bg-surface-hover active:scale-[0.97] focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent"
             >
               <TeamLogo abbr={team.abbr} className="max-h-9 max-w-9" />
             </Link>
@@ -229,9 +229,9 @@ function HubSkeleton() {
 export function ReelSkeletons({ count, className }: { count: number; className?: string }) {
   return Array.from({ length: count }, (_, i) => (
     <div key={i} className={className}>
-      <div className="overflow-hidden rounded-xl border border-n-4">
+      <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
         <Skeleton className="aspect-[9/16] rounded-none bg-surface-control" />
-        <div className="flex h-[52px] flex-col gap-2 px-[11px] pt-2.5">
+        <div className="flex h-[52px] flex-col gap-2 px-3 pt-2.5">
           <Skeleton className="h-3 w-9/12 rounded-md bg-surface-control" />
           <Skeleton className="h-2.5 w-1/2 rounded-md bg-surface-control" />
         </div>
