@@ -28,14 +28,18 @@ function slide(from: HTMLElement, to: HTMLElement) {
 
 /** Ref callback for a tab row / segmented control. Items carry `data-state`. */
 export function useSlidingPill<T extends HTMLElement>(forwarded: React.ForwardedRef<T>) {
-  const stop = useRef<(() => void) | null>(null)
+  const watched = useRef<{ node: T; observer: MutationObserver } | null>(null)
   return useCallback(
     (node: T | null) => {
       if (typeof forwarded === 'function') forwarded(node)
       else if (forwarded) forwarded.current = node
-      stop.current?.()
-      stop.current = null
-      if (!node || typeof MutationObserver === 'undefined') return
+      // Radix hands its rows a new ref on every render: detach (null), then the
+      // same node again, before the observer has reported the change. Starting
+      // over there would forget the old selection, so a null is ignored and
+      // the same node keeps its observer. An unmounted row takes its observer
+      // with it: nothing else holds on to either.
+      if (!node || node === watched.current?.node || typeof MutationObserver === 'undefined') return
+      watched.current?.observer.disconnect()
       const active = () => node.querySelector<HTMLElement>(':scope > [data-state="active"]')
       let last = active()
       const observer = new MutationObserver(() => {
@@ -44,7 +48,7 @@ export function useSlidingPill<T extends HTMLElement>(forwarded: React.Forwarded
         last = next
       })
       observer.observe(node, { subtree: true, attributeFilter: ['data-state'] })
-      stop.current = () => observer.disconnect()
+      watched.current = { node, observer }
     },
     [forwarded],
   )
