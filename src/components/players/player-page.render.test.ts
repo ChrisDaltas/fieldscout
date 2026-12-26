@@ -36,12 +36,16 @@ vi.mock('@/components/layout/app-header', async () => {
       h('div', { 'data-page-header': typeof title === 'string' ? title : 'node' }, actions as never),
   }
 })
-vi.mock('@/lib/feature-flags', () => ({ featureFlags: { leagues: true, messages: false } }))
+const flags = vi.hoisted(() => ({ leagues: true, messages: false, highlights: false }))
+vi.mock('@/lib/feature-flags', () => ({ featureFlags: flags }))
 
 import type { PlayerStatsPlayer, PlayerStatsResponse } from '@/hooks/use-player-stats'
+import { MIXED_LIST, NABERS_SHORT } from '@/components/highlights/highlights.fixtures'
+import { highlightsKeys } from '@/hooks/use-highlights'
 import { leaguesKeys } from '@/hooks/use-leagues'
 
 import { PlayerDetailHeader } from './player-detail-header'
+import { PlayerHighlightsSection } from './player-highlights-section'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -415,7 +419,7 @@ describe('player view — the calm default view + progressive disclosure (D486(1
   const body = () =>
     html(createElement(PlayerBody, { data: stats(player({ team: 'LAC' })), leagueId: null, goContext: () => {} }), seeded())
 
-  it('header → decision line + basis → this week → season table → four section toggles', () => {
+  it('header → decision line + basis → this week → season table → the section toggles', () => {
     const out = body()
     const order = ['data-player-identity', 'data-card-actions=', 'data-stats-strip', 'data-core-basis', 'data-this-week="game"', 'data-key-stats="primary"', 'data-season-table', 'data-section-toggles']
     const at = order.map((m) => out.indexOf(m))
@@ -430,7 +434,9 @@ describe('player view — the calm default view + progressive disclosure (D486(1
 
   it('every section is collapsed by default — no stats, game log, dropdown or value grid rendered', () => {
     const out = body()
-    for (const sec of SECTIONS) expect(out).toContain(`aria-expanded="false" data-section-toggle="${sec.key}"`)
+    // Highlights joins only for a player who has clips.
+    expect(out).not.toContain('data-section-toggle="highlights"')
+    for (const sec of SECTIONS.filter((x) => x.key !== 'highlights')) expect(out).toContain(`aria-expanded="false" data-section-toggle="${sec.key}"`)
     expect(out).not.toContain('data-section=')
     expect(out).not.toContain('data-core-scoring')
     expect(out).not.toContain('data-draft-value')
@@ -438,6 +444,33 @@ describe('player view — the calm default view + progressive disclosure (D486(1
     // F575: News is a collapsed section toggle now, not a tab — its panel is not rendered.
     expect(out).toContain('data-section-toggle="news"')
     expect(out).not.toContain('data-news=')
+  })
+
+  describe('Highlights', () => {
+    const toggles = (clips: unknown[] | null, on = true) => {
+      flags.highlights = on
+      const qc = seeded()
+      if (clips) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }), { pages: [{ player: null, team: null, clips, nextCursor: null }], pageParams: [null] })
+      const out = html(createElement(PlayerBody, { data: stats(player({ team: 'LAC' })), leagueId: null, goContext: () => {} }), qc)
+      flags.highlights = false
+      return [...out.matchAll(/data-section-toggle="([^"]+)"/g)].map((m) => m[1])
+    }
+    const rest = ['stats', 'log', 'news', 'scoring', 'value']
+
+    it('comes right after the first section for a player with clips', () => {
+      expect(toggles([NABERS_SHORT])).toEqual(['stats', 'highlights', ...rest.slice(1)])
+    })
+    it('is not there with none, before the answer, or with the flag off', () => {
+      expect([toggles([]), toggles(null), toggles([NABERS_SHORT], false)]).toEqual([rest, rest, rest])
+    })
+    it('shows what plays here first, then More on YouTube, and plays nothing by itself', () => {
+      const read = { data: { pages: [MIXED_LIST], pageParams: [null] }, hasNextPage: true } as unknown as Parameters<typeof PlayerHighlightsSection>[0]['read']
+      const [here, youtube] = html(createElement(PlayerHighlightsSection, { playerId: 'p1', read })).split('More on YouTube')
+      expect(count(here!, 'data-reel-card=')).toBe(2)
+      expect(here).not.toMatch(/youtube\.com|<iframe/)
+      expect(count(youtube!, 'data-clip-card=')).toBe(1)
+      expect(youtube).toContain('href="/app/highlights?player=p1"')
+    })
   })
 
   it('a toggle reads open when its section is open', () => {

@@ -6,6 +6,7 @@ import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { LeagueAvailabilityRow, LeagueCardActions } from '@/components/players/player-card-actions'
 import { PlayerDetailActions, type PlayerListContext } from '@/components/players/player-detail-actions'
 import { PlayerDetailHeader } from '@/components/players/player-detail-header'
+import { PlayerHighlightsSection } from '@/components/players/player-highlights-section'
 import { PlayerNewsPanel } from '@/components/players/player-news-panel'
 import { GameLogPanel, StatsPanel } from '@/components/players/player-detail-panels'
 import {
@@ -27,6 +28,7 @@ import { Icon } from '@/components/ui/icon'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
+import { usePlayerClips } from '@/hooks/use-highlights'
 import { useLeague } from '@/hooks/use-league'
 import { useLeagues } from '@/hooks/use-leagues'
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
@@ -116,6 +118,7 @@ export function PlayerView({
 function ReadAhead({ playerId, leagueId }: { playerId: string; leagueId: string | null }) {
   useScoredStats(playerId, leagueId)
   useDefenseSplits(CURRENT_SEASON)
+  usePlayerClips(playerId)
   return null
 }
 
@@ -168,9 +171,11 @@ function useScoredStats(playerId: string, leagueId: string | null) {
   return { value: choiceValue(choice), options, onPick, stats, label }
 }
 
-export type SectionKey = 'stats' | 'log' | 'news' | 'scoring' | 'value'
+export type SectionKey = 'stats' | 'highlights' | 'log' | 'news' | 'scoring' | 'value'
 export const SECTIONS: Array<{ key: SectionKey; label: string }> = [
   { key: 'stats', label: 'Full stats' },
+  // Only for a player who has clips (`usePlayerClips`).
+  { key: 'highlights', label: 'Highlights' },
   { key: 'log', label: 'Game log' },
   { key: 'news', label: 'News' },
   { key: 'scoring', label: 'Scoring' },
@@ -200,7 +205,7 @@ function writeSections(keys: SectionKey[]) {
  * The calm default view, then progressive disclosure: header (+ the one
  * action) → the decision line (Pos rank · Avg / week · Proj this wk) → this
  * week → the season table → a quiet row of section toggles (Full stats ·
- * Game log · Scoring · Draft & value), each collapsed by default and
+ * Highlights · Game log · Scoring · Draft & value), each collapsed by default and
  * remembered per viewer. Mobile stacks in the same order.
  */
 export function PlayerBody({
@@ -225,6 +230,8 @@ export function PlayerBody({
   const tw = games.data ? thisWeek(player.team, player.position, games.data, splits.data ?? [], player.bye_week) : null
   const table = seasonTable(schedule, games.data ?? [], scored.stats.data?.weekly ?? [], tw?.week ?? scored.stats.data?.week ?? null)
   const keys = keyStats(player.position, scored.stats.data ? { ...scored.stats.data.box, usage: scored.stats.data.usage } : null)
+  const clips = usePlayerClips(player.id)
+  const sections = SECTIONS.filter((s) => s.key !== 'highlights' || clips.has)
   const [open, setOpen] = useState<SectionKey[]>([])
   useEffect(() => setOpen(readSections()), [])
   const toggle = (k: SectionKey, force?: boolean) =>
@@ -247,16 +254,18 @@ export function PlayerBody({
 
       <SeasonTable rows={table} loading={games.isPending && !!player.team} error={games.isError} season={season} />
 
-      <SectionToggles open={open} onToggle={toggle} />
-      {SECTIONS.filter((sec) => open.includes(sec.key)).map((sec) => (
+      <SectionToggles sections={sections} open={open} onToggle={toggle} />
+      {sections.filter((sec) => open.includes(sec.key)).map((sec) => (
         <section key={sec.key} className="border-t border-n-4 pt-4" data-section={sec.key}>
-          <h2 className="mb-2 text-[14px] font-bold tracking-[-0.015em]">{sec.label}</h2>
+          {/* Highlights draws its own, with the row's arrows beside it. */}
+          {sec.key !== 'highlights' && <h2 className="mb-2 text-[14px] font-bold tracking-[-0.015em]">{sec.label}</h2>}
           {sec.key === 'stats' && (
             <div className="space-y-5">
               {keys.more.length > 0 && <KeyStatsPanel tiles={keys.more} more />}
               <StatsPanel data={data} />
             </div>
           )}
+          {sec.key === 'highlights' && <PlayerHighlightsSection playerId={player.id} read={clips.read} />}
           {sec.key === 'log' && <GameLogPanel data={data} />}
           {sec.key === 'news' && <PlayerNewsPanel playerId={player.id} />}
           {sec.key === 'scoring' && <ScoringPicker scored={scored} />}
@@ -267,10 +276,18 @@ export function PlayerBody({
   )
 }
 
-export function SectionToggles({ open, onToggle }: { open: readonly SectionKey[]; onToggle: (k: SectionKey) => void }) {
+export function SectionToggles({
+  sections = SECTIONS,
+  open,
+  onToggle,
+}: {
+  sections?: typeof SECTIONS
+  open: readonly SectionKey[]
+  onToggle: (k: SectionKey) => void
+}) {
   return (
     <div className="flex flex-wrap gap-[5px] border-t border-n-4 pt-4" data-section-toggles>
-      {SECTIONS.map((sec) => {
+      {sections.map((sec) => {
         const on = open.includes(sec.key)
         return (
           <Button

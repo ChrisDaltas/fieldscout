@@ -27,6 +27,7 @@ const GATES = [
   ['src/app/app/(shell)/explore/layout.tsx', 'community'],
   ['src/app/app/(shell)/start-or-sit/layout.tsx', 'startOrSit'],
   ['src/app/app/(shell)/teams/layout.tsx', 'teams'],
+  ['src/app/app/(shell)/highlights/layout.tsx', 'highlights'],
   ['src/app/consensus/layout.tsx', 'consensus'],
   ['src/app/personas/layout.tsx', 'personas'],
   ['src/app/u/[username]/big-board/layout.tsx', 'bigBoard'],
@@ -40,6 +41,7 @@ const LAUNCH_SCOPE_FLAGS = [
   'startOrSit',
   'personas',
   'teams',
+  'highlights',
 ] as const
 
 describe('launch-scope release flags', () => {

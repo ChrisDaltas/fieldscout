@@ -164,13 +164,15 @@ function TabItem({
   )
 }
 
-/** Outside a league: Home · Community · Players · Profile (avatar).
- *  Community shows only while its switch is on (launch scope). */
-function AccountTabBar({ active }: { active: string | null }) {
+/** Outside a league: Home · Highlights · Community · Players · Profile
+ *  (avatar). Highlights and Community each show only while their switch is on.
+ *  Exported for the render tests. */
+export function AccountTabBar({ active }: { active: string | null }) {
   const { profile } = useAuth()
   return (
     <TabBar>
       <TabItem href="/app" label="Home" icon="home" on={active === 'home'} />
+      {featureFlags.highlights && <TabItem href="/app/highlights" label="Highlights" icon="video" on={active === 'highlights'} />}
       {featureFlags.community && <TabItem href="/app/explore" label="Community" icon="star" on={active === 'community'} />}
       <TabItem href="/app/research" label="Players" icon="players" on={active === 'players'} />
       <TabItem href="/app/profile" label="Profile" on={active === 'profile'}>

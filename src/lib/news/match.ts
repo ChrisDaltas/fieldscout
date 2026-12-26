@@ -117,21 +117,37 @@ export interface PlayerMatch {
   rule: MatchRule
 }
 
-/** Every player the text is about, by the ruled rules. */
-export function matchPlayers(text: string, index: PlayerIndex): PlayerMatch[] {
+/** Why a name found in the text matched nobody. */
+export type RefusalReason = 'shared_name' | 'other_team'
+export interface NameMatches {
+  matches: PlayerMatch[]
+  /** `name` is the normalized name (`nameKey`). */
+  refused: Array<{ name: string; reason: RefusalReason }>
+}
+
+/** The ruled rules, with the names they turned down and why. */
+export function matchNames(text: string, index: PlayerIndex): NameMatches {
   const norm = normalize(text)
-  const out: PlayerMatch[] = []
+  const matches: PlayerMatch[] = []
+  const refused: NameMatches['refused'] = []
   for (const [key, players] of index.byKey) {
     if (!hasPhrase(norm, key)) continue
     // R1591: the namesake guard runs ahead of BOTH rules.
     const eligible = players.filter((p) => !otherTeamJustBefore(norm, key, p.team))
     const withTeam = eligible.filter((p) => p.team && mentionsTeam(text, norm, p.team))
     if (withTeam.length === 1) {
-      out.push({ player_id: withTeam[0].id, rule: 'name_team' })
+      matches.push({ player_id: withTeam[0].id, rule: 'name_team' })
     } else if (withTeam.length === 0 && players.length === 1 && eligible.length === 1) {
-      out.push({ player_id: eligible[0].id, rule: 'unique_name' })
+      matches.push({ player_id: eligible[0].id, rule: 'unique_name' })
+    } else {
+      // withTeam.length > 1, a shared name with no team, or a guarded name → none.
+      refused.push({ name: key, reason: players.length > 1 ? 'shared_name' : 'other_team' })
     }
-    // withTeam.length > 1, a shared name with no team, or a guarded name → none.
   }
-  return out
+  return { matches, refused }
+}
+
+/** Every player the text is about, by the ruled rules. */
+export function matchPlayers(text: string, index: PlayerIndex): PlayerMatch[] {
+  return matchNames(text, index).matches
 }

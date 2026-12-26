@@ -49,6 +49,12 @@ const EXCEPTIONS: Record<string, string> = {
     'The full-screen draft room\'s command bar (D-room chrome, pinned over the board) — the room replaces the shell, it is not a page header.',
   'src/components/leagues/playoff-bracket.tsx':
     'A section header inside a card (13px h3), not a page header.',
+  'src/components/highlights/highlights-hub.tsx':
+    'The featured video\'s title inside the Highlights hero card (content); the page title is already the standard header.',
+  'src/components/highlights/highlights-list.tsx':
+    'Whose highlights these are — the player or team identity row in the content; the page title is already the standard header.',
+  'src/components/mobile/highlights/m-highlights-hub.tsx':
+    "FieldScout Mobile Highlights — its large “Highlights” title is the screen's h1, as on Players (AppHeader is desktop-only).",
   'src/components/mobile/community/community-detail.tsx':
     "FieldScout Mobile list detail — its title over the cover is the screen's h1 (mobile handoff; the shell's AppHeader is desktop-only).",
   'src/components/mobile/ui/mobile-header.tsx':

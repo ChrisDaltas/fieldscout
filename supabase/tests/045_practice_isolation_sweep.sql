@@ -207,6 +207,10 @@ select is(
         'draft_budget_adjustments',  -- 099/AP.6: the E69 replay store — UNREACHABLE from a mock (draft_adjust_budget refuses every mock by name, D138/038:1402), so §C's and §E's mid-state allowlists are re-derived UNCHANGED in the same PR
         'draft_dnd_marks', 'draft_liveness', 'draft_picks', 'draft_queues', 'drafts',
         'expert_claim_requests', 'expert_follows', 'expert_profiles', 'follows',
+        -- 232 / HL.7a: the week's most-added players. UNREACHABLE from a mock
+        -- for the same reason as the clip index below, so §C's and §E's
+        -- mid-state allowlists are re-derived UNCHANGED. Census 105 → 106.
+        'highlight_waiver_adds',
         -- 183 / M8 L.G1.3: operator job pauses. UNREACHABLE from a mock (no
         -- write policy for any role; written only by op_pause_job /
         -- op_resume_job's internals, revoked from every client, and the
@@ -330,6 +334,12 @@ select is(
         -- UNCHANGED — the delta cells are the proof. Census 85 → 86.
         'trade_votes', 'trades',
         'transactions',  -- 109/L.D1.1 (§12.9)
+        -- 232 / HL.1: the Highlights clip index. UNREACHABLE from a mock (no
+        -- write policy for any role; written only by the weekly highlights
+        -- ingest as service_role, and no mock RPC reads or writes it), so §C's
+        -- and §E's mid-state allowlists are re-derived UNCHANGED — the delta
+        -- cells are the proof. Census 101 → 105.
+        'video_players', 'video_sources', 'video_teams', 'videos',
         -- 145 / M5 L.D2.5: the blind claims and the claim verbs' replay ledger.
         -- UNREACHABLE from a mock (no write policy for any role; written only by
         -- waiver_claim_submit / _cancel / _reorder, which require an in-season
@@ -349,7 +359,7 @@ select is(
         -- mock engine never will — §8.8's zero-side-effect contract), so §C's
         -- and §E's mid-state allowlists are re-derived UNCHANGED in the same
         -- PR — the delta cells below are the proof, not this comment.
-  'THE CENSUS, as a stored literal: the 101 public tables BY NAME, sorted. A migration that adds, drops or renames one moves this list — re-derive §C''s and §E''s mid-state allowlists in the same PR, deliberately (the F84 enumerate-don''t-glob discipline applied to a schema)');
+  'THE CENSUS, as a stored literal: the 106 public tables BY NAME, sorted. A migration that adds, drops or renames one moves this list — re-derive §C''s and §E''s mid-state allowlists in the same PR, deliberately (the F84 enumerate-don''t-glob discipline applied to a schema)');
 
 -- The instrument: count + whole-row digest per table (R383/R499 — a count
 -- cannot see an in-place UPDATE; the digest is md5 over the table's rows as
@@ -394,8 +404,8 @@ select is(
   'PRECONDITION: no committed scheduled league is past its D94 auto-start instant — our tick would start it inside the snapshot (the F49 fixture-instant class, asserted rather than assumed)');
 
 select lives_ok($$ select pg_temp.mp11_take('before') $$,
-  'BASELINE: all 101 tables snapshotted (count + whole-row digest each)');
-select is((select count(*) from mp11_snap where phase = 'before'), 101::bigint,
+  'BASELINE: all 106 tables snapshotted (count + whole-row digest each)');
+select is((select count(*) from mp11_snap where phase = 'before'), 106::bigint,
   '…one row per table');
 
 -- ---------------------------------------------------------------------------

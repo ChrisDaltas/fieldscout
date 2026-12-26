@@ -1,21 +1,21 @@
 /**
  * FieldScout Mobile navigation model (handoff navigation graph §(c), §(e)).
  *
- * Two tab bars that REPLACE each other: outside a league — Home, Community,
- * Players, Profile; inside a league — Match, Team, Players, League, Menu.
+ * Two tab bars that REPLACE each other: outside a league — Home, Highlights,
+ * Community, Players, Profile (Highlights and Community behind their flags); inside a league — Match, Team, Players, League, Menu.
  * The league switcher card sits above the league bar on the four league tabs
  * only. Routes keep the app's existing URLs.
  */
 
 export type LeagueTab = 'match' | 'team' | 'players' | 'league'
-export type AccountTab = 'home' | 'community' | 'players' | 'profile'
+export type AccountTab = 'home' | 'highlights' | 'community' | 'players' | 'profile'
 
 export interface MobileRoute {
   /** The league this route belongs to, or null outside a league. */
   leagueId: string | null
   /** The highlighted league tab, when the route IS one of the four tabs. */
   leagueTab: LeagueTab | null
-  /** The highlighted account tab, when the route is one of the four roots. */
+  /** The highlighted account tab, when the route is one of its roots. */
   accountTab: AccountTab | null
 }
 
@@ -43,6 +43,7 @@ export function mobileRoute(pathname: string, myTeamId: string | null): MobileRo
   if (pathname === '/app') accountTab = 'home'
   // Community and its pages (the Latest page, `/app/explore/latest`).
   else if (pathname === '/app/explore' || pathname.startsWith('/app/explore/')) accountTab = 'community'
+  else if (pathname === '/app/highlights' || pathname.startsWith('/app/highlights/')) accountTab = 'highlights'
   else if (pathname.startsWith('/app/research') || pathname.startsWith('/app/players')) accountTab = 'players'
   // Lists and Rankings open from Profile; the design lights Profile there.
   else if (

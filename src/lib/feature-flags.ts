@@ -70,6 +70,9 @@ export const featureFlags = {
   personas: enabled(process.env.NEXT_PUBLIC_FLAG_PERSONAS),
   /** Fantasy teams (/app/teams). */
   teams: enabled(process.env.NEXT_PUBLIC_FLAG_TEAMS),
+  /** Highlights hub (/app/highlights) — clips open on YouTube
+   *  (docs/specs/tasks-highlights.md). */
+  highlights: enabled(process.env.NEXT_PUBLIC_FLAG_HIGHLIGHTS),
 
   // `listsV2` lived here from LV.1.1 to LV.7. It is gone, along with the
   // components it branched away from: /app/lists serves the rebuilt page
