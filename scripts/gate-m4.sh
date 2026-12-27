@@ -62,8 +62,8 @@
 #          external calls; `source='synthetic'` on every stat row — D300/
 #          F13), the D299 matrix coverage, the seating census (F288), the
 #          reconciliation summary read by CLASSIFIED REASON (never a raw
-#          alert total — at this scale `starter_final_game_no_line` alone is
-#          thousands and every one lawful by construction), and the coverage
+#          alert total; `starter_final_game_no_line` is a note since
+#          2026-12-27, thousands of the infos at this scale), and the coverage
 #          GAPS every run prints. A dropped or renamed scenario arm still
 #          produces a GREEN run — it just produces one with fewer assertions
 #          in it — so this stage fails the gate by name when a required

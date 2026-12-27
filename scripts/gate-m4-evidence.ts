@@ -191,8 +191,8 @@ function main(): void {
     // The in-run `reconcileSeason` runs over `leagueStates.map(s => s.leagueId)`
     // — every seeded league, at the only moment the population exists (the
     // run's `finally` sweeps it). ALERTS are read by CLASSIFIED REASON, never
-    // as a raw total: at this scale `starter_final_game_no_line` alone is
-    // thousands, and all of them lawful by construction (F285/Q42).
+    // as a raw total. `starter_final_game_no_line` is a note since 2026-12-27
+    // (D855): at this scale it is thousands of the infos, none of the alerts.
     console.log(
       `   RECONCILE (in-run, whole seeded population): ${report.reconcileSummary.cells} cells over ` +
         `${report.reconcileSummary.leagues} leagues — ${report.reconcileSummary.alerts} alerts / ` +
