@@ -36,7 +36,7 @@ import type { Database, Json } from '@/types/database'
 import { defaultsForTeamCount, splitSettings } from '../settings/league-settings'
 import { SYNTHETIC_SEASON, seedSyntheticSeason } from '../sim/synthetic-season'
 import { VirtualClock } from '../time/virtual-clock'
-import { type Finding, type ReconcileReport, reconcileSeason } from './reconcile'
+import { type Finding, type ReconcileReport, reconcileSeason, renderFindings } from './reconcile'
 
 const LOCAL_URL = process.env.SUPABASE_LOCAL_URL ?? 'http://127.0.0.1:54321'
 const LOCAL_ANON_KEY =
@@ -338,10 +338,10 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     expect(report.cells).toBe(5) // L1: T1, T2, T3, T4; L2: A
     expect(report.excluded_overridden).toBe(0)
     expect(find(report, 'drift')).toEqual([])
-    // F263(g): WR2 starts for T2, RCC's game is FINAL, he has no line — alerted by name, never zero-filled.
+    // F263(g): WR2 starts for T2, RCC's game is FINAL, he has no line — NOTED by name (a log note, not an alert: Chris 2026-12-27), never zero-filled.
     const g = find(report, 'starter_final_game_no_line')
     expect(g).toHaveLength(1)
-    expect(g[0]).toMatchObject({ severity: 'alert', league_id: fx.l1, week: 1, team_id: fx.t2, player_id: P.wr2 })
+    expect(g[0]).toMatchObject({ severity: 'info', league_id: fx.l1, week: 1, team_id: fx.t2, player_id: P.wr2 })
     expect(g[0].message).toMatch(/is in a FINAL game and has NO player_stats row/)
     // F263(a): FA1 is on NO roster and STILL starts for T3 — the recompute reaches him (5.00 stored = 5.00 recomputed, no finding).
     expect(kinds(report, fx.l1)).toEqual(['starter_final_game_no_line'])
@@ -349,7 +349,10 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     // F238: 2099 week 1 is all-final and UNSTAMPED; week 2 (starts 2099-09-16, inside the 7-day lookahead) has no game rows (F228).
     expect(find(report, 'all_final_unstamped').map((f) => f.week)).toEqual([1])
     expect(find(report, 'no_game_rows').map((f) => f.week)).toEqual([2])
-    expect(report.alerts).toBe(3)
+    // The two calendar findings are the only alerts; the missing line is the one note, and it logs as [INFO].
+    expect(report.alerts).toBe(2)
+    expect(report.infos).toBe(1)
+    expect(renderFindings(report).filter((l) => l.includes('starter_final_game_no_line'))).toEqual([expect.stringMatching(/^\[INFO\] /)])
     expect(report.reason).toBeNull()
     // The stored scores are exactly what the door wrote — the job wrote nothing.
     expect(await storedScore(fx.m12)).toEqual({ home: 60.08, away: 0 })
@@ -403,11 +406,11 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     await must(service.from('matchups').update({ home_score: 60.08 }).eq('id', fx.m12), 'revert')
   })
 
-  it('F263(g) is TIME-BOUNDED (R877): WR2’s missing line alerts while the window is ahead and until 24 h after it closes; one millisecond past that it is no longer re-alerted', async () => {
+  it('F263(g) is TIME-BOUNDED (R877): WR2’s missing line is noted while the window is ahead and until 24 h after it closes; one millisecond past that it is no longer named', async () => {
     const graceEnd = new Date(new Date(WINDOW_END).getTime() + 24 * 3_600_000)
     // Exactly 24 h past the close — the Thursday run's last sight of it.
     expect(find(await run(undefined, new VirtualClock(graceEnd)), 'starter_final_game_no_line').map((f) => f.player_id)).toEqual([P.wr2])
-    // One millisecond more — an older final week, not re-alerted every night for the season.
+    // One millisecond more — an older final week, not named again every night for the season.
     const later = await run(undefined, new VirtualClock(new Date(graceEnd.getTime() + 1)))
     expect(find(later, 'starter_final_game_no_line')).toEqual([])
     expect(find(later, 'drift')).toEqual([]) // the cells still agree (WR2 is 0 by name either way)
@@ -473,7 +476,7 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     expect(pw).toHaveLength(1)
     expect(pw[0]).toMatchObject({ severity: 'warn', team_id: fx.t1, stored: 60.08, recomputed: 61.08 })
     expect(pw[0].message).toContain(`${P.rb1} moved after the correction window closed (${WINDOW_END}): stored 60.08 ≠ recomputed 61.08, Δ 1.00`)
-    expect(post.alerts).toBe(find(post, 'twr_mirror_drift').length + find(post, 'starter_final_game_no_line').length + find(post, 'all_final_unstamped').length + find(post, 'no_game_rows').length) // the warn is not on the exit-1 path
+    expect(post.alerts).toBe(find(post, 'twr_mirror_drift').length + find(post, 'all_final_unstamped').length + find(post, 'no_game_rows').length) // neither the warn nor the no-line note is on the exit-1 path
     const mirror = find(post, 'twr_mirror_drift')
     expect(mirror).toHaveLength(1)
     expect(mirror[0]).toMatchObject({ severity: 'alert', team_id: fx.t2, stored: 1, recomputed: 0 })

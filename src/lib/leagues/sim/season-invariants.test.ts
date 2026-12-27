@@ -314,7 +314,7 @@ describe('3 — standings ≡ recompute-from-scratch (§11.5; D297/D314)', () =>
     a.reconcileFindings = [
       { kind: 'drift', severity: 'alert', week: 1, message: 'team A stored 10 recomputed 11' },
       { kind: 'twr_mirror_drift', severity: 'alert', week: 1, message: 'mirror' },
-      { kind: 'starter_final_game_no_line', severity: 'alert', week: 1, message: 'no line' },
+      { kind: 'starter_final_game_no_line', severity: 'info', week: 1, message: 'no line' },
     ]
     const failures = checkStandingsRecompute(a)
     expect(failures).toHaveLength(2)
@@ -1050,10 +1050,9 @@ describe('chooseStarterSlots — greedy first fit; nobody passed over for a desi
 })
 
 // ---------------------------------------------------------------------------
-// classifyReconcileAlert — the four lawful-classification arms that keep a
+// classifyReconcileAlert — the three lawful-classification arms that keep a
 // reconcile ALERT out of `report.problems`. Pinned here (F287(d) named the
-// gap; the `starter_final_game_no_line` wording moved with D328's full slate,
-// so the arms are pinned rather than left falsifiable only through a run).
+// gap) rather than left falsifiable only through a run.
 // ---------------------------------------------------------------------------
 describe('classifyReconcileAlert — what a run may lawfully NOT count as a problem', () => {
   const ctx = {
@@ -1061,12 +1060,6 @@ describe('classifyReconcileAlert — what a run may lawfully NOT count as a prob
     rosteredPlayers: new Set(['p-rostered']),
     postponedGameIds: new Set(['simseason-2099-w01-BUF@KC']),
   }
-
-  it('starter_final_game_no_line is Q42 territory and is always classified — counted, never asserted on', () => {
-    const note = classifyReconcileAlert({ kind: 'starter_final_game_no_line', message: 'x' }, ctx)
-    expect(note).toContain('18 players')
-    expect(note).toContain('Q42 OPEN')
-  })
 
   it('no_game_rows is lawful ONLY for a week the run never drove', () => {
     expect(classifyReconcileAlert({ kind: 'no_game_rows', week: 5, message: 'x' }, ctx)).toContain('not driven')

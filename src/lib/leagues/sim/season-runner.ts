@@ -1012,15 +1012,6 @@ export function classifyReconcileAlert(
   ctx: ReconcileContext,
 ): string | null {
   switch (finding.kind) {
-    case 'starter_final_game_no_line':
-      // Q42 is OPEN and the §23.6 world publishes lines for EIGHTEEN players.
-      // Since D328 the week's slate is COMPLETE (three §23.6 games + filler
-      // games for every other club), so every starter has a final game and
-      // all but the eighteen have no line, by construction. Counted, never
-      // asserted on — this classification must not harden into a reading of
-      // Q42, which is why the sweep asserts the worker's REPORT and never the
-      // arithmetic consequence of either reading (D327(9)).
-      return 'the §23.6 world publishes lines for 18 players — every other starter has a final game and no line, a lawful no_stat_row (Q42 OPEN)'
     case 'no_game_rows':
       // The run drives N weeks; a week it never drove has no slate. Only a
       // week the run DID drive without games is a real finding.
@@ -1058,8 +1049,8 @@ function applyReconcileSummary(report: SeasonRunReport, reconcile: ReconcileRepo
   // there (`season-invariants.ts`). Every other ALERT is surfaced here —
   // loud and visible — and is NOT silently promoted into a gate condition the
   // task row never named. `starter_final_game_no_line` fires by construction
-  // in a §23.6 world of eighteen players (Q42 is OPEN — the sweep asserts the
-  // worker's REPORT, never the arithmetic), so it is counted, not alerted on.
+  // in a §23.6 world of eighteen players; it is a note, not an alert (Chris
+  // 2026-12-27), so it is in the counts and never reaches the loop below.
   const promoted = new Set(['drift', 'twr_mirror_drift', 'pool_mirror_broken'])
   const classified = new Map<string, number>()
   for (const f of reconcile.findings) {

@@ -113,7 +113,9 @@
  *     not resolve/score, so the week is not recomputed (D292's quarantine,
  *     seen from here); or the league's own snapshot — the rules the NEXT
  *     week to open takes — does not.
- *   * `starter_final_game_no_line` [alert, TIME-BOUNDED — R877] — F263(g):
+ *   * `starter_final_game_no_line` [info — a note, never an alert (Chris
+ *     2026-12-27; an alert before that): a starter who didn't play scores 0,
+ *     and that is the score; TIME-BOUNDED — R877] — F263(g):
  *     a starter whose NFL team played a `final` game this week has NO
  *     `player_stats` row. The worker's "0 by name" (Q42) cannot tell a DNP
  *     from a provider gap; neither can this (Sleeper emits no line for a
@@ -123,8 +125,7 @@
  *     `FINAL_NO_LINE_GRACE_MS` (24 h — the Thursday at-window-close run
  *     still sees it once; a NULL window is treated as still open). An older
  *     final week's missing line is NOT re-alerted every night for the rest
- *     of the season (§24.1's anti-pattern: the CLI could never exit 0 for a
- *     league that ever started a scratch). CAVEAT, said in the message: the
+ *     of the season. CAVEAT, said in the message: the
  *     game is found through `players.team` — the player's CURRENT team — so
  *     a traded player is attributed to his new team's game on a past week.
  *     The honest DNP-vs-gap discriminator is the provider's official
@@ -263,7 +264,7 @@ const SEVERITY: Record<FindingKind, Severity> = {
   no_lineup_row: 'warn',
   lineup_unreadable: 'alert',
   snapshot_unscorable: 'alert',
-  starter_final_game_no_line: 'alert',
+  starter_final_game_no_line: 'info', // Chris 2026-12-27: no stats is a score of 0, not a fault — named, never alerted
   blank_owed: 'warn', // 216 (F863): a blank with points behind it; the close pass or the next update writes it
   week_held: 'alert', // 216 (F863): past its window and not final
   pool_mirror_broken: 'alert',
