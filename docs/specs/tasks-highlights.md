@@ -80,12 +80,12 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | HL.2 | YouTube Data API client, the 33 channels, title classifier, player/game matcher | `src/lib/highlights/{youtube,channels,classify,match}*`, `src/lib/news/match.ts` | ONE PASS | built |
 | HL.3 | Weekly ingest route + first-run script; read service + 2 API routes | `src/lib/highlights/{ingest,read}*`, `src/app/api/cron/ingest-highlights`, `src/app/api/highlights`, `scripts/ingest-highlights.ts` | FULL (production writes) | built |
 | HL.4 | Hub, desktop + phone, nav, search and list views | `src/components/highlights/**`, `src/components/mobile/highlights/**`, `src/hooks/use-highlights.ts`, `src/app/app/(shell)/highlights/**`, nav files | ONE PASS | built |
-| HL.5 | Preview on real clips, then Chris's look | — | — | on the local preview with real clips; waits for Chris |
+| HL.5 | Preview on real clips, then Chris's look | — | — | done: live since 2026-12-26 (Chris: "Go live as built.") |
 | HL.7a | **Redesign, data in:** NFL Network channel, `shortsPlayHere`, better names for Shorts, waiver adds (migration 232 amended: it has never left this branch) | `supabase/**`, `src/types/database.ts`, `src/lib/highlights/{channels,classify,match*,ingest*}`, `scripts/*highlights*` | FULL (production writes) | built |
 | HL.7b | **Redesign, data out:** the new hub answer, `/api/highlights/mine`, lists | `src/lib/highlights/read*`, `src/app/api/highlights/**` | FULL for `mine` (one person's rosters) | built |
 | HL.7c | **Redesign, desktop:** hover play, viewer, new rows, lists | `src/components/highlights/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
 | HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | built |
-| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | separate breakdown after HL.5 | — | — |
+| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | building (Chris, 2026-12-29: "go, start the player detail page") |
 
 **Older schema (merge deploys before the database push):** with migration 232 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
 
