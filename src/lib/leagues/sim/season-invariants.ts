@@ -95,9 +95,8 @@
  * invariant 4. Every other finding is REPORTED with its severity and count
  * and, if it is an alert, listed in the run's `problems[]` — loud, visible,
  * and not silently promoted into a gate condition the task row did not name.
- * `starter_final_game_no_line` in particular fires by construction here (see
- * Q42 above): the §23.6 world has eighteen players and three games, so every
- * OTHER starter on a scenario club has a final game and no line.
+ * A starter with no line is not a finding at all (Chris 2026-12-29; D856) — he
+ * scores 0, the common case in the §23.6 world of eighteen players.
  */
 import type { InvariantFailure } from './sim-types'
 

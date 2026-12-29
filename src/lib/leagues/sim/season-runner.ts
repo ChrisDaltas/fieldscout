@@ -1048,9 +1048,7 @@ function applyReconcileSummary(report: SeasonRunReport, reconcile: ReconcileRepo
   // Three finding kinds RESTATE one of the seven invariants and are promoted
   // there (`season-invariants.ts`). Every other ALERT is surfaced here —
   // loud and visible — and is NOT silently promoted into a gate condition the
-  // task row never named. `starter_final_game_no_line` fires by construction
-  // in a §23.6 world of eighteen players; it is a note, not an alert (Chris
-  // 2026-12-27), so it is in the counts and never reaches the loop below.
+  // task row never named.
   const promoted = new Set(['drift', 'twr_mirror_drift', 'pool_mirror_broken'])
   const classified = new Map<string, number>()
   for (const f of reconcile.findings) {

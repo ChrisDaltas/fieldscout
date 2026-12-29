@@ -62,12 +62,10 @@
 #          external calls; `source='synthetic'` on every stat row — D300/
 #          F13), the D299 matrix coverage, the seating census (F288), the
 #          reconciliation summary read by CLASSIFIED REASON (never a raw
-#          alert total; `starter_final_game_no_line` is a note since
-#          2026-12-27, thousands of the infos at this scale), and the coverage
-#          GAPS every run prints. A dropped or renamed scenario arm still
-#          produces a GREEN run — it just produces one with fewer assertions
-#          in it — so this stage fails the gate by name when a required
-#          assertion is absent.
+#          alert total), and the coverage GAPS every run prints. A dropped or
+#          renamed scenario arm still produces a GREEN run — it just produces
+#          one with fewer assertions in it — so this stage fails the gate by
+#          name when a required assertion is absent.
 #          ITEM 2 ("reconciliation runs clean over the whole seeded
 #          population") is discharged by the run's OWN in-run
 #          `reconcileSeason` over `leagueStates.map(s => s.leagueId)` and NOT

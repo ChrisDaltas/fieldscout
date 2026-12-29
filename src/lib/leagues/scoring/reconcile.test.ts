@@ -1,6 +1,6 @@
 /**
  * reconcile.test.ts — the PURE half of §23.2's reconciliation (L.D2.3;
- * spec §23.2 / §23.4 / §24.1; PROGRESS F238 / F263(g) / D294 / D322). The
+ * spec §23.2 / §23.4 / §24.1; PROGRESS F238 / D294 / D322). The
  * classifier and the calendar findings are pinned on hand-built rows and
  * literal instants; the stack half (`reconcile-db.test.ts`) plants the
  * drift for real and shows the alert naming it.
@@ -14,8 +14,6 @@ import {
   type CalendarWeekRow,
   type CellContext,
   classifyCell,
-  FINAL_NO_LINE_GRACE_MS,
-  finalNoLineActionable,
   GAME_LATE_MS,
   inWeekGames,
   queueFindings,
@@ -272,18 +270,6 @@ describe('calendarFindings — F228 / F238 / Q37’s shape', () => {
     expect(past[0].detail).toMatchObject({ game_id: 'x', past_correction_window: true })
     const noWindow = calendarFindings([{ ...WEEKS[0], correction_window_ends_at: null }], games, new Date('2026-12-01T00:00:00.000Z'))
     expect(noWindow.map((f) => [f.kind, f.severity])).toEqual([['game_not_final_late', 'warn']])
-  })
-})
-
-describe('finalNoLineActionable — F263(g) is emitted only while actionable (R877)', () => {
-  it('the window ahead ⇒ actionable; closed exactly 24 h ago ⇒ still actionable (the Thursday run sees it once); one millisecond more ⇒ not; a NULL window reads as open', () => {
-    const windowEnd = '2026-09-17T10:00:00.000Z'
-    const graceEnd = new Date(windowEnd).getTime() + FINAL_NO_LINE_GRACE_MS
-    expect(finalNoLineActionable(windowEnd, new Date('2026-09-15T12:00:00.000Z'))).toBe(true)
-    expect(finalNoLineActionable(windowEnd, new Date(graceEnd - 1))).toBe(true)
-    expect(finalNoLineActionable(windowEnd, new Date(graceEnd))).toBe(true)
-    expect(finalNoLineActionable(windowEnd, new Date(graceEnd + 1))).toBe(false)
-    expect(finalNoLineActionable(null, new Date('2027-01-01T00:00:00.000Z'))).toBe(true)
   })
 })
 
