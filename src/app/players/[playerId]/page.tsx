@@ -18,11 +18,15 @@ interface PublicPlayerPageProps {
   params: Promise<{ playerId: string }>
 }
 
+/** A player's number, or a defense's team letters. Anything else is a made-up
+ *  address, answered without asking the database. */
+const PLAYER_ID = /^(\d{1,7}|[A-Z]{2,4})$/
+
 /** A 404 for a player nobody has; a failed read throws instead, which keeps
  *  the last good copy of a cached page. */
 async function playerOf(params: PublicPlayerPageProps['params']) {
   const playerId = playerIdFromSegment((await params).playerId)
-  const player = playerId ? await readPublicPlayer(playerId) : null
+  const player = playerId && PLAYER_ID.test(playerId) ? await readPublicPlayer(playerId) : null
   if (!player) notFound()
   return player
 }

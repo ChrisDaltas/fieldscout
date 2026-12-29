@@ -1,10 +1,10 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Metadata } from 'next'
 import { cache } from 'react'
 
 import { playerShareHref } from '@/components/players/player-routes'
-import { featureFlags } from '@/lib/feature-flags'
 import { getNflTeam } from '@/lib/nfl-teams'
+import { publicClient } from '@/lib/players/stats-cache'
 import { pageAll } from '@/lib/supabase/page-all'
 import type { Database } from '@/types/database'
 
@@ -22,14 +22,6 @@ export async function readPlayerIdentity(supabase: SupabaseClient<Database>, pla
   const { data, error } = await supabase.from('players').select('id, full_name, position, team').eq('id', playerId).maybeSingle()
   if (error) throw new Error(`Could not read the player: ${error.message}`)
   return data
-}
-
-/** The public key and no cookies, so the pages that use it can be cached. */
-function publicClient(): SupabaseClient<Database> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-  if (!url || !key) throw new Error('supabase env missing')
-  return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
 /** `readPlayerIdentity` for the public page, once per render. */
@@ -64,10 +56,8 @@ function introduce({ full_name, position, team }: PlayerIdentity): string {
 }
 
 export function publicPlayerMetadata(player: PlayerIdentity): Metadata {
-  const clips = featureFlags.highlights
-  const holds = clips ? 'stats, rankings and highlights' : 'stats and rankings'
-  const title = `${player.full_name} ${holds} · FieldScout`
-  const description = `Career stats, weekly game log${clips ? ', fantasy rankings and highlights' : ' and fantasy rankings'} for ${introduce(player)}.`
+  const title = `${player.full_name} stats, rankings and game log · FieldScout`
+  const description = `Career stats, fantasy rankings and weekly game log for ${introduce(player)}.`
   const url = `${siteUrl()}${playerShareHref(player.id)}`
   return {
     title,

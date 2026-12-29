@@ -67,19 +67,17 @@ describe('who the public page is about', () => {
 
   const bijan = { id: 'a b', full_name: 'Bijan Robinson', position: 'RB', team: 'ATL' }
 
-  it('title, description and the one address search engines keep', () => {
+  it('title, description and the one address search engines keep; no promise of highlights', () => {
     expect(publicPlayerMetadata(bijan)).toMatchObject({
-      title: 'Bijan Robinson stats, rankings and highlights · FieldScout',
-      description: 'Career stats, weekly game log, fantasy rankings and highlights for Atlanta Falcons running back Bijan Robinson.',
+      title: 'Bijan Robinson stats, rankings and game log · FieldScout',
+      description: 'Career stats, fantasy rankings and weekly game log for Atlanta Falcons running back Bijan Robinson.',
       alternates: { canonical: 'https://example.test/players/a%20b' },
     })
   })
 
-  it('a free agent, a defense, and no word of highlights while they are off', () => {
-    h.flags.highlights = false
+  it('a free agent, and a defense', () => {
     expect(publicPlayerMetadata({ ...bijan, team: null })).toMatchObject({
-      title: 'Bijan Robinson stats and rankings · FieldScout',
-      description: 'Career stats, weekly game log and fantasy rankings for free agent running back Bijan Robinson.',
+      description: 'Career stats, fantasy rankings and weekly game log for free agent running back Bijan Robinson.',
     })
     expect(publicPlayerMetadata({ id: 'PHI', full_name: 'Philadelphia Eagles', position: 'DEF', team: 'PHI' }).description).toMatch(
       /for the Philadelphia Eagles defense\.$/,
