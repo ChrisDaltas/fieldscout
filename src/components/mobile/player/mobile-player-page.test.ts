@@ -16,7 +16,8 @@ vi.mock('./mobile-player-profile', () => ({
 
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 
-import { MobilePlayerPage, profileTabFor } from './mobile-player-page'
+import { MobilePlayerPage } from './mobile-player-page'
+import { PAGE_TAB_KEY, profileTabFor } from './profile-page-tab'
 import { useProfileUiStore } from './profile-ui-store'
 
 function page(props: Partial<Parameters<typeof MobilePlayerPage>[0]> = {}): ScreenProps {
@@ -46,6 +47,8 @@ describe('the phone player page', () => {
     expect(['overview', 'stats', 'log', 'highlights', 'ranks', 'news', 'x', null].map(profileTabFor)).toEqual([
       'summary', 'history', 'log', 'highlights', 'summary', 'summary', 'summary', 'summary',
     ])
+    // Each of the phone's own tabs comes back from the key it is kept under.
+    for (const [tab, key] of Object.entries(PAGE_TAB_KEY)) expect(profileTabFor(key)).toBe(tab)
   })
 
   it('Close goes back, else to the Players tab; something finishing inside it does not leave', () => {

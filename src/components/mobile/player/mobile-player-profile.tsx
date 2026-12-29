@@ -25,6 +25,7 @@ import {
 } from '@/components/mobile/player/profile-ops'
 import { GameLogTab, HistoryTab, TeamTab } from '@/components/mobile/player/profile-stats-tabs'
 import { MPlayerHighlights } from '@/components/mobile/player/profile-highlights'
+import { PAGE_TAB_KEY, profileTabFor } from '@/components/mobile/player/profile-page-tab'
 import { SummaryTab } from '@/components/mobile/player/profile-summary'
 import { isPlainClick, markProfileResume, nflTeamDoor, useProfileResume, type TeamDoor } from '@/components/mobile/player/profile-team-door'
 import { trailBackTo, usePageHoldsDraft, useProfileUiStore, type ProfileDraftContext } from '@/components/mobile/player/profile-ui-store'
@@ -37,6 +38,7 @@ import { ScoringSheet } from '@/components/mobile/ui/scoring-sheet'
 import { useCardLeagueView } from '@/components/players/player-card-actions'
 import { dropOffered } from '@/components/players/player-card-league-ops'
 import { scheduleRows, thisWeek } from '@/components/players/player-page-ops'
+import { keepTabInAddress } from '@/components/players/player-page-tab-ops'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
 import { usePlayerClips } from '@/hooks/use-highlights'
 import { useLeague } from '@/hooks/use-league'
@@ -49,6 +51,7 @@ import { featureFlags } from '@/lib/feature-flags'
 import { CURRENT_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore, type PlayerModalTarget } from '@/stores/player-modal-store'
+import { showOpenTab } from '@/utils/show-open-tab'
 
 /** What Escape closes while something sits on top of the profile that is
  *  not a Radix layer (the trade builder) — set by that layer, read by the
@@ -193,10 +196,13 @@ const TABS: readonly Tab[] = ['summary', 'highlights', 'log', 'leagues', 'tx', '
 function openingTab(playerId: string, hasTeam: boolean): Tab {
   const r = useProfileUiStore.getState().restore
   const tab = r && r.playerId === playerId ? (TABS.find((t) => t === r.tab) ?? null) : null
-  if (!tab) return 'summary'
-  if (tab === 'team' && !hasTeam) return 'summary'
-  if ((tab === 'leagues' || tab === 'tx') && !featureFlags.leagues) return 'summary'
-  return tab
+  return tab && hasTab(tab, hasTeam) ? tab : 'summary'
+}
+
+function hasTab(tab: Tab, hasTeam: boolean): boolean {
+  if (tab === 'team') return hasTeam
+  if (tab === 'leagues' || tab === 'tx') return featureFlags.leagues
+  return true
 }
 
 function ProfileBody({
@@ -424,7 +430,15 @@ export function ProfileLoaded({
   // Summary — or, back from a teammate's profile, the tab it was left on.
   const [picked, setTab] = useState<Tab>(() => pageTab ?? openingTab(player.id, !!player.team))
   const clips = usePlayerClips(player.id)
-  const tab = picked === 'highlights' && !clips.has ? 'summary' : picked
+  const tab = (picked === 'highlights' && !clips.has) || !hasTab(picked, !!player.team) ? 'summary' : picked
+  // His page keeps the open tab in the address. Coming back to it replays the
+  // page's first props, so the address is read again.
+  const onPage = pageTab !== null
+  useEffect(() => {
+    if (onPage) setTab(profileTabFor(new URLSearchParams(window.location.search).get('tab')))
+  }, [onPage])
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => showOpenTab(strip.current), [tab])
   useEffect(() => {
     const ui = useProfileUiStore.getState()
     if (ui.restore?.playerId === player.id) ui.setRestore(null)
@@ -439,6 +453,7 @@ export function ProfileLoaded({
   const bodyRef = useRef<HTMLDivElement>(null)
   const pick = (t: Tab) => {
     setTab(t)
+    if (onPage) keepTabInAddress(window.history, window.location, PAGE_TAB_KEY[t])
     // One body for every tab: a new tab starts at its top (the prototype's
     // kept scrollTop is a quirk the spec says not to copy).
     if (bodyRef.current) bodyRef.current.scrollTop = 0
@@ -467,7 +482,7 @@ export function ProfileLoaded({
       onClose()
       return
     }
-    // Back returns to his page by itself; only an overlay has to be reopened.
+    // Back returns to his page, on the tab in its address; only an overlay has to be reopened.
     if (!pageTab && isPlainClick(e)) markProfileResume(window.history, window.location.pathname, target, tab)
   }
 
@@ -508,6 +523,7 @@ export function ProfileLoaded({
       />
       <StatStrip cells={stripCells(core, player, season, posLabel(player.position))} pending={scoring.stats.isPending} scoring={scoring} />
       <div
+        ref={strip}
         role="tablist"
         aria-label="Player sections"
         onKeyDown={onTabKey}

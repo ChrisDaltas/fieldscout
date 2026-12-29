@@ -2,20 +2,14 @@
 
 import { useCallback, useEffect, useRef } from 'react'
 
-import { ProfileScreen, type OpenPlayer, type Tab } from '@/components/mobile/player/mobile-player-profile'
+import { ProfileScreen, type OpenPlayer } from '@/components/mobile/player/mobile-player-profile'
+import { profileTabFor } from '@/components/mobile/player/profile-page-tab'
 import { useGoBack } from '@/components/mobile/ui/back-nav'
 import { featureFlags } from '@/lib/feature-flags'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 /** Where Close goes when nothing in the app is behind his page. */
 const PLAYERS_TAB = '/app/research'
-
-/** The profile's tab for the page's `?tab=` key. */
-export function profileTabFor(tab: string | null | undefined): Tab {
-  if (tab === 'stats') return 'history'
-  if (tab === 'log' || tab === 'highlights') return tab
-  return 'summary'
-}
 
 const stay = () => {}
 
