@@ -1,7 +1,8 @@
 'use client'
 
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback } from 'react'
+import { usePathname, useRouter } from 'next/navigation'
+import { useCallback, useEffect } from 'react'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { DraftCardActions, GlobalLeaguesExpander, LeagueCardActions } from '@/components/players/player-card-actions'
@@ -13,7 +14,8 @@ import {
   StatsPanel,
   WeeklyPointsList,
 } from '@/components/players/player-detail-panels'
-import { vitalCells } from '@/components/players/player-page-ops'
+import { playerPageHref, vitalCells } from '@/components/players/player-page-ops'
+import { onPlayerPage } from '@/components/players/player-routes'
 import { PositionBadge } from '@/components/players/position-badge'
 import {
   WindowShell,
@@ -35,6 +37,7 @@ import {
   type PlayerWindowState,
 } from '@/stores/player-windows-store'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
+import { usePlayerPageListStore } from '@/stores/player-page-list-store'
 
 interface PlayerWindowProps {
   window: PlayerWindowState
@@ -78,15 +81,30 @@ export function PlayerWindow({
     (pos: { x: number; y: number }) => setPosition(playerId, pos),
     [setPosition, playerId],
   )
-  // The expand arrow opens the player view MODAL (D486(13)) over the page,
-  // closing the mini card first (kit behavior). Opened from a league, the
-  // modal keeps that league. The page underneath is never navigated.
+  // The expand arrow closes the card and goes to his page, in the league the
+  // card was opened in. In a draft room it opens the pop-up over the room
+  // instead: nobody leaves a draft to look at a player.
+  const router = useRouter()
+  const pathname = usePathname()
+  const inDraft = usePlayerWindowsStore((s) => context.kind === 'draft' || s.ambient?.kind === 'draft')
+  const handOverList = usePlayerPageListStore((s) => s.handOver)
   const expandLeagueId = context.kind === 'league' ? context.leagueId : null
-  // D494: Expand carries the list context too, so the modal keeps Remove.
+  const pageHref = playerPageHref(playerId, expandLeagueId)
+  const openLabel = inDraft ? 'Open player view' : 'Open player page'
+  useEffect(() => {
+    if (!inDraft) router.prefetch(pageHref)
+  }, [inDraft, router, pageHref])
+  // D494: Expand carries the list context too, so Remove is still offered.
   const handleExpand = useCallback(() => {
     closeWindow(playerId)
-    openPlayerView(playerId, expandLeagueId, listContext)
-  }, [closeWindow, playerId, openPlayerView, expandLeagueId, listContext])
+    if (inDraft) {
+      openPlayerView(playerId, expandLeagueId, listContext)
+      return
+    }
+    const here = onPlayerPage(pathname, window.location.search, playerId, expandLeagueId)
+    if (listContext || !here) handOverList(playerId, listContext)
+    if (!here) router.push(pageHref)
+  }, [closeWindow, playerId, inDraft, openPlayerView, expandLeagueId, listContext, pathname, handOverList, router, pageHref])
 
   const tabs: DetailWindowTab[] = data
     ? [
@@ -111,7 +129,7 @@ export function PlayerWindow({
       onClose={handleClose}
       onFocus={handleFocus}
       onExpand={handleExpand}
-      expandLabel="Open player view"
+      expandLabel={openLabel}
       zIndex={zIndex}
       stackIndex={stackIndex}
       initialPosition={savedPosition}
@@ -135,7 +153,8 @@ export function PlayerWindow({
                 listContext={listContext}
                 readOnly={readOnly}
                 onRemoved={handleClose}
-                onOpenPlayerView={handleExpand}
+                onOpenPlayer={handleExpand}
+                openLabel={openLabel}
               />
             }
           />

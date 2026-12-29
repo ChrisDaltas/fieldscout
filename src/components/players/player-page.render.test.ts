@@ -65,6 +65,7 @@ import {
   matchupBadge,
   nextScheduled,
   playerPageHref,
+  playerShareHref,
   scheduleRows,
   seasonTable,
   thisWeek,
@@ -216,9 +217,12 @@ describe('player page — actions reused per context', () => {
     expect(out).not.toContain('Viewing in')
   })
 
-  it('the share URL is Home with the modal open; the league variant carries &league=', () => {
-    expect(playerPageHref('p1')).toBe('/app?player=p1')
-    expect(playerPageHref('p1', 'L1')).toBe('/app?player=p1&league=L1')
+  it('his page inside the app carries the league; the link to share is the public page', () => {
+    expect(playerPageHref('p1')).toBe('/app/players/p1')
+    expect(playerPageHref('p1', 'L1')).toBe('/app/players/p1?league=L1')
+    expect(playerShareHref('p1')).toBe('/players/p1')
+    const actions = readFileSync(join(__dirname, 'player-detail-actions.tsx'), 'utf8')
+    expect(actions).toContain('${window.location.origin}${playerShareHref(player.id)}')
   })
 })
 
@@ -484,23 +488,14 @@ describe('player view — the calm default view + progressive disclosure (D486(1
     // Routed through openPlayer (always the card; behaviour pinned in use-open-player.test.ts).
     expect(src).toContain('useOpenPlayer')
     expect(src).not.toContain('usePlayerWindowsStore')
-    // …and the card's expand icon still opens the modal.
-    const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    expect(win).toMatch(/openPlayerView\(playerId, expandLeagueId, listContext\)/)
   })
 
-  it("More → 'Open player view' on the mini card closes the card first (R1507)", () => {
+  it("More → 'Open player page' on the mini card is the card's own Expand (R1507/R1508)", () => {
+    // What Expand does is pinned in player-window.expand.test.ts.
     const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    // The card hands its expand handler (closeWindow → openPlayerView) to the More item.
-    expect(win).toMatch(/onOpenPlayerView=\{handleExpand\}/)
-    expect(win).toMatch(/closeWindow\(playerId\)\s*\n\s*openPlayerView\(playerId, expandLeagueId, listContext\)/)
+    expect(win).toMatch(/onExpand=\{handleExpand\}/)
+    expect(win).toMatch(/onOpenPlayer=\{handleExpand\}/)
     const actions = readFileSync(join(__dirname, 'player-detail-actions.tsx'), 'utf8')
-    expect(actions).toMatch(/onOpenPlayerView \? onOpenPlayerView\(\) : openPlayerView\(player\.id\)/)
-  })
-
-  it("More → 'Open player view' keeps the card's league context, like Expand (R1508)", () => {
-    const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    expect(win).toMatch(/expandLeagueId = context\.kind === 'league' \? context\.leagueId : null/)
-    expect(win).toMatch(/onOpenPlayerView=\{handleExpand\}/)
+    expect(actions).toMatch(/onOpenPlayer \? onOpenPlayer\(\) : router\.push\(playerPageHref\(player\.id\)\)/)
   })
 })
