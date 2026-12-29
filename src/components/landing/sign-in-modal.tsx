@@ -12,6 +12,7 @@ import {
   AuthSwitchLink,
 } from '@/components/landing/auth-modal'
 import { createBrowserClient } from '@/lib/supabase/client'
+import { withRedirect } from '@/utils/after-sign-up'
 import { safeRedirectPath } from '@/utils/safe-redirect-path'
 
 /** Sign-in modal over the landing page (`/login`; see AuthModal). */
@@ -85,7 +86,7 @@ function SignInForm() {
       />
       <AuthSubmit busy={isLoading} label="Sign in" busyLabel="Signing in…" />
       <AuthFooter>
-        Don&apos;t have an account? <AuthSwitchLink href="/signup">Create account</AuthSwitchLink>
+        Don&apos;t have an account? <AuthSwitchLink href={withRedirect('/signup', redirect)}>Create account</AuthSwitchLink>
       </AuthFooter>
     </form>
   )
