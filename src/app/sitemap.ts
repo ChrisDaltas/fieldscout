@@ -1,26 +1,40 @@
 import type { MetadataRoute } from 'next'
 
+import { publicPlayerIds, siteUrl } from '@/app/players/public-players'
+import { playerShareHref } from '@/components/players/player-routes'
 import { featureFlags } from '@/lib/feature-flags'
 import { createServerClient } from '@/lib/supabase/server'
 
+/** Players change teams; a day-old list is fine. */
+export const revalidate = 86400
+
 /**
  * Sitemap for the public SEO surfaces (spec-ai-content-engine.md §SEO):
- * static pages, persona profiles, and published persona posts. Anon RLS
- * already scopes the queries to public content.
+ * static pages, every player on an NFL team, persona profiles, and published
+ * persona posts. Anon RLS already scopes the queries to public content.
+ *
+ * A failed read of the players throws: a sitemap that lists none would tell
+ * search engines the pages are gone.
  *
  * The persona routes are release-gated out of the 2026 go-live scope and
  * redirect home while the flag is off, so they drop out of the sitemap with
  * it — we never advertise a URL that doesn't serve its own content.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = process.env.NEXT_PUBLIC_APP_URL ?? 'http://localhost:3000'
+  const base = siteUrl()
 
   const tools: MetadataRoute.Sitemap = [
     { url: `${base}/trade-calculator`, changeFrequency: 'daily', priority: 0.8 },
   ]
 
+  const players: MetadataRoute.Sitemap = (await publicPlayerIds()).map((id) => ({
+    url: `${base}${playerShareHref(id)}`,
+    changeFrequency: 'weekly',
+    priority: 0.6,
+  }))
+
   if (!featureFlags.personas) {
-    return [{ url: base, changeFrequency: 'daily', priority: 1 }, ...tools]
+    return [{ url: base, changeFrequency: 'daily', priority: 1 }, ...tools, ...players]
   }
 
   const supabase = await createServerClient()
@@ -43,6 +57,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: base, changeFrequency: 'daily', priority: 1 },
     ...tools,
     { url: `${base}/personas`, changeFrequency: 'weekly', priority: 0.8 },
+    ...players,
   ]
 
   for (const p of personas ?? []) {

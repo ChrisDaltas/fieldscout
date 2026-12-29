@@ -41,7 +41,7 @@ import { AUTH_SESSION_KEY } from '@/hooks/use-auth'
 import { draftQueueKeys } from '@/hooks/use-draft-queue'
 import type { CoreStatsPayload } from '@/lib/players/core-stats-ops'
 
-import { ProfileLoaded } from './mobile-player-profile'
+import { ProfileBackdrop, ProfileLoaded } from './mobile-player-profile'
 import { usePageHoldsDraft, useProfileUiStore } from './profile-ui-store'
 import { HistoryTab, GameLogTab, TeamTab } from './profile-stats-tabs'
 import { LeaguesTab, QueueButton, TransactionsTab } from './profile-leagues'
@@ -778,5 +778,23 @@ describe('mobile player profile — leagues on', () => {
       expect(all.filter((b) => !b.tints).map((b) => b.tag)).toEqual([])
       for (const out of outs) expect(out).not.toMatch(/active:shadow|hover:shadow/)
     })
+  })
+})
+
+describe('mobile player profile — as his own page', () => {
+  it('opens on the address’s tab, never one another profile left behind', () => {
+    const open = (pageTab: 'history' | 'summary') =>
+      html(createElement(ProfileLoaded, { data, target, onClose: () => {}, pageTab }), seeded())
+    expect(open('history')).toMatch(/aria-selected="true"[^>]*data-profile-tab="history"/)
+    useProfileUiStore.getInitialState().restore = { playerId: 'p1', tab: 'log' }
+    useProfileUiStore.setState({ restore: { playerId: 'p1', tab: 'log' } })
+    expect(open('summary')).toMatch(/aria-selected="true"[^>]*data-profile-tab="summary"/)
+    useProfileUiStore.getInitialState().restore = null
+    useProfileUiStore.setState({ restore: null })
+  })
+
+  it('what shows before the app starts is on the phone only', () => {
+    const out = renderToStaticMarkup(createElement(ProfileBackdrop))
+    expect(out).toMatch(/^<div aria-hidden="true" class="fixed inset-0 z-50 hidden [^"]*\bmob:flex\b/)
   })
 })
