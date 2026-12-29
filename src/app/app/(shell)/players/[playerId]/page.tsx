@@ -1,21 +1,46 @@
-import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
+import { notFound } from 'next/navigation'
+import { cache } from 'react'
 
-import { playerPageHref } from '@/components/players/player-page-ops'
+import { readPlayerIdentity } from '@/app/players/public-players'
+import { ByLayout } from '@/components/mobile/by-layout'
+import { MobilePlayerPage } from '@/components/mobile/player/mobile-player-page'
+import { ProfileBackdrop } from '@/components/mobile/player/mobile-player-profile'
+import { PlayerPage } from '@/components/players/player-page'
+import { playerIdFromSegment } from '@/components/players/player-routes'
+import { createServerClient } from '@/lib/supabase/server'
 
 interface PlayerDetailPageProps {
   params: Promise<{ playerId: string }>
-  searchParams: Promise<{ league?: string | string[] }>
+  searchParams: Promise<{ league?: string | string[]; tab?: string | string[] }>
+}
+
+const readPlayer = cache(async (segment: string) => {
+  const playerId = playerIdFromSegment(segment)
+  return playerId ? readPlayerIdentity(await createServerClient(), playerId) : null
+})
+
+const one = (value: string | string[] | undefined) => (typeof value === 'string' && value !== '' ? value : null)
+
+export async function generateMetadata({ params }: PlayerDetailPageProps): Promise<Metadata> {
+  const player = await readPlayer((await params).playerId)
+  return { title: `${player?.full_name ?? 'Player not found'} · FieldScout` }
 }
 
 /**
- * No separate player page any more (Chris 2026-10-04, "Player links open the
- * modal"). A direct visit or an old shared link lands on Home with the
- * player view open; `?league=` carries over. Behind the `/app` auth wall, so
- * there is no public/SEO surface to keep.
+ * A player's page inside the app (docs/specs/tasks-player-page.md §3):
+ * `?league=` keeps one league's view, `?tab=` opens a tab. Signed out, the
+ * middleware sends the visitor to the public `/players/<id>`.
  */
 export default async function PlayerDetailPage({ params, searchParams }: PlayerDetailPageProps) {
-  const { playerId } = await params
-  const { league } = await searchParams
-  const leagueId = typeof league === 'string' && league !== '' ? league : null
-  redirect(playerPageHref(playerId, leagueId))
+  const player = await readPlayer((await params).playerId)
+  if (!player) notFound()
+  const query = await searchParams
+  const props = { playerId: player.id, leagueId: one(query.league), initialTab: one(query.tab) }
+  return (
+    <>
+      <ProfileBackdrop />
+      <ByLayout desktop={<PlayerPage {...props} surface="app" />} mobile={<MobilePlayerPage {...props} />} />
+    </>
+  )
 }
