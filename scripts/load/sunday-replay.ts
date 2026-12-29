@@ -237,7 +237,7 @@ async function rosteredPlayers(service: Supabase, leagueIds: readonly string[]):
 }
 
 /** Reconcile kinds that judge the CALENDAR, not a score. */
-export const CALENDAR_KINDS: ReadonlySet<string> = new Set(['no_game_rows', 'all_final_unstamped', 'game_not_final_late'])
+export const CALENDAR_KINDS: ReadonlySet<string> = new Set(['no_game_rows', 'all_final_unstamped', 'game_not_final_late', 'team_stats_missing'])
 
 /**
  * Split reconcile's alerts into the ones that judge this replay's scores

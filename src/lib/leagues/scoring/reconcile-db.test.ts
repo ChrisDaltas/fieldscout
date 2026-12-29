@@ -68,6 +68,7 @@ const P = {
   rb1: `${PREFIX}-rb1`,
   wr1: `${PREFIX}-wr1`,
   wr2: `${PREFIX}-wr2`,
+  wr3: `${PREFIX}-wr3`,
   fa1: `${PREFIX}-fa1`,
   q1: `${PREFIX}-q1`,
 } as const
@@ -78,6 +79,7 @@ const PLAYERS = [
   { id: P.rb1, full_name: 'RC RB1', position: 'RB', team: 'RCB', status: 'Active' },
   { id: P.wr1, full_name: 'RC WR1', position: 'WR', team: 'RCA', status: 'Active' },
   { id: P.wr2, full_name: 'RC WR2', position: 'WR', team: 'RCC', status: 'Active' }, // starts in a FINAL game with NO line: a 0, not a finding (D856)
+  { id: P.wr3, full_name: 'RC WR3', position: 'WR', team: 'RCC', status: 'Active' }, // WR2's NFL team-mate, on no roster: his line is why RCC's stats are not missing (D857)
   { id: P.fa1, full_name: 'RC FA1', position: 'WR', team: 'RCD', status: 'Active' }, // dropped after his game — on NO roster (F263(a))
   { id: P.q1, full_name: 'RC Q1', position: 'RB', team: 'RCE', status: 'Active' }, // the total_points league's starter; RCE has no game (bye)
 ]
@@ -91,6 +93,7 @@ const LINES: Array<{ player_id: string; columns: Record<string, number> }> = [
   { player_id: P.qb1, columns: { pass_yards: 312, pass_tds: 3, interceptions: 1, rush_yards: 21, sacks_taken: 2 } },
   { player_id: P.rb1, columns: { rush_yards: 87, rush_tds: 1, receptions: 4, receiving_yards: 33, fumbles_lost: 1 } },
   { player_id: P.wr1, columns: { receptions: 7, receiving_yards: 115, receiving_tds: 1, rec_2pt: 1 } },
+  { player_id: P.wr3, columns: { receiving_yards: 40 } },
   { player_id: P.fa1, columns: { receiving_yards: 50 } },
   { player_id: P.q1, columns: { rush_yards: 50 } },
 ]
@@ -400,6 +403,25 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     expect(find(stuck, 'in_flight')).toHaveLength(1) // the mismatched cell still reads in flight
     await must(service.from('score_fanout').delete().eq('player_id', P.rb1), 'dequeue')
     await must(service.from('matchups').update({ home_score: 60.08 }).eq('id', fx.m12), 'revert')
+  })
+
+  it('D857: a finished game where a whole NFL team has no player stats is ONE alert naming the team, never its players; a line counts for the team it was played for', async () => {
+    const wr3Line = () => service.from('player_stats').delete().eq('season', SEASON).eq('week', 1).eq('player_id', P.wr3).select('player_id')
+    await must(wr3Line(), 'the feed misses RCC')
+    const report = await run()
+    const missing = find(report, 'team_stats_missing')
+    expect(missing).toHaveLength(1)
+    expect(missing[0]).toMatchObject({ severity: 'alert', week: 1, detail: { team: 'RCC', game_id: `${PREFIX}-g2` } })
+    expect(missing[0].league_id).toBeUndefined() // season-wide: one line however many leagues start RCC players
+    expect(renderFindings(report).filter((l) => l.includes(P.wr2) || l.includes(P.wr3))).toEqual([])
+    // Loaded again: clean. WR3's line names no team, so his current team answers for it …
+    await plantLine(P.wr3, { receiving_yards: 40 }, STAMP)
+    expect(find(await run(), 'team_stats_missing')).toEqual([])
+    // … and a line that names one is read by it, even after he is traded away.
+    await must(service.from('player_stats').update({ team: 'RCC' }).eq('season', SEASON).eq('week', 1).eq('player_id', P.wr3).select('player_id'), 'line team')
+    await must(service.from('players').update({ team: 'RCE' }).eq('id', P.wr3).select('id'), 'traded')
+    expect(find(await run(), 'team_stats_missing')).toEqual([])
+    await must(service.from('players').update({ team: 'RCC' }).eq('id', P.wr3).select('id'), 'restore')
   })
 
   it('POOL MIRROR (D294): a `rostered` pool row with no roster row, and a rostered player whose pool row says free_agent, each ALERT; the mirror repaired reads clean', async () => {
