@@ -11,10 +11,17 @@ import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
 import { getNflTeam } from '@/lib/nfl-teams'
 import { cn } from '@/lib/utils'
 
+/** Who he is. The rest is there once his own row has been read. */
+type HeaderPlayer = Pick<PlayerStatsPlayer, 'id' | 'full_name' | 'position' | 'team' | 'headshot_url' | 'status'> & Partial<PlayerStatsPlayer>
+
 interface PlayerDetailHeaderProps {
-  player: PlayerStatsPlayer
+  player: HeaderPlayer
   /** Larger headshot/type scale for the full page ('expanded'). */
   size?: 'compact' | 'expanded'
+  /** Set on his own page, where his name is the `h1`, the team is spelled out
+   *  and his age, size and bye week are left to the page's profile. On the
+   *  public one the team is not a link: it would ask a visitor to sign in. */
+  page?: 'app' | 'public'
 }
 
 /** Status designation chip (Q / D / O / IR …) after the name, kit-style. */
@@ -38,6 +45,7 @@ const STATUS_CHIPS: Record<string, { label: string; tone: 'caution' | 'negative'
 export function PlayerDetailHeader({
   player,
   size = 'expanded',
+  page,
 }: PlayerDetailHeaderProps) {
   const initials = player.full_name
     .split(' ')
@@ -52,7 +60,11 @@ export function PlayerDetailHeader({
   const status = player.status ? STATUS_CHIPS[player.status] : undefined
 
   // Identity line — only fields that exist in the payload.
-  const parts = identityParts(player, new Date())
+  const parts = page ? { primary: [], secondary: [] } : identityParts(player, new Date())
+  const Heading = page ? 'h1' : 'h2'
+  const teamName = teamInfo ? `${teamInfo.city} ${teamInfo.name}` : player.team
+  // A defense is already named after its team.
+  const teamText = page && player.position !== 'DEF' ? (teamName ?? 'Free agent') : player.team
 
   // Injury context (Sleeper roster feed): "Hamstring · limited practice".
   const injuryParts: string[] = []
@@ -83,7 +95,7 @@ export function PlayerDetailHeader({
         </Avatar>
 
         <div className="min-w-0 flex-1">
-          <h2
+          <Heading
             className={cn(
               'flex flex-wrap items-center gap-2',
               expanded ? 'text-h2' : 'text-h5',
@@ -108,18 +120,16 @@ export function PlayerDetailHeader({
                 )}
               </span>
             )}
-          </h2>
+          </Heading>
 
           <div className="mt-[5px] flex flex-wrap items-center gap-x-[7px] gap-y-1 text-[11px] font-semibold text-n-3" data-player-identity>
             <PositionBadge position={player.position} size="sm" />
-            {player.team && (
-              <Link
-                href={`/app/nfl/${player.team}`}
-                title={teamInfo ? `${teamInfo.city} ${teamInfo.name}` : player.team}
-                className="transition-colors hover:text-accent"
-              >
-                {player.team}
+            {player.team && page !== 'public' ? (
+              <Link href={`/app/nfl/${player.team}`} title={teamName ?? undefined} className="transition-colors hover:text-accent">
+                {teamText}
               </Link>
+            ) : (
+              teamText && <span>{teamText}</span>
             )}
             {parts.primary.map((p) => (
               <span key={p.key} className="flex items-center gap-[7px]" data-identity={p.key}>

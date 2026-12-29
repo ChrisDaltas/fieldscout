@@ -2,6 +2,8 @@
 
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { playerStatsKeys } from '@/lib/players/player-stats-keys'
+
 // ---------------------------------------------------------------------------
 // Response shape of /api/players/[id]/stats. The stat key list mirrors the
 // columns that route selects, not the full PlayerStat row.
@@ -82,9 +84,7 @@ export interface PlayerStatsResponse {
   gameLog: GameLogRow[]
 }
 
-export const playerStatsKeys = {
-  detail: (id: string) => ['players', 'stats', id] as const,
-}
+export { playerStatsKeys }
 
 /** The player card's read — shared with the read-ahead (`use-warm-players`). */
 export function playerStatsQuery(playerId: string) {

@@ -18,6 +18,7 @@ import type {
   SeasonBlock,
   StatTotals,
 } from '@/hooks/use-player-stats'
+import { formatAge, formatHeight } from '@/components/players/player-page-ops'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 
@@ -189,69 +190,38 @@ function NflGameLog({ rows, position }: { rows: GameLogRow[]; position: string }
 // Bio
 // =============================================================================
 
-export function BioPanel({ player }: { player: PlayerStatsPlayer }) {
+/**
+ * His profile facts. The card shows every one, with a dash for what we don't
+ * have. `onPage` (his page) shows only what is on file, and leaves out the
+ * status its header already carries.
+ */
+export function BioPanel({ player, today = new Date(), onPage = false }: { player: PlayerStatsPlayer; today?: Date; onPage?: boolean }) {
   // No draft data ≠ undrafted in this dataset — show "—" rather than guessing.
-  const draft =
-    player.draft_year != null
-      ? `${player.draft_year}${
-          player.draft_round != null
-            ? ` · Rd ${player.draft_round}${
-                player.draft_pick != null ? `, Pick ${player.draft_pick}` : ''
-              }`
-            : ''
-        }`
-      : '—'
-
-  const facts: { label: string; value: string }[] = [
+  const pick = player.draft_pick != null ? `, Pick ${player.draft_pick}` : ''
+  const round = player.draft_round != null ? ` · Rd ${player.draft_round}${pick}` : ''
+  const facts: { label: string; value: string | null }[] = [
     { label: 'Height', value: formatHeight(player.height) },
-    { label: 'Weight', value: player.weight != null ? `${player.weight} lb` : '—' },
-    { label: 'Age', value: formatAge(player.birth_date) },
-    { label: 'College', value: player.college ?? '—' },
-    { label: 'Drafted', value: draft },
-    {
-      label: 'Experience',
-      value:
-        player.experience_years > 0 ? `${player.experience_years} yr` : 'Rookie',
-    },
-    {
-      label: 'Jersey',
-      value: player.jersey_number != null ? `#${player.jersey_number}` : '—',
-    },
-    { label: 'Status', value: player.status ?? '—' },
-    {
-      label: 'Bye week',
-      value: player.bye_week != null ? `Week ${player.bye_week}` : '—',
-    },
+    { label: 'Weight', value: player.weight != null ? `${player.weight} lb` : null },
+    { label: 'Age', value: formatAge(player.birth_date, today) },
+    { label: 'College', value: player.college },
+    { label: 'Drafted', value: player.draft_year != null ? `${player.draft_year}${round}` : null },
+    { label: 'Experience', value: player.experience_years > 0 ? `${player.experience_years} yr` : 'Rookie' },
+    { label: 'Jersey', value: player.jersey_number != null ? `#${player.jersey_number}` : null },
+    { label: 'Status', value: player.status },
+    { label: 'Bye week', value: player.bye_week != null ? `Week ${player.bye_week}` : null },
   ]
-
+  const isDefense = player.position === 'DEF' || player.position === 'DST'
+  const shown = onPage
+    ? facts.filter((f) => f.value !== null && f.label !== 'Status' && !(isDefense && f.label === 'Experience'))
+    : facts
+  if (shown.length === 0) return <p className="text-[11px] font-medium text-n-6">Nothing on file yet.</p>
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {facts.map((f) => (
-        <Stat key={f.label} label={f.label} value={f.value} />
+    <div className={cn('grid grid-cols-2 gap-2', onPage ? 'sm:grid-cols-4' : 'sm:grid-cols-3')} data-player-bio>
+      {shown.map((f) => (
+        <Stat key={f.label} label={f.label} value={f.value ?? '—'} />
       ))}
     </div>
   )
-}
-
-/** The sync stores height as total inches in a string (e.g. "74" → 6'2"). */
-function formatHeight(height: string | null): string {
-  if (!height) return '—'
-  const inches = Number(height)
-  if (!Number.isFinite(inches) || inches <= 0) return height
-  return `${Math.floor(inches / 12)}'${inches % 12}"`
-}
-
-function formatAge(birthDate: string | null): string {
-  if (!birthDate) return '—'
-  const born = new Date(birthDate)
-  if (Number.isNaN(born.getTime())) return '—'
-  const now = new Date()
-  let age = now.getFullYear() - born.getFullYear()
-  const beforeBirthday =
-    now.getMonth() < born.getMonth() ||
-    (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())
-  if (beforeBirthday) age -= 1
-  return String(age)
 }
 
 // =============================================================================
@@ -386,7 +356,7 @@ function NflBlock({ totals, position }: { totals: StatTotals; position: string }
           value={
             field.label === 'Comp / att'
               ? `${totals.pass_completions ?? 0} / ${totals.pass_attempts ?? 0}`
-              : Number(field.value ?? 0).toLocaleString()
+              : Number(field.value ?? 0).toLocaleString('en-US')
           }
         />
       ))}
@@ -439,7 +409,7 @@ interface LogColumn {
   render: (stats: StatTotals) => string
 }
 
-const num = (v: number | null | undefined) => Number(v ?? 0).toLocaleString()
+const num = (v: number | null | undefined) => Number(v ?? 0).toLocaleString('en-US')
 
 /**
  * Weekly NFL stat columns by position — passing detail incl. CMP% and sacks

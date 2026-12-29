@@ -41,13 +41,13 @@ export interface IdentityPart {
   text: string
 }
 
-export function identityParts(player: PlayerStatsPlayer, today: Date): { primary: IdentityPart[]; secondary: IdentityPart[] } {
+export function identityParts(player: Partial<PlayerStatsPlayer>, today: Date): { primary: IdentityPart[]; secondary: IdentityPart[] } {
   const primary: IdentityPart[] = []
   if (player.bye_week != null) primary.push({ key: 'bye', text: `Bye Wk ${player.bye_week}` })
   const secondary: IdentityPart[] = []
-  const age = formatAge(player.birth_date, today)
+  const age = formatAge(player.birth_date ?? null, today)
   if (age) secondary.push({ key: 'age', text: `Age ${age}` })
-  const height = formatHeight(player.height)
+  const height = formatHeight(player.height ?? null)
   if (height) secondary.push({ key: 'height', text: height })
   if (player.weight != null) secondary.push({ key: 'weight', text: `${player.weight} lb` })
   return { primary, secondary }
@@ -79,14 +79,15 @@ export function formatHeight(height: string | null): string | null {
   return `${Math.floor(inches / 12)}'${inches % 12}"`
 }
 
+/** Counted in UTC, so the server and every browser agree on the day. */
 export function formatAge(birthDate: string | null, today: Date): string | null {
   if (!birthDate) return null
   const born = new Date(birthDate)
   if (Number.isNaN(born.getTime())) return null
-  let age = today.getFullYear() - born.getFullYear()
+  let age = today.getUTCFullYear() - born.getUTCFullYear()
   const beforeBirthday =
-    today.getMonth() < born.getMonth() ||
-    (today.getMonth() === born.getMonth() && today.getDate() < born.getDate())
+    today.getUTCMonth() < born.getUTCMonth() ||
+    (today.getUTCMonth() === born.getUTCMonth() && today.getUTCDate() < born.getUTCDate())
   if (beforeBirthday) age -= 1
   return age > 0 ? String(age) : null
 }

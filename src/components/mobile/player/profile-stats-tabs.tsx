@@ -18,8 +18,10 @@ import type { ScheduleRow } from '@/components/players/player-page-ops'
 import { useMobileProfileDepthChart } from '@/hooks/use-mobile-pprofile-depth-chart'
 import type { ProfileStatLine } from '@/hooks/use-mobile-pprofile-stat-lines'
 import { usePlayerCoreStats } from '@/hooks/use-player-core-stats'
+import { usePlayerSeasonRanks } from '@/hooks/use-player-season-ranks'
 import type { PlayerStatsPlayer } from '@/hooks/use-player-stats'
 import type { CoreStatsPayload, ScoringChoice } from '@/lib/players/core-stats-ops'
+import type { SeasonRanksPayload } from '@/lib/players/season-ranks-ops'
 import { cn } from '@/lib/utils'
 
 const COL_W = 46
@@ -190,8 +192,8 @@ export function StatsTableView({ table }: { table: StatsTable }) {
  * His moves in the profile's league (every league when the profile has
  * none), then the career table. Its Position rank group carries his
  * current-season rank under ESPN Standard and Full PPR (the core-stats read
- * under each preset — read only once History is open); past-season ranks
- * are not computed, so those cells are dashes (a gap).
+ * under each preset — read only once History is open), and every earlier
+ * season's from the season-ranks read.
  */
 export function HistoryTab({
   player,
@@ -215,6 +217,14 @@ export function HistoryTab({
   const ppr = usePlayerCoreStats(player.id, { kind: 'system', system: 'ppr' })
   const stdRank = std.data?.pos_rank ?? null
   const pprRank = ppr.data?.pos_rank ?? null
+  const past = lines.some((l) => l.season < season)
+  const pastStd = usePlayerSeasonRanks(player.id, 'espn_standard', past)
+  const pastPpr = usePlayerSeasonRanks(player.id, 'ppr', past)
+  const pastRanks = useMemo(() => {
+    const rankIn = (payload: SeasonRanksPayload | undefined, y: number) => payload?.seasons.find((s) => s.season === y)?.pos_rank ?? null
+    return new Map(seasonsWithLines(lines, season).map((y) => [y, { std: rankIn(pastStd.data, y), ppr: rankIn(pastPpr.data, y) }]))
+  }, [lines, season, pastStd.data, pastPpr.data])
+  const ranksFailed = pastStd.isError || pastPpr.isError
   const table = useMemo(
     () =>
       careerTable({
@@ -225,8 +235,9 @@ export function HistoryTab({
         core,
         system: pastSeasonSystem(choice),
         ranks: { std: stdRank, ppr: pprRank },
+        pastRanks,
       }),
-    [season, player.position, player.team, lines, core, choice, stdRank, pprRank],
+    [season, player.position, player.team, lines, core, choice, stdRank, pprRank, pastRanks],
   )
   return (
     <div data-profile-history>
@@ -244,7 +255,21 @@ export function HistoryTab({
       ) : linesState === 'loading' ? (
         <TableSkeleton />
       ) : (
-        <StatsTableView table={table} />
+        <>
+          <StatsTableView table={table} />
+          {ranksFailed && (
+            <p className="flex items-center gap-2 px-4 pt-2.5 text-[12px] font-medium text-m-t3" role="alert">
+              Couldn’t load his ranks in past seasons.
+              <button
+                type="button"
+                onClick={() => void Promise.all([pastStd.refetch(), pastPpr.refetch()])}
+                className={cn('h-[30px] flex-none rounded-pill bg-m-b2 px-3.5 text-[12px] font-semibold text-m-t1', PRESS.control)}
+              >
+                Retry
+              </button>
+            </p>
+          )}
+        </>
       )}
     </div>
   )

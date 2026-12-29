@@ -20,6 +20,7 @@ import { SCORING_OPTIONS } from '@/components/mobile/lists/lists-stats'
 import { gameState, isLiveStatus } from '@/components/mobile/players/players-ops'
 import type { ListScoring } from '@/hooks/use-mobile-lists-timeframe-stats'
 import {
+  avgPerGame,
   choiceValue,
   sumBox,
   type BoxKey,
@@ -30,7 +31,7 @@ import {
 } from '@/lib/players/core-stats-ops'
 import { completionPct, perGame, yardsPerTarget } from '@/lib/players/key-stats-ops'
 import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
-import { presetGamePoints, presetLines, presetSeasonDisplay, roundOneDecimal, type PresetSystem } from '@/lib/players/preset-scoring'
+import { presetGamePoints, presetLines, presetSeasonDisplay, presetSeasonPoints, roundOneDecimal, type PresetSystem } from '@/lib/players/preset-scoring'
 
 export const DASH = '–'
 
@@ -583,9 +584,9 @@ export function fptsTone(points: number, position: string): 'good' | 'mid' | 'ba
   return 'mid'
 }
 
-const plain = (v: string): TableCell => ({ value: v, kind: 'plain' })
-const dash: TableCell = { value: DASH, kind: 'dash' }
-const byeCell: TableCell = { value: '', kind: 'bye' }
+export const plain = (v: string): TableCell => ({ value: v, kind: 'plain' })
+export const dash: TableCell = { value: DASH, kind: 'dash' }
+export const byeCell: TableCell = { value: '', kind: 'bye' }
 
 function boxCells(groups: BoxGroup[], line: Partial<Record<ProfileBoxColumn, number | null>> | undefined): TableCell[] {
   return groups.flatMap(([, cols]) =>
@@ -628,7 +629,10 @@ export function gameLogTable(args: {
   schedule: readonly ScheduleRow[]
   weekly: ReadonlyArray<{ week: number; points: number | null }>
   system: PresetSystem
+  /** Decimals on Fpts: the player page shows 1, as its tiles do. */
+  digits?: 1 | 2
 }): StatsTable {
+  const fpts = (points: number): TableCell => ({ value: points.toFixed(args.digits ?? 2), kind: fptsTone(points, args.position) })
   const groups = boxGroups(args.position)
   const cols = ['Fpts', ...groups.flatMap(([, c]) => c.map(([label]) => label))]
   const lineOf = (week: number) => args.lines.find((l) => l.season === args.season && l.week === week && !l.is_live)
@@ -654,7 +658,7 @@ export function gameLogTable(args: {
         k2,
         k2Tone: g ? (r?.tone ?? 'plain') : 'none',
         cells: played
-          ? [{ value: pts.toFixed(2), kind: fptsTone(pts, args.position) }, ...boxCells(groups, line)]
+          ? [fpts(pts), ...boxCells(groups, line)]
           : cols.map(() => dash),
       })
     }
@@ -667,7 +671,7 @@ export function gameLogTable(args: {
         k1: String(week),
         k2: DASH,
         k2Tone: 'none',
-        cells: line ? [pts !== null ? { value: pts.toFixed(2), kind: fptsTone(pts, args.position) } : dash, ...boxCells(groups, line)] : cols.map(() => dash),
+        cells: line ? [pts !== null ? fpts(pts) : dash, ...boxCells(groups, line)] : cols.map(() => dash),
       })
     }
   }
@@ -694,32 +698,36 @@ export function rankTone(rank: number): 'good' | 'mid' | 'bad' {
   return 'mid'
 }
 
-/**
- * History's career table: one row per season with games — the current
- * season from the core-stats read (games and points under the chosen
- * scoring), earlier ones from their stored lines (preset rules). Then his
- * position rank under ESPN Standard and Full PPR — known for the current
- * season only (the core-stats read ranks the current season; past-season
- * ranks are not computed, so those cells are dashes). Fpts is tinted by the
- * Std rank, as are Std and PPR by their own. Season sums per box column.
- * The Team column is known for the current season only (`players.team`; no
- * per-season team is stored), a dash before it.
- */
-export function careerTable(args: {
+interface CareerArgs {
   currentSeason: number
   position: string
-  team: string | null
   lines: readonly ProfileStatLine[]
   core: CoreStatsPayload | null
   system: PresetSystem
-  /** His current-season position rank under each preset (null = unread). */
-  ranks?: { std: number | null; ppr: number | null } | null
-}): StatsTable {
+}
+
+export interface CareerSeason {
+  season: number
+  isCurrent: boolean
+  games: number
+  /** Null: no scored game. */
+  points: number | null
+  pointsText: string | null
+  /** Points a game: the core-stats read's own this season. */
+  average: number | null
+  box: TableCell[]
+}
+
+/**
+ * One entry per season on file, newest first, the current one always: its
+ * games and points come from the core-stats read (under the chosen scoring),
+ * earlier ones from their stored lines (preset rules). `box` sums his
+ * position's stats. The phone's History and the player page's Career both
+ * draw this.
+ */
+export function careerSeasons(args: CareerArgs): CareerSeason[] {
   const groups = boxGroups(args.position)
-  const cols = ['Gm', 'Fpts', 'Std', 'PPR', ...groups.flatMap(([, c]) => c.map(([label]) => label))]
-  const seasons = [args.currentSeason, ...seasonsWithLines(args.lines, args.currentSeason)].slice(0, 4)
-  const rankCell = (rank: number | null): TableCell => (rank !== null ? { value: String(rank), kind: rankTone(rank) } : dash)
-  const rows = seasons.map((season): TableRow => {
+  return [args.currentSeason, ...seasonsWithLines(args.lines, args.currentSeason)].map((season): CareerSeason => {
     const isCurrent = season === args.currentSeason
     const stored = args.lines.filter((l) => l.season === season && !l.is_live)
     // A game the scorer refuses is not a game: no count, no points, no box sums.
@@ -737,25 +745,65 @@ export function careerTable(args: {
         }
       }
     }
-    const gm = isCurrent && args.core ? args.core.games : games.length
-    const fpts = isCurrent
+    const points = isCurrent
       ? (args.core?.total_points ?? null)
       : games.length > 0
         ? presetSeasonDisplay(args.system, args.position, games)
         : null
-    const std = isCurrent ? (args.ranks?.std ?? null) : null
-    const ppr = isCurrent ? (args.ranks?.ppr ?? null) : null
+    const average = isCurrent
+      ? (args.core?.avg_points ?? null)
+      : avgPerGame(presetSeasonPoints(args.system, args.position, games).points, games.length)
     return {
-      key: String(season),
-      k1: String(season),
-      k2: isCurrent ? (args.team ?? 'FA') : DASH,
-      k2Tone: isCurrent ? 'plain' : 'none',
+      season,
+      isCurrent,
+      games: isCurrent && args.core ? args.core.games : games.length,
+      points,
+      pointsText: points !== null ? seasonPointsText(points, leagueRead) : null,
+      average,
+      box: boxCells(groups, done.length > 0 ? sums : undefined),
+    }
+  })
+}
+
+/** His position rank in one season under ESPN Standard and Full PPR. */
+export interface StdPprRank {
+  std: number | null
+  ppr: number | null
+}
+
+/**
+ * History's career table: a row per season (`careerSeasons`), then his
+ * position rank under ESPN Standard and Full PPR; a season whose rank is not
+ * read is a dash. Fpts is tinted by the Std rank, as are Std and PPR by their
+ * own. The Team column is known for the current season only (`players.team`;
+ * no per-season team is stored), a dash before it.
+ */
+export function careerTable(
+  args: CareerArgs & {
+    team: string | null
+    /** This season's (null = unread). */
+    ranks?: StdPprRank | null
+    /** Earlier seasons', by year. */
+    pastRanks?: ReadonlyMap<number, StdPprRank>
+  },
+): StatsTable {
+  const groups = boxGroups(args.position)
+  const cols = ['Gm', 'Fpts', 'Std', 'PPR', ...groups.flatMap(([, c]) => c.map(([label]) => label))]
+  const rankCell = (rank: number | null): TableCell => (rank !== null ? { value: String(rank), kind: rankTone(rank) } : dash)
+  const rows = careerSeasons(args).map((s): TableRow => {
+    const rank = s.isCurrent ? args.ranks : args.pastRanks?.get(s.season)
+    const std = rank?.std ?? null
+    return {
+      key: String(s.season),
+      k1: String(s.season),
+      k2: s.isCurrent ? (args.team ?? 'FA') : DASH,
+      k2Tone: s.isCurrent ? 'plain' : 'none',
       cells: [
-        plain(String(gm)),
-        fpts !== null ? { value: seasonPointsText(fpts, leagueRead), kind: std !== null ? rankTone(std) : 'plain' } : dash,
+        plain(String(s.games)),
+        s.pointsText !== null ? { value: s.pointsText, kind: std !== null ? rankTone(std) : 'plain' } : dash,
         rankCell(std),
-        rankCell(ppr),
-        ...boxCells(groups, done.length > 0 ? sums : undefined),
+        rankCell(rank?.ppr ?? null),
+        ...s.box,
       ],
     }
   })
