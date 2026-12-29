@@ -1,7 +1,7 @@
 /**
  * reconcile-db.test.ts — §23.2's reconciliation over the REAL stack (L.D2.3;
  * spec §23.2 / §23.4 / §24.1 / §7.3.3; PROGRESS D322, F238's assertion
- * half, F263(a) / F263(g), D294's mirror check — each a cell here).
+ * half, F263(a), D294's mirror check — each a cell here).
  *
  * THE PLANTED DRIFT IS THE PROBE (tasks-M4 §6 L.D2.3 DoD): a stored score
  * is moved by hand (a service-role UPDATE — the only way a cell can be
@@ -77,9 +77,9 @@ const PLAYERS = [
   { id: P.qb1, full_name: 'RC QB1', position: 'QB', team: 'RCA', status: 'Active' },
   { id: P.rb1, full_name: 'RC RB1', position: 'RB', team: 'RCB', status: 'Active' },
   { id: P.wr1, full_name: 'RC WR1', position: 'WR', team: 'RCA', status: 'Active' },
-  { id: P.wr2, full_name: 'RC WR2', position: 'WR', team: 'RCC', status: 'Active' }, // starts in a FINAL game with NO line (F263(g))
+  { id: P.wr2, full_name: 'RC WR2', position: 'WR', team: 'RCC', status: 'Active' }, // starts in a FINAL game with NO line: a 0, not a finding (D856)
   { id: P.fa1, full_name: 'RC FA1', position: 'WR', team: 'RCD', status: 'Active' }, // dropped after his game — on NO roster (F263(a))
-  { id: P.q1, full_name: 'RC Q1', position: 'RB', team: 'RCE', status: 'Active' }, // the total_points league's starter; RCE has no game (bye) — no F263(g)
+  { id: P.q1, full_name: 'RC Q1', position: 'RB', team: 'RCE', status: 'Active' }, // the total_points league's starter; RCE has no game (bye)
 ]
 
 /** Hand-computed on ESPN Standard (score-week-worker.test.ts' ALPHA lines):
@@ -331,28 +331,24 @@ beforeAll(async () => {
 afterAll(cleanup)
 
 describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
-  it('CLEAN STATE: every cell agrees with the recompute — no drift; the findings are exactly the calendar’s F238 shape and F263(g) — and the job wrote nothing', async () => {
+  it('CLEAN STATE: every cell agrees with the recompute — no drift; the findings are exactly the calendar’s F238 shape — and the job wrote nothing', async () => {
     const report = await run()
     expect(report.leagues).toBe(2)
     expect(report.league_weeks).toBe(2)
     expect(report.cells).toBe(5) // L1: T1, T2, T3, T4; L2: A
     expect(report.excluded_overridden).toBe(0)
     expect(find(report, 'drift')).toEqual([])
-    // F263(g): WR2 starts for T2, RCC's game is FINAL, he has no line — NOTED by name (a log note, not an alert: Chris 2026-12-27), never zero-filled.
-    const g = find(report, 'starter_final_game_no_line')
-    expect(g).toHaveLength(1)
-    expect(g[0]).toMatchObject({ severity: 'info', league_id: fx.l1, week: 1, team_id: fx.t2, player_id: P.wr2 })
-    expect(g[0].message).toMatch(/is in a FINAL game and has NO player_stats row/)
+    // WR2 starts for T2, RCC's game is FINAL and he has no line: he scores 0, and nothing is said about him (Chris 2026-12-29; D856).
     // F263(a): FA1 is on NO roster and STILL starts for T3 — the recompute reaches him (5.00 stored = 5.00 recomputed, no finding).
-    expect(kinds(report, fx.l1)).toEqual(['starter_final_game_no_line'])
+    expect(kinds(report, fx.l1)).toEqual([])
     expect(kinds(report, fx.l2)).toEqual([])
     // F238: 2099 week 1 is all-final and UNSTAMPED; week 2 (starts 2099-09-16, inside the 7-day lookahead) has no game rows (F228).
     expect(find(report, 'all_final_unstamped').map((f) => f.week)).toEqual([1])
     expect(find(report, 'no_game_rows').map((f) => f.week)).toEqual([2])
-    // The two calendar findings are the only alerts; the missing line is the one note, and it logs as [INFO].
+    // The two calendar findings are the only findings: no line, note or alert names WR2.
     expect(report.alerts).toBe(2)
-    expect(report.infos).toBe(1)
-    expect(renderFindings(report).filter((l) => l.includes('starter_final_game_no_line'))).toEqual([expect.stringMatching(/^\[INFO\] /)])
+    expect(report.infos).toBe(0)
+    expect(renderFindings(report).filter((l) => l.includes(P.wr2))).toEqual([])
     expect(report.reason).toBeNull()
     // The stored scores are exactly what the door wrote — the job wrote nothing.
     expect(await storedScore(fx.m12)).toEqual({ home: 60.08, away: 0 })
@@ -406,22 +402,6 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     await must(service.from('matchups').update({ home_score: 60.08 }).eq('id', fx.m12), 'revert')
   })
 
-  it('F263(g) is TIME-BOUNDED (R877): WR2’s missing line is noted while the window is ahead and until 24 h after it closes; one millisecond past that it is no longer named', async () => {
-    const graceEnd = new Date(new Date(WINDOW_END).getTime() + 24 * 3_600_000)
-    // Exactly 24 h past the close — the Thursday run's last sight of it.
-    expect(find(await run(undefined, new VirtualClock(graceEnd)), 'starter_final_game_no_line').map((f) => f.player_id)).toEqual([P.wr2])
-    // One millisecond more — an older final week, not named again every night for the season.
-    const later = await run(undefined, new VirtualClock(new Date(graceEnd.getTime() + 1)))
-    expect(find(later, 'starter_final_game_no_line')).toEqual([])
-    expect(find(later, 'drift')).toEqual([]) // the cells still agree (WR2 is 0 by name either way)
-    const back = find(await run(), 'starter_final_game_no_line')
-    expect(back.map((f) => f.player_id)).toEqual([P.wr2])
-    expect(back[0].message).toMatch(/players\.team, the player's CURRENT team/)
-    const detail = back[0].detail as { current_team: string; window_ends_at: string }
-    expect(detail.current_team).toBe('RCC')
-    expect(new Date(detail.window_ends_at).toISOString()).toBe(WINDOW_END) // PostgREST prints +00:00; the instant is the pin
-  })
-
   it('POOL MIRROR (D294): a `rostered` pool row with no roster row, and a rostered player whose pool row says free_agent, each ALERT; the mirror repaired reads clean', async () => {
     await must(service.from('league_player_pool').insert({ league_id: fx.l1, player_id: P.q1, state: 'rostered' }), 'ghost rostered')
     await must(service.from('league_player_pool').update({ state: 'free_agent' }).eq('league_id', fx.l1).eq('player_id', P.qb1), 'rostered as FA')
@@ -452,7 +432,6 @@ describe('§23.2 reconciliation over the real stack (L.D2.3)', () => {
     const late = await run()
     expect(find(late, 'game_not_final_late')).toHaveLength(1)
     expect(find(late, 'game_not_final_late')[0].message).toMatch(/kicked off 19 h ago and is still 'live'/) // 17:00Z Sunday → 12:00Z Monday
-    expect(find(late, 'starter_final_game_no_line')).toEqual([]) // RCC's game is no longer final — WR2's missing line is not (yet) a provider gap
     await must(service.from('nfl_games').update({ status: 'final' }).eq('id', `${PREFIX}-g2`).select('id'), 'restore')
     await must(service.from('nfl_weeks').update({ last_game_ends_at: null }).eq('season', SEASON).eq('week', 1).select('week'), 'unstamp')
     expect(find(await run(), 'all_final_unstamped').map((f) => f.week)).toEqual([1])
