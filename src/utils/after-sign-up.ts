@@ -1,9 +1,11 @@
+import { parsePlayerPath } from '@/components/players/player-routes'
+
 import { DEFAULT_POST_SIGN_IN_PATH, safeRedirectPath } from './safe-redirect-path'
 
 /**
- * Where someone goes once he has signed up. The confirmation email's link is
- * fixed, so the place he came from waits in this browser meanwhile; confirmed
- * in another one, he lands on Home.
+ * Where someone goes once they have signed up. The confirmation email's link is
+ * fixed, so the place they came from waits in this browser meanwhile; confirmed
+ * in another one, they land on Home.
  */
 const KEY = 'fs.after-sign-up'
 /** An abandoned sign-up must not steer one made much later. */
@@ -16,7 +18,7 @@ export function rememberAfterSignUp(redirect: string | null) {
     if (path === DEFAULT_POST_SIGN_IN_PATH) window.localStorage.removeItem(KEY)
     else window.localStorage.setItem(KEY, JSON.stringify({ path, at: Date.now() }))
   } catch {
-    // Blocked storage: he lands on Home.
+    // Blocked storage: they land on Home.
   }
 }
 
@@ -36,4 +38,9 @@ export function takeAfterSignUp(): string {
 export function withRedirect(href: string, redirect: string | null): string {
   const path = safeRedirectPath(redirect)
   return path === DEFAULT_POST_SIGN_IN_PATH ? href : `${href}?redirect=${encodeURIComponent(path)}`
+}
+
+/** Sign-up, coming back to a player's public page when started from one. */
+export function signUpHref(pathname: string): string {
+  return withRedirect('/signup', parsePlayerPath(pathname)?.surface === 'public' ? pathname : null)
 }

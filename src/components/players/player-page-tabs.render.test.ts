@@ -36,7 +36,7 @@ import { PROFILE_BOX_COLUMNS, type ProfileStatLine, profileStatLinesKey } from '
 import { playerSeasonRanksKey, type SeasonRanksPayload } from '@/lib/players/season-ranks-ops'
 
 import { PlayerPage, type PlayerPageProps } from './player-page'
-import { openTab, playerTabs, startedBeforeStats, tabHref } from './player-page-tab-ops'
+import { keepTabInAddress, liveWeekNote, openTab, playerTabs, startedBeforeStats, tabHref } from './player-page-tab-ops'
 
 function player(over: Partial<PlayerStatsPlayer> = {}): PlayerStatsPlayer {
   return {
@@ -68,10 +68,10 @@ function player(over: Partial<PlayerStatsPlayer> = {}): PlayerStatsPlayer {
 }
 
 const NO_TOTALS = {} as StatTotals
-const block = (season: number, points = 0, gamesPlayed = 0) => ({ season, gamesPlayed, totals: NO_TOTALS, fantasy: { ppr: points, standard: points } })
+const block = (season: number, points = 0) => ({ season, totals: NO_TOTALS, fantasy: { ppr: points, standard: points } })
 const stats = (p: PlayerStatsPlayer): PlayerStatsResponse => ({
   player: p,
-  seasons: { current: block(2026, 30, 2), last: block(2025), projection: block(2026) },
+  seasons: { current: { ...block(2026, 30), gamesPlayed: 2 }, last: { ...block(2025), gamesPlayed: 0 }, projection: { ...block(2026), basis: 'pace' } },
   gameLog: [],
 })
 
@@ -220,7 +220,7 @@ describe('the page at both addresses', () => {
   it('signed out: Sign up comes back here, and nothing leads into the app', () => {
     for (const tab of ['overview', 'stats', 'log', 'ranks', 'highlights']) {
       const out = guest({ initialTab: tab })
-      expect(out).toContain('href="/signup?redirect=%2Fplayers%2Fp1"')
+      expect(out).toMatch(/href="\/signup\?redirect=%2Fplayers%2Fp1"[^>]*>Sign up to add to lists</)
       expect(out).not.toContain('href="/app')
       expect(out).not.toContain('data-player-link')
       expect(out).not.toContain('data-card-actions')
@@ -272,13 +272,26 @@ describe('which tabs, and which is open', () => {
     expect(tabHref('/app/players/p1', '?league=L1&tab=stats', 'overview')).toBe('/app/players/p1?league=L1')
     expect(tabHref('/players/p1', '?tab=log', 'overview')).toBe('/players/p1')
   })
+
+  it('a tab replaces the history entry, so Back leaves the page', () => {
+    const history = { replaceState: vi.fn(), pushState: vi.fn() }
+    keepTabInAddress(history, { pathname: '/players/p1', search: '' }, 'log')
+    expect(history.replaceState).toHaveBeenCalledExactlyOnceWith(null, '', '/players/p1?tab=log')
+    expect(history.pushState).not.toHaveBeenCalled()
+  })
+
+  it('the scoring picker is there where it changes something', () => {
+    for (const tab of ['overview', 'stats', 'log', 'ranks']) expect(page({ initialTab: tab })).toContain('data-core-scoring')
+    for (const tab of ['highlights', 'news']) expect(page({ initialTab: tab })).not.toContain('data-core-scoring')
+  })
 })
 
 describe('Overview', () => {
   it('tiles, this week, key stats, the next four weeks and his profile', () => {
     const out = page()
     expect(out).toContain('data-core-tile="proj"')
-    expect(out).toContain('RB 3')
+    expect([...out.matchAll(/data-core-tile="([^"]+)"/g)].map((m) => m[1])).toEqual(['pos-rank', 'overall-rank', 'avg', 'total', 'proj'])
+    expect(out).toContain('>RB3<')
     expect(out).toContain('data-this-week="game"')
     expect(out).toContain('data-key-stats="primary"')
     // Week 3 is "This week", so the list starts after it. Week 7 is his bye.
@@ -288,9 +301,15 @@ describe('Overview', () => {
     for (const fact of ["5'11\"", '215 lb', '26', 'Texas', '2023 · Rd 1, Pick 8', '3 yr', '#20', 'Week 7']) expect(out).toContain(`>${fact}<`)
   })
 
-  it('signed out: no projection tile', () => {
-    expect(guest()).not.toContain('data-core-tile="proj"')
-    expect(guest()).toContain('data-core-tile="avg"')
+  it('signed out: the same tiles without the projection', () => {
+    expect([...guest().matchAll(/data-core-tile="([^"]+)"/g)].map((m) => m[1])).toEqual(['pos-rank', 'overall-rank', 'avg', 'total'])
+  })
+
+  it('a status the header has no chip for is in his profile', () => {
+    const status = (s: string) => page({}, client({ who: player({ status: s }) }))
+    expect(status('Practice Squad')).toMatch(/Status.*?>Practice Squad</)
+    expect(status('Active')).not.toContain('>Active<')
+    expect(status('Questionable')).not.toContain('>Questionable<')
   })
 
   it('numbers that failed to load say so, with Retry', () => {
@@ -311,6 +330,32 @@ describe('Stats', () => {
     expect(row(out, '2025')!.slice(0, 7)).toEqual(['2025', '2', '21.0', '10.5', 'RB17', '25', '150'])
     expect(out.indexOf('data-row="2026"')).toBeLessThan(out.indexOf('data-row="2025"'))
     expect(out).not.toContain('Stats go back')
+  })
+
+  it('says so when the week being played is in the total, and only then', () => {
+    const live = { ...CORE, total_points: 35.4 }
+    const said = '2026 points include Week 3. Games and average count finished weeks.'
+    expect(liveWeekNote(live, [{ week: 3 }])).toBe(said)
+    expect(liveWeekNote(CORE, [{ week: 3 }])).toBeNull()
+    // A game in what is now his bye week: not the week being played.
+    expect(liveWeekNote(live, [{ week: 2 }])).toBeNull()
+    expect(liveWeekNote({ ...live, week: null }, [{ week: 3 }])).toBeNull()
+    const qc = client({ core: live })
+    qc.setQueryData(playerStatsKeys.detail('p1'), { ...stats(player()), gameLog: [{ week: 3 }] })
+    expect(page({ initialTab: 'stats' }, qc)).toContain(said)
+    expect(page({ initialTab: 'ranks' }, qc)).toContain(said)
+    expect(page({ initialTab: 'ranks' })).not.toContain('points include')
+  })
+
+  it('season cards with nothing in them are left out, the whole section too', () => {
+    const out = page({ initialTab: 'stats' })
+    expect(out).toContain('2026 projected')
+    expect(out).not.toContain('2025 season')
+    const qc = client({ who: player({ team: null }) })
+    const empty = stats(player())
+    empty.seasons.current.gamesPlayed = 0
+    qc.setQueryData(playerStatsKeys.detail('p1'), empty)
+    expect(page({ initialTab: 'stats' }, qc)).not.toContain('Season totals')
   })
 
   it('says how far back we go only for someone who started earlier', () => {
@@ -385,6 +430,7 @@ describe('Highlights and News', () => {
     expect(out).toMatch(/data-highlights-(reels|youtube)/)
     expect(count(out, 'data-page-back')).toBe(1)
     expect(count(out, '<h1')).toBe(1)
+    expect(out).toMatch(/<h2[^>]*>Highlights<\/h2>/)
   })
 
   it('a failed read keeps the tab, with the error and Retry', () => {

@@ -174,7 +174,7 @@ export function playerCoreStatsKey(playerId: string, c: ScoringChoice) {
  *  A null projection then means "not shown", not "he has none". */
 export type ProjectionsAccess = 'on' | 'sign_in'
 
-/** A signed-in viewer still holding the copy read before he signed in. */
+/** A signed-in viewer still holding the copy read before they signed in. */
 export function heldFromBeforeSignIn(signedIn: boolean, access: ProjectionsAccess | undefined): boolean {
   return signedIn && access === 'sign_in'
 }
@@ -320,6 +320,11 @@ export interface CoreTile {
   value: string
 }
 
+/** "RB3". */
+export function posRankText(position: string, rank: number): string {
+  return `${position === 'DST' ? 'DEF' : position}${rank}`
+}
+
 function pts(n: number | null): string {
   return n === null ? MISSING : n.toFixed(1)
 }
@@ -329,7 +334,7 @@ function pts(n: number | null): string {
  *  each fact once. `stats` is null while loading/failed (every tile "—"). */
 export function coreTiles(stats: CoreStatsPayload | null, player: { position: string }): CoreTile[] {
   return [
-    { key: 'pos-rank', label: 'Pos rank', value: stats?.pos_rank != null ? `${player.position} ${stats.pos_rank}` : MISSING },
+    { key: 'pos-rank', label: 'Pos rank', value: stats?.pos_rank != null ? posRankText(player.position, stats.pos_rank) : MISSING },
     { key: 'overall-rank', label: 'Overall', value: stats?.overall_rank != null ? `#${stats.overall_rank}` : MISSING },
     { key: 'avg', label: 'Avg / week', value: pts(stats?.avg_points ?? null) },
     { key: 'total', label: 'Total pts', value: pts(stats?.total_points ?? null) },

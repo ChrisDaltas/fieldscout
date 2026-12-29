@@ -1,14 +1,14 @@
 /**
- * The full player page (built to the Claude Design prototype's PlayerPage,
- * Chris 2026-10-04).
+ * The player pop-up and the pieces it shares with the player page (whose own
+ * tabs are in `player-page-tabs.render.test.ts`).
  *
  *  1. Hero: every field with a real source renders; a field without one is
  *     OMITTED (no "—" placeholder on the page; Pos rank has no source yet).
  *  2. Actions column per context: in a league "Viewing in <League>" + the
  *     card's own league actions; outside one "Your leagues" + the card's
  *     per-league rows. Add to list in both.
- *  3. Tabs: Overview / Stats / Schedule — no News (no source).
- *  4. Schedule rows + OPRK chip; the Scout AI read only on real data.
+ *  3. Schedule rows + OPRK chip, this week, the season table.
+ *  4. The calm default view: every section collapsed, News among them.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement, type ReactElement } from 'react'
@@ -101,10 +101,11 @@ function player(over: Partial<PlayerStatsPlayer> = {}): PlayerStatsPlayer {
   }
 }
 
-const SEASON = { season: 2026, gamesPlayed: 0, totals: {} as PlayerStatsResponse['seasons']['current']['totals'], fantasy: { ppr: 0, standard: 0 } }
+const BLOCK = { season: 2026, totals: {} as PlayerStatsResponse['seasons']['current']['totals'], fantasy: { ppr: 0, standard: 0 } }
+const SEASON = { ...BLOCK, gamesPlayed: 0 }
 const stats = (p: PlayerStatsPlayer): PlayerStatsResponse => ({
   player: p,
-  seasons: { current: SEASON, last: { ...SEASON, season: 2025 }, projection: SEASON },
+  seasons: { current: SEASON, last: { ...SEASON, season: 2025 }, projection: { ...BLOCK, basis: 'last_season' } },
   gameLog: [],
 })
 
@@ -357,7 +358,7 @@ describe('player view — the decision line', () => {
     const out = html(createElement(StatsStrip, { tiles: decisionTiles(PAYLOAD, { position: 'RB' }) }))
     expect(count(out, 'data-stats-strip')).toBe(1)
     expect([...out.matchAll(/data-core-tile="([^"]+)"/g)].map((m) => m[1])).toEqual(['pos-rank', 'avg', 'proj'])
-    for (const v of ['RB 12', '21.1', '17.3']) expect(out).toContain(`>${v}</p>`)
+    for (const v of ['RB12', '21.1', '17.3']) expect(out).toContain(`>${v}</p>`)
     expect(out).not.toMatch(/SOS|Bye|Total|Overall/)
     expect(out).not.toMatch(/(^|\s)shadow-hard/)
   })

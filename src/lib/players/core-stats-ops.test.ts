@@ -218,7 +218,7 @@ describe('core stats — 0.25 PPR (gap list §3 #18: the phone chip)', () => {
 describe('core stats — the strip (D486(12))', () => {
   it('five tiles, in the waiver order — SOS and bye live elsewhere (each fact once)', () => {
     expect(coreTiles(payload(), player).map((t) => [t.key, t.value])).toEqual([
-      ['pos-rank', 'WR 12'],
+      ['pos-rank', 'WR12'],
       ['overall-rank', '#31'],
       ['avg', '21.1'],
       ['total', '84.6'],

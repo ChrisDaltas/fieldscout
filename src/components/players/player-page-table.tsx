@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 const FIXED = 'sticky left-0 z-[1]'
 /** The rule at the start of each group of columns. */
 const GROUP = 'border-l border-n-4'
+/** The shared header's grey is too faint on this fill at 10px. */
+const HEAD = 'text-n-3'
 
 /** The player page's one table: the phone profile's shape at desktop size. */
 export function PlayerTable({ table, label }: { table: PageTable; label: string }) {
@@ -30,12 +32,12 @@ export function PlayerTable({ table, label }: { table: PageTable; label: string 
             </TableRow>
           )}
           <TableRow>
-            <TableHead scope="col" className={cn(FIXED, 'bg-surface-sunken')}>
+            <TableHead scope="col" className={cn(FIXED, HEAD, 'bg-surface-sunken')}>
               {table.k1Label}
             </TableHead>
-            {table.k2Label && <TableHead scope="col">{table.k2Label}</TableHead>}
+            {table.k2Label && <TableHead scope="col" className={HEAD}>{table.k2Label}</TableHead>}
             {table.cols.map((c, i) => (
-              <TableHead key={i} scope="col" className={cn('whitespace-nowrap text-right', starts.has(i) && GROUP)}>
+              <TableHead key={i} scope="col" className={cn(HEAD, 'whitespace-nowrap text-right', starts.has(i) && GROUP)}>
                 {c}
               </TableHead>
             ))}

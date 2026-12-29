@@ -1,19 +1,19 @@
 'use client'
 
 /** The player page's tabs, one component each (tasks-player-page.md §4). */
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
-import { ClipViewer } from '@/components/highlights/clip-viewer'
 import { ClipViewerProvider } from '@/components/highlights/clip-viewer-context'
 import { HighlightClips } from '@/components/highlights/highlights-list'
 import { HighlightsError as LoadError } from '@/components/highlights/highlights-notice'
-import { MClipViewer } from '@/components/mobile/highlights/m-clip-viewer'
+import { ClipViewer, loadClipViewer, loadMClipViewer, MClipViewer } from '@/components/highlights/lazy-clip-viewers'
 import { careerSeasons, pastSeasonSystem, seasonsWithLines } from '@/components/mobile/player/profile-ops'
-import { BioPanel, StatsPanel } from '@/components/players/player-detail-panels'
+import { BioPanel, seasonsWithNumbers, StatsPanel } from '@/components/players/player-detail-panels'
 import { scheduleRows, seasonTable, thisWeek } from '@/components/players/player-page-ops'
 import {
   careerPageTable,
   careerRows,
+  liveWeekNote,
   pastLogTable,
   pastScoringNote,
   ranksPageTable,
@@ -35,7 +35,7 @@ import { useMobileProfileStatLines } from '@/hooks/use-mobile-pprofile-stat-line
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
 import { usePlayerSeasonRanks } from '@/hooks/use-player-season-ranks'
 import type { PlayerStatsResponse } from '@/hooks/use-player-stats'
-import { decisionTiles, SCORING_SYSTEMS } from '@/lib/players/core-stats-ops'
+import { coreTiles, SCORING_SYSTEMS } from '@/lib/players/core-stats-ops'
 import { keyStats } from '@/lib/players/key-stats-ops'
 import { FIRST_STATS_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
@@ -99,13 +99,13 @@ export function OverviewTab({ data, scored, guest, asOf }: PlayerTabProps & { as
   const { games, splits, schedule, tw, loading } = useSeason(data)
   const core = scored.stats.data ?? null
   const hideProj = guest || core?.projections === 'sign_in'
-  const tiles = decisionTiles(core, player).filter((t) => t.key !== 'proj' || !hideProj)
+  const tiles = coreTiles(core, player).filter((t) => t.key !== 'proj' || !hideProj)
   const keys = keyStats(player.position, core ? { ...core.box, usage: core.usage } : null)
   const upcoming = tw ? upcomingWeeks(schedule, games.data ?? [], tw.week, player.position) : []
   return (
     <div className="space-y-5">
       <ReadError what="his numbers" reads={[scored.stats]} />
-      {(core || !scored.stats.isError) && <StatsStrip tiles={tiles} pending={scored.stats.isPending} />}
+      {(core || !scored.stats.isError) && <StatsStrip tiles={tiles} pending={scored.stats.isPending} onPage />}
       {loading ? <Skeleton className="h-9 w-48" aria-label="Loading this week" /> : tw && <ThisWeekBlock tw={tw} position={player.position} />}
       {scored.stats.isPending ? <Skeleton className="h-20 w-full" aria-label="Loading key stats" /> : <KeyStatsPanel tiles={keys.primary} />}
       <ReadError what="his schedule" reads={player.team ? [games, splits] : []} />
@@ -119,7 +119,7 @@ export function OverviewTab({ data, scored, guest, asOf }: PlayerTabProps & { as
         )
       )}
       <Section title="Profile">
-        <BioPanel player={player} today={asOf} onPage />
+        <BioPanel player={player} today={asOf} onPage forty={core?.box.extra?.forty_time} />
       </Section>
     </div>
   )
@@ -167,8 +167,13 @@ export function StatsTab({ data, scored, active }: PlayerTabProps & { active: bo
   }
   const rows = careerRows(careerSeasons({ currentSeason: season, position: player.position, lines: lines.data ?? [], core, system }), core)
   const played = rows.some((r) => r.games > 0)
-  const extra = keyStats(player.position, core ? { ...core.box, usage: core.usage } : null).more
-  const notes = [startedBeforeStats(player) && `Stats go back to ${FIRST_STATS_SEASON}.`, hasPast && pastScoringNote(scored.choice)].filter(Boolean)
+  // His 40 time isn't from this season: it is in his profile.
+  const extra = keyStats(player.position, core ? { ...core.box, usage: core.usage } : null).more.filter((t) => t.key !== 'forty')
+  const notes = [
+    rows.some((r) => r.isCurrent) && liveWeekNote(core, data.gameLog),
+    startedBeforeStats(player) && `Stats go back to ${FIRST_STATS_SEASON}.`,
+    hasPast && pastScoringNote(scored.choice),
+  ].filter(Boolean)
   return (
     <div className="space-y-5">
       <Section title="Career" note={notes.join(' ')}>
@@ -186,9 +191,11 @@ export function StatsTab({ data, scored, active }: PlayerTabProps & { active: bo
           </div>
         )}
       </Section>
-      <Section title="Season totals">
-        <StatsPanel data={data} />
-      </Section>
+      {Object.values(seasonsWithNumbers(data.seasons)).some(Boolean) && (
+        <Section title="Season totals">
+          <StatsPanel data={data} onPage />
+        </Section>
+      )}
       {extra.length > 0 && (
         <Section title={`More from ${season}`}>
           <KeyStatsPanel tiles={extra} more />
@@ -233,7 +240,7 @@ export function GameLogTab({ data, scored, guest }: PlayerTabProps) {
         <div className="max-w-full overflow-x-auto scrollbar-none">
           <Segment aria-label="Season">
             {years.map((y) => (
-              <SegmentItem key={y} active={y === year} onClick={() => setPicked(y)}>
+              <SegmentItem key={y} active={y === year} className="max-sm:h-btn" onClick={() => setPicked(y)}>
                 {y}
               </SegmentItem>
             ))}
@@ -280,7 +287,7 @@ export function RanksTab({ data, scored }: PlayerTabProps) {
     .filter((s) => s.season !== season)
     .map((s) => ({ ...s, key: String(s.season), label: String(s.season) }))
   const reads: Read[] = scored.choice.kind === 'league' ? [ranks, scored.stats] : [ranks]
-  const unranked = thisSeason.length > 0 && thisSeason.every((r) => r.games === 0)
+  const unranked = thisSeason.length > 0 && thisSeason.every((r) => r.pos_rank === null)
 
   return (
     <div className="space-y-5">
@@ -290,7 +297,7 @@ export function RanksTab({ data, scored }: PlayerTabProps) {
       ) : (
         ranks.data && (
           <>
-            <Section title={`${season} by scoring`} note={unranked ? `No games in ${season} yet, so he isn’t ranked.` : null}>
+            <Section title={`${season} by scoring`} note={unranked ? `No games in ${season} yet, so he isn’t ranked.` : liveWeekNote(core, data.gameLog)}>
               <PlayerTable table={ranksPageTable(player.position, 'Scoring', thisSeason)} label={`${season} ranks by scoring`} />
             </Section>
             {past.length > 0 && (
@@ -314,6 +321,9 @@ export function RanksTab({ data, scored }: PlayerTabProps) {
 // ---------------------------------------------------------------------------
 
 export function HighlightsTab({ read, guest }: { read: ReturnType<typeof usePlayerClips>['read']; guest: boolean }) {
+  // Fetched as the tab opens, so a tap on a clip doesn't wait for a download:
+  // a phone lets a video start with sound only soon after the tap.
+  useEffect(() => void (guest && detectMode() === 'mobile' ? loadMClipViewer() : loadClipViewer()).catch(() => {}), [guest])
   return (
     <ClipViewerProvider
       viewer={(list, close) =>
@@ -325,6 +335,7 @@ export function HighlightsTab({ read, guest }: { read: ReturnType<typeof usePlay
         )
       }
     >
+      <h2 className="sr-only">Highlights</h2>
       <HighlightClips read={read} linkPlayer={false} />
     </ClipViewerProvider>
   )

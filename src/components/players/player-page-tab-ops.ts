@@ -12,8 +12,8 @@ import {
   type TableRow,
 } from '@/components/mobile/player/profile-ops'
 import { ordinal, type ScheduleRow, type SeasonTableRow, shortKickoff, type TeamGame } from '@/components/players/player-page-ops'
-import type { PlayerStatsPlayer } from '@/hooks/use-player-stats'
-import type { CoreStatsPayload, ScoringChoice } from '@/lib/players/core-stats-ops'
+import type { GameLogRow, PlayerStatsPlayer } from '@/hooks/use-player-stats'
+import { type CoreStatsPayload, posRankText, type ScoringChoice } from '@/lib/players/core-stats-ops'
 import type { PresetSystem } from '@/lib/players/preset-scoring'
 import type { ProfileStatLine } from '@/lib/players/profile-stat-lines'
 import type { SeasonRankLine } from '@/lib/players/season-ranks-ops'
@@ -53,12 +53,18 @@ export function openTab(wanted: string | null, tabs: readonly { key: PlayerTab }
 }
 
 /** The address with `tab` in it. Overview is the bare page. */
-export function tabHref(pathname: string, search: string, tab: PlayerTab): string {
+export function tabHref(pathname: string, search: string, tab: string): string {
   const params = new URLSearchParams(search)
   if (tab === 'overview') params.delete('tab')
   else params.set('tab', tab)
   const query = params.toString()
   return query ? `${pathname}?${query}` : pathname
+}
+
+/** Puts the open tab in the address without a new history entry, so Back
+ *  leaves the page. */
+export function keepTabInAddress(history: Pick<History, 'replaceState'>, at: Pick<Location, 'pathname' | 'search'>, tab: string) {
+  history.replaceState(null, '', tabHref(at.pathname, at.search, tab))
 }
 
 // ---------------------------------------------------------------------------
@@ -88,11 +94,6 @@ export interface PageTable extends Omit<StatsTable, 'rows' | 'k1Width'> {
 const strong = (cell: TableCell): PageCell => (cell.kind === 'dash' || cell.kind === 'bye' ? cell : { value: cell.value, kind: 'strong' })
 const wait: PageCell = { value: '', kind: 'wait' }
 
-/** "RB3". */
-export function posRankText(position: string, rank: number): string {
-  return `${position === 'DST' ? 'DEF' : position}${rank}`
-}
-
 /** His rank in a season: read, still being read, or not read at all. */
 export type RankOf = (season: number) => number | null | 'wait'
 
@@ -102,7 +103,7 @@ export function careerPageTable(position: string, seasons: readonly CareerSeason
     k1Label: 'Season',
     k2Label: '',
     groups: [{ label: 'Fantasy', cols: 4 }, ...groups.map(([label, c]) => ({ label, cols: c.length }))],
-    cols: ['Games', 'Points', 'Average', 'Rank', ...groups.flatMap(([, c]) => c.map(([label]) => label))],
+    cols: ['Games', 'Points', 'Average', 'Pos rank', ...groups.flatMap(([, c]) => c.map(([label]) => label))],
     rows: seasons.map((s) => {
       const rank = rankOf(s.season)
       return {
@@ -192,6 +193,17 @@ export function pastLogTable(args: LogArgs & { season: number }): PageTable {
   }
 }
 
+/** Why his points don't divide by his games: the total has the week still being
+ *  played, games and average wait for it to finish. Null when it adds nothing. */
+export function liveWeekNote(core: CoreStatsPayload | null, gameLog: readonly Pick<GameLogRow, 'week'>[]): string | null {
+  if (!core || core.week === null || core.total_points === null) return null
+  const finished = core.weekly.reduce((sum, w) => sum + (w.points ?? 0), 0)
+  // The line itself must be on file: a game played in what is now his bye week
+  // (he changed teams) also sets the two apart.
+  if (Math.abs(core.total_points - finished) < 0.005 || !gameLog.some((g) => g.week === core.week)) return null
+  return `${core.season} points include Week ${core.week}. Games and average count finished weeks.`
+}
+
 export interface RankRow extends SeasonRankLine {
   key: string
   label: string
@@ -203,7 +215,7 @@ export function ranksPageTable(position: string, firstLabel: string, rows: reado
     k1Label: firstLabel,
     k2Label: '',
     groups: [],
-    cols: ['Position rank', 'Overall rank', 'Points', 'Average'],
+    cols: ['Pos rank', 'Overall rank', 'Points', 'Average'],
     rows: rows.map((r) => ({
       key: r.key,
       k1: r.label,

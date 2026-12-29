@@ -9,7 +9,8 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const h = vi.hoisted(() => ({ ranks: false }))
+const h = vi.hoisted(() => ({ ranks: false, path: '/lists/a' }))
+vi.mock('next/navigation', () => ({ usePathname: () => h.path }))
 vi.mock('@/lib/rankings/ranks-on', () => ({ ranksOn: () => h.ranks }))
 
 import { GuestBanner } from './guest-banner'
@@ -31,6 +32,14 @@ describe('the guest banner says only what’s switched on', () => {
     expect(out).toContain('Share them with friends.')
     expect(out).not.toMatch(/ranking|big board/i)
     expect(out).toContain('Sign up free')
+  })
+
+  it('signing up comes back to a player’s page, and only there', () => {
+    const banner = () => renderToStaticMarkup(createElement(GuestBanner))
+    expect(banner()).toContain('href="/signup"')
+    h.path = '/players/p1'
+    expect(banner()).toContain('href="/signup?redirect=%2Fplayers%2Fp1"')
+    h.path = '/lists/a'
   })
 
   it('rankings on: lists and rankings', () => {

@@ -3,7 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { PageHeader } from '@/components/layout/app-header'
 import { useGoBack } from '@/components/mobile/ui/back-nav'
@@ -11,7 +11,7 @@ import { ActionsColumn } from '@/components/players/player-detail-page-view'
 import { PlayerDetailHeader } from '@/components/players/player-detail-header'
 import { PlayerNewsPanel } from '@/components/players/player-news-panel'
 import { playerPageHref, playerShareHref } from '@/components/players/player-page-ops'
-import { type ClipsState, openTab, type PlayerTab, playerTabs, tabHref } from '@/components/players/player-page-tab-ops'
+import { type ClipsState, keepTabInAddress, openTab, type PlayerTab, playerTabs, tabHref } from '@/components/players/player-page-tab-ops'
 import { GameLogTab, HighlightsTab, OverviewTab, RanksTab, StatsTab } from '@/components/players/player-page-tabs'
 import { ScoringPicker, useScoredStats } from '@/components/players/player-view-parts'
 import { Button } from '@/components/ui/button'
@@ -23,6 +23,8 @@ import { playerInHand } from '@/hooks/use-player-pool'
 import { type PlayerStatsResponse, usePlayerStats } from '@/hooks/use-player-stats'
 import { featureFlags } from '@/lib/feature-flags'
 import { usePlayerPageList } from '@/stores/player-page-list-store'
+import { showOpenTab } from '@/utils/show-open-tab'
+import { signUpHref } from '@/utils/after-sign-up'
 
 export interface PlayerPageProps {
   playerId: string
@@ -68,7 +70,7 @@ function BackButton({ surface }: { surface: 'app' | 'public' }) {
   const goBack = useGoBack()
   const back = useMemo(
     () => (
-      <Button variant="ghost" size="sm" onClick={() => goBack(surface === 'app' ? '/app/players' : '/')} data-page-back>
+      <Button variant="ghost" size="sm" className="max-sm:h-btn" onClick={() => goBack(surface === 'app' ? '/app/players' : '/')} data-page-back>
         <Icon name="arrow-prev" size={13} />
         Back
       </Button>
@@ -121,14 +123,20 @@ export function NoPlayer({ notFound, retrying, onRetry }: { notFound: boolean; r
 }
 
 /** The open tab, kept in the address with a replace, so Back leaves the page. */
-function useTab(initialTab: string | null) {
+function useTab(initialTab: string | null, leagueId: string | null) {
   const [wanted, setWanted] = useState(initialTab)
   // The address is the truth once there is one: the cached public page never
   // saw it, and coming back through history replays the page's first props.
-  useEffect(() => setWanted(new URLSearchParams(window.location.search).get('tab')), [])
+  // A new league or Back can change it without a new page.
+  useEffect(() => {
+    const read = () => setWanted(new URLSearchParams(window.location.search).get('tab'))
+    read()
+    window.addEventListener('popstate', read)
+    return () => window.removeEventListener('popstate', read)
+  }, [leagueId])
   const show = useCallback((tab: PlayerTab) => {
     setWanted(tab)
-    window.history.replaceState(null, '', tabHref(window.location.pathname, window.location.search, tab))
+    keepTabInAddress(window.history, window.location, tab)
   }, [])
   return { wanted, show }
 }
@@ -150,7 +158,7 @@ function Loaded({
   const guest = surface === 'public'
   const scored = useScoredStats(player.id, leagueId, { guest })
   const clips = usePlayerClips(player.id)
-  const { wanted, show } = useTab(initialTab)
+  const { wanted, show } = useTab(initialTab, leagueId)
   const clipsState: ClipsState = !featureFlags.highlights
     ? 'none'
     : clips.has
@@ -163,13 +171,15 @@ function Loaded({
   const tabs = playerTabs({ guest, clips: clipsState, wanted })
   const open = openTab(wanted, tabs)
   const tab = { data, scored, guest }
+  const tabRow = useRef<HTMLDivElement>(null)
+  useEffect(() => showOpenTab(tabRow.current), [open])
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
         <PlayerDetailHeader player={player} page={surface} />
         {guest ? (
           <Button variant="blue" size="md" asChild className="w-fit">
-            <Link href={`/signup?redirect=${encodeURIComponent(playerShareHref(player.id))}`}>Sign up</Link>
+            <Link href={signUpHref(playerShareHref(player.id))}>Sign up to add to lists</Link>
           </Button>
         ) : (
           <AppActions data={data} leagueId={leagueId} tab={open} />
@@ -179,16 +189,17 @@ function Loaded({
       <Tabs value={open} onValueChange={(v) => show(v as PlayerTab)} className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           {/* Six labels don't fit a phone: the row scrolls inside itself. */}
-          <div className="max-w-full overflow-x-auto scrollbar-none" data-tab-row>
+          <div ref={tabRow} className="max-w-full overflow-x-auto scrollbar-none" data-tab-row>
             <TabsList appearance="boxed" aria-label="Player">
               {tabs.map((t) => (
-                <TabsTrigger key={t.key} value={t.key}>
+                <TabsTrigger key={t.key} value={t.key} className="max-sm:h-btn">
                   {t.label}
                 </TabsTrigger>
               ))}
             </TabsList>
           </div>
-          <ScoringPicker scored={scored} note={false} />
+          {/* A clip's points are ESPN Standard whatever is picked; news has none. */}
+          {open !== 'highlights' && open !== 'news' && <ScoringPicker scored={scored} note={false} />}
         </div>
         <TabsContent value="overview" className="mt-0">
           <OverviewTab {...tab} asOf={asOf ? new Date(asOf) : undefined} />

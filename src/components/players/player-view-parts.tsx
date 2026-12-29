@@ -90,10 +90,11 @@ export function useScoredStats(
 export type ScoredStats = ReturnType<typeof useScoredStats>
 
 /** The decision numbers as v7 overview tiles — grey 14px-radius tiles, a
- *  10px label over a 19px value. */
-export function StatsStrip({ tiles, pending = false }: { tiles: CoreTile[]; pending?: boolean }) {
+ *  10px label over a 19px value. On his page (`onPage`) as many go in a row as
+ *  fit at the design's 111px. */
+export function StatsStrip({ tiles, pending = false, onPage = false }: { tiles: CoreTile[]; pending?: boolean; onPage?: boolean }) {
   return (
-    <div className={cn('grid gap-2.5', tiles.length === 2 ? 'grid-cols-2' : 'grid-cols-3')} data-stats-strip>
+    <div className={cn('grid gap-2.5', onPage ? 'grid-cols-[repeat(auto-fit,minmax(111px,1fr))]' : 'grid-cols-3')} data-stats-strip>
       {tiles.map((t) => (
         <div
           key={t.key}
