@@ -49,16 +49,8 @@ import { PlayerHighlightsSection } from './player-highlights-section'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  ActionsColumn,
-  DraftValue,
-  PlayerBody,
-  SeasonTable,
-  SECTIONS,
-  SectionToggles,
-  StatsStrip,
-  ThisWeekBlock,
-} from './player-detail-page-view'
+import { ActionsColumn, PlayerBody, SeasonTable, SECTIONS, SectionToggles } from './player-detail-page-view'
+import { DraftValue, StatsStrip, ThisWeekBlock } from './player-view-parts'
 import {
   draftValueCells,
   identityParts,
