@@ -428,6 +428,8 @@ function Nomination({
             the board and in the team columns; this is the sentence, not the
             transaction. `role="status"` so it is announced once (§16.3's
             say-a-thing-once rule). */}
+        {/* Where a won player lifts off from (use-pick-flight.ts). */}
+        <div data-auction-stage="">
         {beat !== null ? (
           <p
             role="status"
@@ -473,6 +475,7 @@ function Nomination({
             )}
           </div>
         )}
+        </div>
 
         {/* The bid / opening-bid input, with the max-bid cap SURFACED (§8.6.1;
             L.C3.1 item 1 — "E5's message prevented at the UI"). */}
@@ -758,6 +761,7 @@ function TeamColumns({
       <CardContent>
         {/* Desktop: every team, side by side. */}
         <div
+          data-team-strip=""
           className="hidden gap-2 overflow-x-auto pb-0.5 lg:flex"
           role="region"
           aria-label="Team budgets and rosters"
@@ -781,6 +785,7 @@ function TeamColumns({
             variant="stroke"
             size="sm"
             className="w-fit"
+            data-other-teams=""
             aria-expanded={mobileAllOpen}
             aria-controls={mobileAllOpen ? othersId : undefined}
             onClick={() => {
@@ -835,6 +840,7 @@ function TeamColumnCard({
     <div
       role="group"
       aria-label={column.isMe ? `${column.name} (you)` : column.name}
+      data-my-team={column.isMe ? '' : undefined}
       className={cn(
         'flex flex-col gap-2 rounded-xl border border-n-4 bg-white p-2.5',
         // The three §16.4 marks: FILL and BORDER only (CLAUDE.md — a resting
@@ -922,6 +928,7 @@ function TeamColumnCard({
             return (
               <li
                 key={pick.pickNumber}
+                data-pick-player={pick.playerId}
                 className="flex items-baseline justify-between gap-1 text-[11px]"
               >
                 <span className="min-w-0 truncate font-semibold">

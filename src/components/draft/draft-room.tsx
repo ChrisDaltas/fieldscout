@@ -905,7 +905,13 @@ function DraftRoomLive({
     () => (namesPending ? livePicks.filter((p) => playerById.has(p.player_id)) : livePicks),
     [livePicks, namesPending, playerById],
   )
-  const flight = usePickFlight(boardPicks, livePicks.length === 0 || !namesPending)
+  const flight = usePickFlight(
+    boardPicks,
+    livePicks.length === 0 || !namesPending,
+    // Auction: a player nobody else can bid on is won the instant they go
+    // up, so the room only ever hears about them through the beat.
+    liveNomination?.player_id ?? uncontestedBeat?.playerId ?? null,
+  )
 
   // ===== THE D135 FORK POINT ==============================================
   // One shell, two centre stages (D135: "one shell + an auction center

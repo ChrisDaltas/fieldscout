@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { MAX_ANIMATED_PICKS, newlyLanded, scrollToReveal } from './use-pick-flight'
+import { flightEnd, MAX_ANIMATED_PICKS, newlyLanded, scrollToReveal } from './use-pick-flight'
 
 const pick = (n: number, player = `p${n}`) => ({ pick_number: n, player_id: player })
 const known = (...picks: ReturnType<typeof pick>[]) =>
@@ -37,5 +37,19 @@ describe('scrollToReveal', () => {
   })
   it('brings back a square scrolled off the top', () => {
     expect(scrollToReveal({ top: 40, bottom: 82 }, view)).toBe(-72)
+  })
+})
+
+describe('flightEnd', () => {
+  const view = { left: 0, right: 1000, top: 100, bottom: 400 }
+  const row = (x: number, y: number) => ({ left: x - 80, right: x + 80, top: y - 9, bottom: y + 9 })
+  it('lands on a row you can see', () => {
+    expect(flightEnd(row(500, 300), view)).toEqual({ x: 500, y: 300, seen: true })
+  })
+  it('stops at the side for a column scrolled away', () => {
+    expect(flightEnd(row(1500, 300), view)).toEqual({ x: 1000, y: 300, seen: false })
+  })
+  it('stops at the top of an open player list', () => {
+    expect(flightEnd(row(500, 700), view)).toEqual({ x: 500, y: 400, seen: false })
   })
 })
