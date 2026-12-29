@@ -1,6 +1,8 @@
+import { HydrationBoundary } from '@tanstack/react-query'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
+import { readPublicPlayerStats } from '@/app/players/public-player-stats'
 import { publicPlayerMetadata, readPublicPlayer } from '@/app/players/public-players'
 import { GuestShell } from '@/components/layout/guest-shell'
 import { PlayerPage } from '@/components/players/player-page'
@@ -36,10 +38,12 @@ export async function generateMetadata({ params }: PublicPlayerPageProps): Promi
  */
 export default async function PublicPlayerPage({ params }: PublicPlayerPageProps) {
   const player = await playerOf(params)
+  const stats = await readPublicPlayerStats(player.id)
   return (
     <GuestShell>
-      {/* Server-read stats go in here, as a HydrationBoundary around the page. */}
-      <PlayerPage playerId={player.id} surface="public" />
+      <HydrationBoundary state={stats}>
+        <PlayerPage playerId={player.id} surface="public" asOf={new Date().toISOString()} />
+      </HydrationBoundary>
     </GuestShell>
   )
 }

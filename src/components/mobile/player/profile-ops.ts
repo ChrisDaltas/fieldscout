@@ -632,7 +632,9 @@ export function gameLogTable(args: {
   /** Decimals on Fpts: the player page shows 1, as its tiles do. */
   digits?: 1 | 2
 }): StatsTable {
-  const fpts = (points: number): TableCell => ({ value: points.toFixed(args.digits ?? 2), kind: fptsTone(points, args.position) })
+  // A past season is preset points, so 1 decimal rounds the way the presets do.
+  const shown = (points: number) => (args.digits === 1 && !args.current ? roundOneDecimal(points) : points)
+  const fpts = (points: number): TableCell => ({ value: shown(points).toFixed(args.digits ?? 2), kind: fptsTone(points, args.position) })
   const groups = boxGroups(args.position)
   const cols = ['Fpts', ...groups.flatMap(([, c]) => c.map(([label]) => label))]
   const lineOf = (week: number) => args.lines.find((l) => l.season === args.season && l.week === week && !l.is_live)
