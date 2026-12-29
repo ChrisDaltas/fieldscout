@@ -47,6 +47,13 @@
  *     player locked — and the sync-live plan stays HOT on it (three polls
  *     a minute, ~2 MB of nflverse CSV each) for the rest of the season. The
  *     operator escape is Q37's `nfl_games` edit, said in the finding.
+ *   * `team_stats_missing` [alert] — an in-week `final` game, and one of its
+ *     NFL teams has NO player stat line at all that week (its own D/ST line
+ *     does not count). Somebody on a team that played has stats, so the feed
+ *     missed the team and everyone on it is scoring 0 (Chris 2026-12-29;
+ *     PROGRESS D857). One finding per team, never one per player. A line's
+ *     team is `player_stats.team` (194), else the player's current team.
+ *     Repeats nightly until the stats are loaded.
  *
  *   SCORES (per league in `in_season | playoffs`, per `league_weeks` row in
  *   `live | correction_window | final`; h2h cells are `matchups`
@@ -181,6 +188,7 @@ export type FindingKind =
   | 'no_game_rows'
   | 'all_final_unstamped'
   | 'game_not_final_late'
+  | 'team_stats_missing'
   | 'drift'
   | 'post_window_correction'
   | 'in_flight'
@@ -238,6 +246,7 @@ const SEVERITY: Record<FindingKind, Severity> = {
   no_game_rows: 'alert',
   all_final_unstamped: 'alert',
   game_not_final_late: 'warn', // ALERT once the week is past its correction window (R878) — calendarFindings
+  team_stats_missing: 'alert', // D857: a whole team, never one player
   drift: 'alert',
   post_window_correction: 'warn', // R876: not exact — the delta is named, the cell is unchecked thereafter (F268)
   in_flight: 'info',
@@ -569,6 +578,48 @@ export function calendarFindings(weeks: readonly CalendarWeekRow[], games: reado
   return out
 }
 
+/** One stat line, as far as `teamStatsMissing` reads it: who, which week, for which NFL team. */
+export interface TeamLineRow {
+  week: number
+  player_id: string
+  team: string | null
+}
+
+/** The weeks with a finished in-week game — the only ones `teamStatsMissing` judges. */
+export function finalGamesByWeek(weeks: readonly CalendarWeekRow[], games: readonly CalendarGameRow[]): Map<number, CalendarGameRow[]> {
+  const sorted = [...weeks].sort((a, b) => a.week - b.week)
+  const out = new Map<number, CalendarGameRow[]>()
+  for (const w of sorted) {
+    const next = sorted.find((n) => n.week > w.week) ?? null
+    const final = inWeekGames(games, w.week, next?.starts_at ?? null).filter((g) => gameStatus(g) === 'final')
+    if (final.length > 0) out.set(w.week, final)
+  }
+  return out
+}
+
+/** D857: each NFL team of a finished game with no player stat line that week (pure). A D/ST line (its id IS the team) is not a player's. */
+export function teamStatsMissing(finals: ReadonlyMap<number, readonly CalendarGameRow[]>, lines: readonly TeamLineRow[]): Finding[] {
+  const seen = new Set<string>()
+  for (const l of lines) if (l.team !== null && l.player_id !== l.team) seen.add(`${l.week}:${l.team}`)
+  const out: Finding[] = []
+  for (const [week, games] of finals) {
+    for (const g of games) {
+      for (const team of [g.away_team, g.home_team]) {
+        if (seen.has(`${week}:${team}`)) continue
+        out.push({
+          kind: 'team_stats_missing',
+          severity: SEVERITY.team_stats_missing,
+          season: g.season,
+          week,
+          message: `${g.season} week ${week}: ${team} has NO player stats, and its game (${g.away_team} @ ${g.home_team}, ${g.id}) is final — the stats feed missed the whole team, so every ${team} player is scoring 0. Load the week again (npm run sync:reingest) before the week's scores are final`,
+          detail: { game_id: g.id, team },
+        })
+      }
+    }
+  }
+  return out
+}
+
 // ── DB shapes ──────────────────────────────────────────────────────────────
 
 interface LeagueRow {
@@ -722,6 +773,20 @@ async function readPlayers(db: ScoreWorkerClient, ids: readonly string[]): Promi
   return out
 }
 
+/** Every stat line of these weeks with the NFL team it was played for; a line that names none takes the player's current team (held-games.ts's F589 rule). */
+async function readTeamLines(db: ScoreWorkerClient, season: number, weeks: readonly number[]): Promise<TeamLineRow[]> {
+  if (weeks.length === 0) return []
+  // The generated types call `week` / `player_id` nullable; no line can be without them (001's unique key is what the ingest upserts on).
+  const raw = await pageAll<{ week: number | null; player_id: string | null; team: string | null }>((from, to) =>
+    db.from('player_stats').select('week, player_id, team', { count: 'exact' }).eq('season', season).in('week', [...weeks]).order('week').order('player_id').range(from, to),
+  )
+  const rows = raw.filter((r): r is TeamLineRow => r.week !== null && r.player_id !== null)
+  const unnamed = [...new Set(rows.filter((r) => !r.team).map((r) => r.player_id))]
+  if (unnamed.length === 0) return rows
+  const players = await readPlayers(db, unnamed)
+  return rows.map((r) => (r.team ? r : { ...r, team: players.get(r.player_id)?.team ?? null }))
+}
+
 async function readQueue(db: ScoreWorkerClient, season: number): Promise<QueueRow[]> {
   return pageAll<QueueRow>((from, to) =>
     db.from('score_fanout').select('week, player_id, enqueued_at, claimed_at, deferred_until', { count: 'exact' }).eq('season', season).order('week').order('player_id').range(from, to),
@@ -764,6 +829,8 @@ export async function reconcileSeason(deps: ReconcileDeps, opts: ReconcileOption
   // CALENDAR (season-wide, F228 / F238 / Q37's shape).
   const calendar = await readCalendarRows(db, season)
   findings.push(...calendarFindings(calendar.weeks, calendar.games, now))
+  const finals = finalGamesByWeek(calendar.weeks, calendar.games)
+  findings.push(...teamStatsMissing(finals, await readTeamLines(db, season, [...finals.keys()])))
   const weekByNumber = new Map(calendar.weeks.map((w) => [w.week, w]))
 
   // THE QUEUE (season-wide; per-week, per-player stamps). A stuck row is
