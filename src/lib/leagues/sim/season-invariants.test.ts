@@ -1090,6 +1090,10 @@ describe('classifyReconcileAlert — what a run may lawfully NOT count as a prob
     ).toBeNull()
   })
 
+  it('team_stats_missing is lawful here: the sim publishes lines for eighteen players, not a whole slate (D857)', () => {
+    expect(classifyReconcileAlert({ kind: 'team_stats_missing', week: 1, message: 'x' }, ctx)).toContain('eighteen players')
+  })
+
   it('every other kind is UNCLASSIFIED — the default must stay a finding', () => {
     for (const kind of ['drift', 'twr_mirror_drift', 'pool_mirror_broken', 'something_new']) {
       expect(classifyReconcileAlert({ kind, message: 'x' }, ctx), kind).toBeNull()

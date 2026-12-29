@@ -1031,6 +1031,11 @@ export function classifyReconcileAlert(
       return [...ctx.postponedGameIds].some((id) => finding.message.includes(id))
         ? 'the game is postponed out of the week by the scenario (E43) — a postponed game never goes final here'
         : null
+    case 'team_stats_missing':
+      // D857: the §23.6 world publishes lines for eighteen players, so a club
+      // of the slate can lawfully have none. An ingest that wrote nothing is
+      // the evidence gate's own check (ZERO player_stats rows).
+      return 'the §23.6 world publishes lines for eighteen players — a club none of them plays for has no stats'
     default:
       return null
   }

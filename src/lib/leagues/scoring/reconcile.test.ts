@@ -14,12 +14,14 @@ import {
   type CalendarWeekRow,
   type CellContext,
   classifyCell,
+  finalGamesByWeek,
   GAME_LATE_MS,
   inWeekGames,
   queueFindings,
   renderFindings,
   sameScore,
   STALE_QUEUE_MS,
+  teamStatsMissing,
   weekHeldHolds,
 } from './reconcile'
 import type { TeamWeekScore } from './score-week-worker'
@@ -270,6 +272,32 @@ describe('calendarFindings — F228 / F238 / Q37’s shape', () => {
     expect(past[0].detail).toMatchObject({ game_id: 'x', past_correction_window: true })
     const noWindow = calendarFindings([{ ...WEEKS[0], correction_window_ends_at: null }], games, new Date('2026-12-01T00:00:00.000Z'))
     expect(noWindow.map((f) => [f.kind, f.severity])).toEqual([['game_not_final_late', 'warn']])
+  })
+})
+
+describe('teamStatsMissing — a finished game where a whole NFL team has no player stats (D857)', () => {
+  const KICK = '2026-09-13T17:00:00.000Z'
+  const line = (week: number, player_id: string, t: string | null) => ({ week, player_id, team: t })
+  const run = (games: CalendarGameRow[], lines: Array<ReturnType<typeof line>>) => teamStatsMissing(finalGamesByWeek(WEEKS, games), lines)
+
+  it('one alert naming the team; the other team, with one player line, is not named', () => {
+    const out = run([g('a', 1, KICK, 'final')], [line(1, 'p1', 'NE')])
+    expect(out.map((f) => [f.kind, f.severity, f.week, (f.detail as { team: string }).team])).toEqual([['team_stats_missing', 'alert', 1, 'SEA']])
+    expect(out[0].player_id).toBeUndefined()
+  })
+
+  it('one player line is enough — a team-mate with no line is never a finding', () => {
+    expect(run([g('a', 1, KICK, 'final')], [line(1, 'p1', 'NE'), line(1, 'p2', 'SEA')])).toEqual([])
+  })
+
+  it('a D/ST line alone does not count as the team having player stats, nor does a line from another week or with no team', () => {
+    const lines = [line(1, 'p1', 'NE'), line(1, 'SEA', 'SEA'), line(2, 'p2', 'SEA'), line(1, 'p3', null)]
+    expect(run([g('a', 1, KICK, 'final')], lines).map((f) => (f.detail as { team: string }).team)).toEqual(['SEA'])
+  })
+
+  it('only a FINAL game of the week is judged: scheduled, live, postponed and cancelled games are not', () => {
+    const open = ['scheduled', 'live', 'postponed'].map((s) => g(s, 1, KICK, s))
+    expect(run([...open, { ...g('x', 1, KICK, 'final'), operator_hold: 'cancelled' }], [])).toEqual([])
   })
 })
 
