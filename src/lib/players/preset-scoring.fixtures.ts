@@ -99,8 +99,22 @@ export function fakeSupabase(tables: Record<string, readonly Row[]>): SupabaseCl
     from(table: string) {
       let rows: readonly Row[] = tables[table] ?? []
       let columns: string[] | null = null
+      const sorts: { column: string; sign: 1 | -1 }[] = []
+      let max = Infinity
+      const inOrder = () =>
+        [...rows].sort((a, b) => {
+          for (const { column, sign } of sorts) {
+            const [x, y] = [a[column] ?? null, b[column] ?? null]
+            if (x === y) continue
+            // Nulls last both ways, as every read here asks.
+            if (x === null) return 1
+            if (y === null) return -1
+            return x < y ? -sign : sign
+          }
+          return 0
+        })
       const project = () =>
-        rows.map((row) => (columns ? Object.fromEntries(columns.filter((c) => c in row).map((c) => [c, row[c]])) : row))
+        inOrder().slice(0, max).map((row) => (columns ? Object.fromEntries(columns.filter((c) => c in row).map((c) => [c, row[c]])) : row))
       const query = {
         select(selected: string) {
           columns = selected === '*' ? null : selected.split(',').map((c) => c.trim())
@@ -130,10 +144,33 @@ export function fakeSupabase(tables: Record<string, readonly Row[]>): SupabaseCl
           rows = rows.filter((row) => Number(row[column]) >= value)
           return query
         },
-        or: () => query,
-        order: () => query,
+        lte(column: string, value: number) {
+          rows = rows.filter((row) => row[column] !== null && row[column] !== undefined && Number(row[column]) <= value)
+          return query
+        },
+        or(filters: string) {
+          const tests = filters.split(',').map((filter) => {
+            const [column, op, value] = filter.split('.') as [string, string, string]
+            return (row: Row) => {
+              const cell = row[column] ?? null
+              if (op === 'is' && value === 'null') return cell === null
+              if (op === 'neq') return cell !== null && String(cell) !== value
+              if (op === 'lte') return cell !== null && Number(cell) <= Number(value)
+              throw new Error(`fakeSupabase: or() can't read "${filter}"`)
+            }
+          })
+          rows = rows.filter((row) => tests.some((test) => test(row)))
+          return query
+        },
+        order(column: string, opts: { ascending?: boolean } = {}) {
+          sorts.push({ column, sign: opts.ascending === false ? -1 : 1 })
+          return query
+        },
         range: () => query,
-        limit: () => query,
+        limit(count: number) {
+          max = count
+          return query
+        },
         maybeSingle: async () => ({ data: project()[0] ?? null, error: null }),
         then<T>(resolve: (value: { data: Row[]; error: null; count: number }) => T) {
           return Promise.resolve({ data: project(), error: null, count: rows.length }).then(resolve)

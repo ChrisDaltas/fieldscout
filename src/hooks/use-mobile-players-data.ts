@@ -11,6 +11,7 @@ import { poolValueKeys } from '@/hooks/use-pool-values'
 import { sendLeagueAction } from '@/lib/leagues/api/client-fetch'
 import type { PoolPlayerValue, PoolValues } from '@/lib/leagues/api/pool-values-service'
 import { playerNameFilter } from '@/lib/players/name-search'
+import { REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { pageAll, type PageResponse } from '@/lib/supabase/page-all'
 
@@ -149,7 +150,7 @@ export function useMobilePlayerLines(scope: LinesScope | null, ids: readonly str
         chunk(sorted, LINE_CHUNK).map((ids) =>
           pageAll<LineRow>((from, to) => {
             let q = supabase.from('player_stats').select(LINE_SELECT, { count: 'exact' }).in('player_id', ids).eq('season', s.season).not('week', 'is', null)
-            if ('week' in s) q = q.eq('week', s.week)
+            q = 'week' in s ? q.eq('week', s.week) : q.lte('week', REGULAR_SEASON_WEEKS)
             if ('beforeWeek' in s) q = q.lt('week', s.beforeWeek)
             return q
               .order('player_id', { ascending: true })

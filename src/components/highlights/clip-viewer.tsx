@@ -20,7 +20,13 @@ import { useClipRoll } from './use-clip-roll'
 
 /** The desktop viewer: the clip large on the left, who it is and what's next
  *  on the right. A modal, so it floats and keeps its shadow. */
-export function ClipViewer({ list, onClose }: { list: ViewerList; onClose: () => void }) {
+export function ClipViewer({ list, onClose, playerLinks = true }: {
+  list: ViewerList
+  onClose: () => void
+  /** Off on his own page, which already is where these lead, and where a
+   *  signed-out visitor would only meet a sign-in. */
+  playerLinks?: boolean
+}) {
   const root = useRef<HTMLDivElement>(null)
   const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
   return (
@@ -38,7 +44,7 @@ export function ClipViewer({ list, onClose }: { list: ViewerList; onClose: () =>
         }}
         data-clip-viewer
       >
-        <Viewer rootRef={root} list={list} onClose={onClose} />
+        <Viewer rootRef={root} list={list} onClose={onClose} playerLinks={playerLinks} />
       </DialogContent>
     </Dialog>
   )
@@ -46,7 +52,17 @@ export function ClipViewer({ list, onClose }: { list: ViewerList; onClose: () =>
 
 /** `rootRef` holds everything and takes the focus, so the keys work wherever
  *  the focus is. */
-function Viewer({ rootRef: root, list, onClose }: { rootRef: React.RefObject<HTMLDivElement | null>; list: ViewerList; onClose: () => void }) {
+function Viewer({
+  rootRef: root,
+  list,
+  onClose,
+  playerLinks,
+}: {
+  rootRef: React.RefObject<HTMLDivElement | null>
+  list: ViewerList
+  onClose: () => void
+  playerLinks: boolean
+}) {
   const roll = useClipRoll(list.clips, list.start)
   const { state, clip, count } = roll
 
@@ -80,7 +96,7 @@ function Viewer({ rootRef: root, list, onClose }: { rootRef: React.RefObject<HTM
               <Icon name="close" />
             </Button>
           </div>
-          <About clip={clip} onLeave={onClose} />
+          <About clip={clip} onLeave={onClose} playerLinks={playerLinks} />
           <div className="flex items-center gap-1.5">
             <Button size="icon" onClick={roll.previous} disabled={!state.hasPrevious} aria-label="Previous clip">
               <Icon name="arrow-prev" />
@@ -117,7 +133,7 @@ function Viewer({ rootRef: root, list, onClose }: { rootRef: React.RefObject<HTM
  *  keeps its click to itself, so it is caught on the way down, and the close
  *  waits until his card has opened. The height holds the buttons below still
  *  as the clips change. */
-function About({ clip, onLeave }: { clip: HighlightClip; onLeave: () => void }) {
+function About({ clip, onLeave, playerLinks }: { clip: HighlightClip; onLeave: () => void; playerLinks: boolean }) {
   const player = clip.featured
   const facts = [
     player ? [player.position, player.team].filter(Boolean).join(' · ') : null,
@@ -127,7 +143,13 @@ function About({ clip, onLeave }: { clip: HighlightClip; onLeave: () => void }) 
   const title = clipTitle(clip.title)
   return (
     <div className="flex min-h-[110px] flex-col gap-2.5">
-      {player && (
+      {player && !playerLinks && (
+        <div>
+          <p className="truncate text-[15px] font-bold leading-[19px] tracking-[-0.02em] text-ink">{player.name}</p>
+          <p className="fs-num truncate text-[11px] font-medium leading-4 text-n-3">{facts.join(' · ')}</p>
+        </div>
+      )}
+      {player && playerLinks && (
         <div className="flex items-center gap-2.5" onClickCapture={() => setTimeout(onLeave)}>
           <PlayerFace playerId={player.id} name={player.name} position={player.position} team={player.team} headshotUrl={player.headshotUrl} size={40} />
           <div className="min-w-0 flex-1">
@@ -141,7 +163,7 @@ function About({ clip, onLeave }: { clip: HighlightClip; onLeave: () => void }) 
       <DialogTitle className="line-clamp-2 min-h-[34px] text-[13px] font-semibold leading-[17px] tracking-[-0.01em]">{title}</DialogTitle>
       <DialogDescription className="flex items-center gap-2 text-[11px] leading-4">
         <span className="min-w-0 truncate">{player ? clip.sourceLabel : [clip.sourceLabel, ...facts].join(' · ')}</span>
-        {player && (
+        {player && playerLinks && (
           <Link
             href={playerHighlightsHref(player.id)}
             onClick={() => {

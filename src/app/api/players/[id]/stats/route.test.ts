@@ -46,6 +46,14 @@ beforeEach(() => {
 })
 
 describe('/api/players/[id]/stats', () => {
+  it('a playoff week is in no total, no game count and no game log', async () => {
+    const line = (season: number, week: number) => storedGame('WR1', season, week, { rec: 5, rec_yd: 100 })
+    const data = await card(playerRow('WR1', 'WR'), [line(2025, 18), line(2025, 19), line(2026, 18), line(2026, 19)])
+    expect(data.seasons.last).toMatchObject({ gamesPlayed: 1, totals: { receiving_yards: 100 }, fantasy: { ppr: 15, standard: 10 } })
+    expect(data.seasons.current).toMatchObject({ gamesPlayed: 1, fantasy: { ppr: 15 } })
+    expect(data.gameLog.map((g) => g.week)).toEqual([18])
+  })
+
   it('a kicker: season 21 (Bass 13 + Boswell 8), pace 178.5, one number under both scorings', async () => {
     const data = await card(playerRow('K1', 'K'), [storedGame('K1', 2026, 1, BASS_2026_WK1), storedGame('K1', 2026, 8, BOSWELL_2026_WK8)])
     expect(data.seasons.current).toMatchObject({ gamesPlayed: 2, fantasy: { ppr: 21, standard: 21 } })

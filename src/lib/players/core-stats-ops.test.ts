@@ -6,6 +6,8 @@ import {
   choiceValue,
   completedGames,
   competitionRanks,
+  heldFromBeforeSignIn,
+  playerCoreStatsKey,
   coreStatsQuery,
   coreTiles,
   type CoreStatsPayload,
@@ -22,6 +24,21 @@ import { systemRules } from './core-stats-service'
 
 const player = { position: 'WR' }
 
+describe('who holds which copy', () => {
+  it('only a signed-in viewer holding the signed-out copy reads again', () => {
+    expect(heldFromBeforeSignIn(true, 'sign_in')).toBe(true)
+    // Signed in from the start: one read. Signed out, or nothing read yet: none extra.
+    expect(heldFromBeforeSignIn(true, 'on')).toBe(false)
+    expect(heldFromBeforeSignIn(false, 'sign_in')).toBe(false)
+    expect(heldFromBeforeSignIn(true, undefined)).toBe(false)
+  })
+
+  it('the key a server seeds is the key the browser reads', () => {
+    expect(playerCoreStatsKey('p1', { kind: 'system', system: 'ppr' })).toEqual(['player-core-stats', 'p1', 'ppr'])
+    expect(playerCoreStatsKey('p1', { kind: 'league', leagueId: 'L1' })).toEqual(['player-core-stats', 'p1', 'league:L1'])
+  })
+})
+
 function payload(over: Partial<CoreStatsPayload> = {}): CoreStatsPayload {
   return {
     basis: { kind: 'system', system: 'espn_standard' },
@@ -31,6 +48,7 @@ function payload(over: Partial<CoreStatsPayload> = {}): CoreStatsPayload {
     games: 4,
     avg_points: 21.15,
     projected_points: 17.3,
+    projections: 'on',
     pos_rank: 12,
     overall_rank: 31,
     weekly: [],
@@ -200,7 +218,7 @@ describe('core stats — 0.25 PPR (gap list §3 #18: the phone chip)', () => {
 describe('core stats — the strip (D486(12))', () => {
   it('five tiles, in the waiver order — SOS and bye live elsewhere (each fact once)', () => {
     expect(coreTiles(payload(), player).map((t) => [t.key, t.value])).toEqual([
-      ['pos-rank', 'WR 12'],
+      ['pos-rank', 'WR12'],
       ['overall-rank', '#31'],
       ['avg', '21.1'],
       ['total', '84.6'],

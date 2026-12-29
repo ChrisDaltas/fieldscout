@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import {
   AuthError,
@@ -12,6 +12,7 @@ import {
   AuthSwitchLink,
 } from '@/components/landing/auth-modal'
 import { createBrowserClient } from '@/lib/supabase/client'
+import { rememberAfterSignUp, withRedirect } from '@/utils/after-sign-up'
 
 /** Create-account modal over the landing page (`/signup`; see AuthModal). */
 export function SignUpModal() {
@@ -23,6 +24,9 @@ export function SignUpModal() {
   const [error, setError] = useState<string | null>(null)
   const [isLoading, setIsLoading] = useState(false)
   const [emailSent, setEmailSent] = useState(false)
+  // Read from the address after mount: this page is built ahead of time.
+  const [redirect, setRedirect] = useState<string | null>(null)
+  useEffect(() => setRedirect(new URLSearchParams(window.location.search).get('redirect')), [])
 
   const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -54,6 +58,7 @@ export function SignUpModal() {
       return
     }
 
+    rememberAfterSignUp(redirect)
     setEmailSent(true)
     setIsLoading(false)
   }
@@ -117,7 +122,7 @@ export function SignUpModal() {
         />
         <AuthSubmit busy={isLoading} label="Create account" busyLabel="Creating account…" />
         <AuthFooter>
-          Already have an account? <AuthSwitchLink href="/login">Sign in</AuthSwitchLink>
+          Already have an account? <AuthSwitchLink href={withRedirect('/login', redirect)}>Sign in</AuthSwitchLink>
         </AuthFooter>
       </form>
     </AuthModal>

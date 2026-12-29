@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import {
   Table,
@@ -13,11 +13,14 @@ import {
 import { Segment, SegmentItem } from '@/components/ui/tabs'
 import type {
   GameLogRow,
+  PlayedSeason,
   PlayerStatsPlayer,
   PlayerStatsResponse,
-  SeasonBlock,
+  ProjectedSeason,
   StatTotals,
 } from '@/hooks/use-player-stats'
+import { statusChip } from '@/components/players/player-detail-header'
+import { formatAge, formatHeight } from '@/components/players/player-page-ops'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 
@@ -30,10 +33,24 @@ const pointsText = (value: number | null) => (value === null ? '–' : value.toF
 // Stats — the three season cards with a Fantasy / NFL toggle
 // =============================================================================
 
-export function StatsPanel({ data }: { data: PlayerStatsResponse }) {
-  const [view, setView] = useState<View>('fantasy')
+/** Which season cards have something in them. */
+export function seasonsWithNumbers({ current, last, projection }: PlayerStatsResponse['seasons']) {
+  const projected = {
+    pace: current.gamesPlayed > 0,
+    last_season: last.gamesPlayed > 0,
+    projections: !!projection.fantasy.ppr || !!projection.fantasy.standard,
+  }
+  return { current: current.gamesPlayed > 0, projection: projected[projection.basis], last: last.gamesPlayed > 0 }
+}
+
+/** On his page (`onPage`) it opens on his NFL stats, since the career table
+ *  above has the points, and leaves out a season with nothing in it. */
+export function StatsPanel({ data, onPage = false }: { data: PlayerStatsResponse; onPage?: boolean }) {
+  const [view, setView] = useState<View>(onPage ? 'nfl' : 'fantasy')
   const { current, last, projection } = data.seasons
   const position = data.player.position
+  const has = seasonsWithNumbers(data.seasons)
+  const show = (key: keyof typeof has, card: ReactNode) => (!onPage || has[key]) && card
 
   return (
     <div className="space-y-4">
@@ -41,25 +58,9 @@ export function StatsPanel({ data }: { data: PlayerStatsResponse }) {
         <ViewToggle view={view} onChange={setView} />
       </div>
       <div className="grid gap-3 md:grid-cols-3">
-        <SeasonCard
-          label={`${current.season} season`}
-          season={current}
-          view={view}
-          position={position}
-        />
-        <SeasonCard
-          label={`${projection.season} projected`}
-          season={projection}
-          view={view}
-          position={position}
-          muted
-        />
-        <SeasonCard
-          label={`${last.season} season`}
-          season={last}
-          view={view}
-          position={position}
-        />
+        {show('current', <SeasonCard label={`${current.season} season`} season={current} view={view} position={position} />)}
+        {show('projection', <SeasonCard label={`${projection.season} projected`} season={projection} view={view} position={position} />)}
+        {show('last', <SeasonCard label={`${last.season} season`} season={last} view={view} position={position} />)}
       </div>
     </div>
   )
@@ -189,69 +190,50 @@ function NflGameLog({ rows, position }: { rows: GameLogRow[]; position: string }
 // Bio
 // =============================================================================
 
-export function BioPanel({ player }: { player: PlayerStatsPlayer }) {
+/**
+ * His profile facts. The card shows every one, with a dash for what we don't
+ * have. `onPage` (his page) shows only what is on file, leaves out a status its
+ * header already carries, and adds his 40-yard dash time (`forty`).
+ */
+export function BioPanel({
+  player,
+  today = new Date(),
+  onPage = false,
+  forty,
+}: {
+  player: PlayerStatsPlayer
+  today?: Date
+  onPage?: boolean
+  forty?: number
+}) {
   // No draft data ≠ undrafted in this dataset — show "—" rather than guessing.
-  const draft =
-    player.draft_year != null
-      ? `${player.draft_year}${
-          player.draft_round != null
-            ? ` · Rd ${player.draft_round}${
-                player.draft_pick != null ? `, Pick ${player.draft_pick}` : ''
-              }`
-            : ''
-        }`
-      : '—'
-
-  const facts: { label: string; value: string }[] = [
+  const pick = player.draft_pick != null ? `, Pick ${player.draft_pick}` : ''
+  const round = player.draft_round != null ? ` · Rd ${player.draft_round}${pick}` : ''
+  const facts: { label: string; value: string | null }[] = [
     { label: 'Height', value: formatHeight(player.height) },
-    { label: 'Weight', value: player.weight != null ? `${player.weight} lb` : '—' },
-    { label: 'Age', value: formatAge(player.birth_date) },
-    { label: 'College', value: player.college ?? '—' },
-    { label: 'Drafted', value: draft },
-    {
-      label: 'Experience',
-      value:
-        player.experience_years > 0 ? `${player.experience_years} yr` : 'Rookie',
-    },
-    {
-      label: 'Jersey',
-      value: player.jersey_number != null ? `#${player.jersey_number}` : '—',
-    },
-    { label: 'Status', value: player.status ?? '—' },
-    {
-      label: 'Bye week',
-      value: player.bye_week != null ? `Week ${player.bye_week}` : '—',
-    },
+    { label: 'Weight', value: player.weight != null ? `${player.weight} lb` : null },
+    { label: 'Age', value: formatAge(player.birth_date, today) },
+    { label: 'College', value: player.college },
+    { label: 'Drafted', value: player.draft_year != null ? `${player.draft_year}${round}` : null },
+    { label: 'Experience', value: player.experience_years > 0 ? `${player.experience_years} yr` : 'Rookie' },
+    { label: 'Jersey', value: player.jersey_number != null ? `#${player.jersey_number}` : null },
+    { label: 'Status', value: player.status },
+    { label: 'Bye week', value: player.bye_week != null ? `Week ${player.bye_week}` : null },
   ]
-
+  const isDefense = player.position === 'DEF' || player.position === 'DST'
+  if (onPage && forty !== undefined) facts.push({ label: '40 time', value: `${forty.toFixed(2)}s` })
+  const inHeader = player.status === 'Active' || statusChip(player.status) !== undefined
+  const shown = onPage
+    ? facts.filter((f) => f.value !== null && !(f.label === 'Status' && inHeader) && !(isDefense && f.label === 'Experience'))
+    : facts
+  if (shown.length === 0) return <p className="text-[11px] font-medium text-n-6">Nothing on file yet.</p>
   return (
-    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-      {facts.map((f) => (
-        <Stat key={f.label} label={f.label} value={f.value} />
+    <div className={cn('grid grid-cols-2 gap-2', onPage ? 'sm:grid-cols-4' : 'sm:grid-cols-3')} data-player-bio>
+      {shown.map((f) => (
+        <Stat key={f.label} label={f.label} value={f.value ?? '—'} />
       ))}
     </div>
   )
-}
-
-/** The sync stores height as total inches in a string (e.g. "74" → 6'2"). */
-function formatHeight(height: string | null): string {
-  if (!height) return '—'
-  const inches = Number(height)
-  if (!Number.isFinite(inches) || inches <= 0) return height
-  return `${Math.floor(inches / 12)}'${inches % 12}"`
-}
-
-function formatAge(birthDate: string | null): string {
-  if (!birthDate) return '—'
-  const born = new Date(birthDate)
-  if (Number.isNaN(born.getTime())) return '—'
-  const now = new Date()
-  let age = now.getFullYear() - born.getFullYear()
-  const beforeBirthday =
-    now.getMonth() < born.getMonth() ||
-    (now.getMonth() === born.getMonth() && now.getDate() < born.getDate())
-  if (beforeBirthday) age -= 1
-  return String(age)
 }
 
 // =============================================================================
@@ -263,14 +245,13 @@ export function SeasonCard({
   season,
   view,
   position,
-  muted,
 }: {
   label: string
-  season: SeasonBlock
+  season: PlayedSeason | ProjectedSeason
   view: View
   position: string
-  muted?: boolean
 }) {
+  const basis = 'basis' in season ? season.basis : null
   return (
     <div
       className={cn(
@@ -281,44 +262,46 @@ export function SeasonCard({
     >
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <p className="fs-overline text-n-3">{label}</p>
-        {season.basis === 'last_season' && (
+        {basis === 'last_season' && (
           <span className="fs-num text-[10px] font-medium text-n-3">
             basis: {season.season - 1}
           </span>
         )}
-        {season.basis === 'projections' && (
+        {basis === 'projections' && (
           <span className="fs-num text-[10px] font-medium text-n-3">
             basis: projections
           </span>
         )}
       </div>
       {view === 'fantasy' ? (
-        <FantasyBlock season={season} projected={muted} />
+        <FantasyBlock season={season} />
       ) : (
         <NflBlock totals={season.totals} position={position} />
       )}
-      <p className="mt-3 text-[10px] font-medium text-n-3">
-        <span className="fs-num">{season.gamesPlayed}</span> game
-        {season.gamesPlayed === 1 ? '' : 's'}
-      </p>
+      {'gamesPlayed' in season && (
+        <p className="mt-3 text-[10px] font-medium text-n-3">
+          <span className="fs-num">{season.gamesPlayed}</span> game
+          {season.gamesPlayed === 1 ? '' : 's'}
+        </p>
+      )}
     </div>
   )
 }
 
-function FantasyBlock({ season, projected = false }: { season: SeasonBlock; projected?: boolean }) {
+function FantasyBlock({ season }: { season: PlayedSeason | ProjectedSeason }) {
   const ppr = season.fantasy.ppr
-  const ppg = ppr === null ? null : season.gamesPlayed > 0 ? ppr / season.gamesPlayed : 0
+  const games = 'gamesPlayed' in season ? season.gamesPlayed : null
   return (
     <div className="space-y-2">
       <div className="flex items-baseline gap-2">
-        <span className={cn('fs-num text-[24px] font-bold leading-none', projected ? PROJ_TEXT : 'text-ink')}>
+        <span className={cn('fs-num text-[24px] font-bold leading-none', games === null ? PROJ_TEXT : 'text-ink')}>
           {pointsText(season.fantasy.ppr)}
         </span>
         <span className="text-[11px] font-semibold text-n-3">PPR</span>
       </div>
       <div className="grid grid-cols-2 gap-1.5">
         <Stat label="Standard" value={pointsText(season.fantasy.standard)} />
-        <Stat label="PPR / game" value={pointsText(ppg)} />
+        {games !== null && <Stat label="PPR / game" value={pointsText(ppr === null ? null : games > 0 ? ppr / games : 0)} />}
       </div>
     </div>
   )
@@ -376,7 +359,8 @@ function getNflFields(totals: StatTotals, position: string): StatField[] {
 }
 
 function NflBlock({ totals, position }: { totals: StatTotals; position: string }) {
-  const fields = getNflFields(totals, position)
+  // A projected line may lack a stat (no attempts, say): no 0 for it.
+  const fields = getNflFields(totals, position).filter((f) => (f.label === 'Comp / att' ? totals.pass_attempts : f.value) != null)
   return (
     <div className="grid grid-cols-2 gap-1.5">
       {fields.map((field) => (
@@ -386,7 +370,7 @@ function NflBlock({ totals, position }: { totals: StatTotals; position: string }
           value={
             field.label === 'Comp / att'
               ? `${totals.pass_completions ?? 0} / ${totals.pass_attempts ?? 0}`
-              : Number(field.value ?? 0).toLocaleString()
+              : Number(field.value ?? 0).toLocaleString('en-US')
           }
         />
       ))}
@@ -439,7 +423,7 @@ interface LogColumn {
   render: (stats: StatTotals) => string
 }
 
-const num = (v: number | null | undefined) => Number(v ?? 0).toLocaleString()
+const num = (v: number | null | undefined) => Number(v ?? 0).toLocaleString('en-US')
 
 /**
  * Weekly NFL stat columns by position — passing detail incl. CMP% and sacks

@@ -2,6 +2,8 @@
 
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
+import { playerStatsKeys } from '@/lib/players/player-stats-keys'
+
 // ---------------------------------------------------------------------------
 // Response shape of /api/players/[id]/stats. The stat key list mirrors the
 // columns that route selects, not the full PlayerStat row.
@@ -32,11 +34,18 @@ export interface StatTotals {
 
 export interface SeasonBlock {
   season: number
-  gamesPlayed: number
   totals: StatTotals
   /** Null: a K or D/ST with no scored game, or no stored projection. A dash. */
   fantasy: { ppr: number | null; standard: number | null }
-  basis?: 'pace' | 'projections' | 'last_season'
+}
+
+export interface PlayedSeason extends SeasonBlock {
+  gamesPlayed: number
+}
+
+/** A whole season's worth: it has no games count. */
+export interface ProjectedSeason extends SeasonBlock {
+  basis: 'pace' | 'projections' | 'last_season'
 }
 
 export interface GameLogRow {
@@ -78,13 +87,11 @@ export interface PlayerStatsPlayer {
 
 export interface PlayerStatsResponse {
   player: PlayerStatsPlayer
-  seasons: { current: SeasonBlock; last: SeasonBlock; projection: SeasonBlock }
+  seasons: { current: PlayedSeason; last: PlayedSeason; projection: ProjectedSeason }
   gameLog: GameLogRow[]
 }
 
-export const playerStatsKeys = {
-  detail: (id: string) => ['players', 'stats', id] as const,
-}
+export { playerStatsKeys }
 
 /** The player card's read — shared with the read-ahead (`use-warm-players`). */
 export function playerStatsQuery(playerId: string) {

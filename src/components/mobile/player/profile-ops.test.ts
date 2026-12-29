@@ -85,6 +85,7 @@ function core(over: Partial<CoreStatsPayload> = {}): CoreStatsPayload {
     games: 4,
     avg_points: 13.75,
     projected_points: 15.2,
+    projections: 'on',
     pos_rank: 24,
     overall_rank: 60,
     weekly: [],
@@ -392,6 +393,15 @@ describe('game log + career tables', () => {
     expect(t.rows[2]!.cells.every((c) => c.kind === 'dash')).toBe(true)
     expect(fptsTone(15.6, 'RB')).toBe('good')
     expect(fptsTone(9, 'RB')).toBe('bad')
+  })
+
+  it('career: every season on file, with its own past ranks', () => {
+    const many = [2025, 2024, 2023, 2022].map((season) => ({ season, week: 1, is_live: false, rush_yards: 50 }) as ProfileStatLine)
+    const pastRanks = new Map([[2022, { std: 5, ppr: 30 }]])
+    const t = careerTable({ currentSeason: 2026, position: 'RB', team: 'ATL', lines: many, core: core({}), system: 'espn_standard', pastRanks })
+    expect(t.rows.map((r) => r.k1)).toEqual(['2026', '2025', '2024', '2023', '2022'])
+    expect(t.rows[4]!.cells.slice(2, 4)).toEqual([{ value: '5', kind: 'good' }, { value: '30', kind: 'bad' }])
+    expect(t.rows[1]!.cells[2]!.kind).toBe('dash')
   })
 
   it('career: current season from core-stats, earlier seasons summed; team known for this season only', () => {

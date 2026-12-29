@@ -3,16 +3,14 @@
 import { useEffect, useState } from 'react'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { oprkPillClass } from '@/components/leagues/my-team-ops'
 import { LeagueAvailabilityRow, LeagueCardActions } from '@/components/players/player-card-actions'
 import { PlayerDetailActions, type PlayerListContext } from '@/components/players/player-detail-actions'
 import { PlayerDetailHeader } from '@/components/players/player-detail-header'
+import { GameLogPanel, StatsPanel } from '@/components/players/player-detail-panels'
 import { PlayerHighlightsSection } from '@/components/players/player-highlights-section'
 import { PlayerNewsPanel } from '@/components/players/player-news-panel'
-import { GameLogPanel, StatsPanel } from '@/components/players/player-detail-panels'
 import {
-  draftValueCells,
-  formatKickoff,
-  matchupBadge,
   oppCell,
   ordinal as ordinalShort,
   scheduleRows,
@@ -20,54 +18,42 @@ import {
   shortKickoff,
   thisWeek,
   type SeasonTableRow,
-  type ThisWeek,
 } from '@/components/players/player-page-ops'
-import { oprkPillClass } from '@/components/leagues/my-team-ops'
+import {
+  DraftValue,
+  KeyStatsPanel,
+  type ScoredStats,
+  ScoringPicker,
+  StatsStrip,
+  ThisWeekBlock,
+  useScoredStats,
+} from '@/components/players/player-view-parts'
+import { PROJ_TEXT } from '@/components/players/projected-points'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
 import { usePlayerClips } from '@/hooks/use-highlights'
 import { useLeague } from '@/hooks/use-league'
 import { useLeagues } from '@/hooks/use-leagues'
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
-import { usePlayerCoreStats } from '@/hooks/use-player-core-stats'
-import {
-  usePlayerStats,
-  type PlayerStatsPlayer,
-  type PlayerStatsResponse,
-} from '@/hooks/use-player-stats'
+import { usePlayerStats, type PlayerStatsPlayer, type PlayerStatsResponse } from '@/hooks/use-player-stats'
 import { featureFlags } from '@/lib/feature-flags'
-import { getNflTeam } from '@/lib/nfl-teams'
-import {
-  basisLabel,
-  choiceValue,
-  coreTiles,
-  type CoreStatsPayload,
-  decisionTiles,
-  MISSING,
-  valueTiles,
-  resolveChoice,
-  SCORING_CHOICE_STORAGE_KEY,
-  scoringOptions,
-  systemLabel,
-} from '@/lib/players/core-stats-ops'
-import { keyStats, type KeyStatTile } from '@/lib/players/key-stats-ops'
+import { decisionTiles } from '@/lib/players/core-stats-ops'
+import { keyStats } from '@/lib/players/key-stats-ops'
 import { CURRENT_SEASON } from '@/lib/stats/seasons'
-import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 /**
  * The player view (D486(13), Chris 2026-10-04: "Simple at first, but lets the
  * user quickly go advanced, has just what you need to make a quality
- * decision now"). One component for the modal and the deep-link page.
+ * decision now"): the pop-up, which `/app?player=` links and the draft room
+ * open. His own page is `PlayerPage`; the two share `player-view-parts`.
  */
 export function PlayerView({
   playerId,
   leagueId,
-  variant,
   listContext = null,
   onRemoved,
 }: {
@@ -77,9 +63,6 @@ export function PlayerView({
   listContext?: PlayerListContext | null
   /** After a successful remove — the modal closes (the player left the list). */
   onRemoved?: () => void
-  /** Only the modal remains (Chris 2026-10-04, "Player links open the
-   *  modal") — `/app/players/[id]` now redirects into it. */
-  variant: 'modal'
 }) {
   const { data, isLoading, error } = usePlayerStats(playerId)
   const openPlayerView = usePlayerModalStore((s) => s.openPlayerView)
@@ -106,7 +89,7 @@ export function PlayerView({
     )
   }
   return (
-    <div data-player-page={leagueId ? 'league' : 'global'} data-player-view={variant}>
+    <div data-player-page={leagueId ? 'league' : 'global'} data-player-view="modal">
       <PlayerBody data={data} leagueId={leagueId} goContext={goContext} listContext={listContext} onRemoved={onRemoved} />
     </div>
   )
@@ -120,55 +103,6 @@ function ReadAhead({ playerId, leagueId }: { playerId: string; leagueId: string 
   useDefenseSplits(CURRENT_SEASON)
   usePlayerClips(playerId)
   return null
-}
-
-function readStoredChoice(): string | null {
-  try {
-    return window.localStorage.getItem(SCORING_CHOICE_STORAGE_KEY)
-  } catch {
-    return null
-  }
-}
-
-function writeStoredChoice(v: string) {
-  try {
-    window.localStorage.setItem(SCORING_CHOICE_STORAGE_KEY, v)
-  } catch {
-    // Private window / blocked storage — the choice just isn't remembered.
-  }
-}
-
-/** The scoring choice (D486(11)) and the core-stats read under it — one
- *  read feeds the key numbers AND the season table, so they always agree. */
-function useScoredStats(playerId: string, leagueId: string | null) {
-  // R1501's fallback: a `?league=` the viewer can't read scores by default.
-  const league = useLeague(featureFlags.leagues && leagueId ? leagueId : undefined)
-  const leagueParam = leagueId && !league.isError ? leagueId : null
-  const leagues = useLeagues({ enabled: featureFlags.leagues })
-  const myLeagues = featureFlags.leagues ? (leagues.isError ? [] : (leagues.data ?? null)) : []
-  const [picked, setPicked] = useState<string | null>(null)
-  // Read at once (the view only ever draws in the browser), so the default
-  // scoring isn't read first and thrown away.
-  const [stored] = useState(readStoredChoice)
-  const choice = resolveChoice({ picked, leagueParam, stored, leagues: myLeagues })
-  const options = scoringOptions(myLeagues ?? [])
-  // The ?league= league shows as an option even before the list loads.
-  if (leagueParam && !options.some((o) => o.value === `league:${leagueParam}`)) {
-    options.push({ value: `league:${leagueParam}`, label: league.data?.league.name ?? 'This league' })
-  }
-  const stats = usePlayerCoreStats(playerId, choice)
-  const label = stats.data
-    ? basisLabel(stats.data.basis)
-    : stats.isError
-      ? 'Couldn’t load points'
-      : choice.kind === 'league'
-        ? `${options.find((o) => o.value === choiceValue(choice))?.label ?? 'League'} scoring`
-        : `${systemLabel(choice.system)} scoring`
-  const onPick = (v: string) => {
-    setPicked(v)
-    writeStoredChoice(v)
-  }
-  return { value: choiceValue(choice), options, onPick, stats, label }
 }
 
 export type SectionKey = 'stats' | 'highlights' | 'log' | 'news' | 'scoring' | 'value'
@@ -316,7 +250,7 @@ function DecisionLine({
   onBasis,
 }: {
   player: PlayerStatsPlayer
-  scored: ReturnType<typeof useScoredStats>
+  scored: ScoredStats
   onBasis: () => void
 }) {
   const tiles = decisionTiles(scored.stats.data ?? null, player)
@@ -331,145 +265,6 @@ function DecisionLine({
       >
         {scored.label}
       </button>
-    </div>
-  )
-}
-
-/** The decision numbers as v7 overview tiles — grey 14px-radius tiles, a
- *  10px label over a 19px value. */
-export function StatsStrip({ tiles, pending = false }: { tiles: ReturnType<typeof coreTiles>; pending?: boolean }) {
-  return (
-    <div className="grid grid-cols-3 gap-2.5" data-stats-strip>
-      {tiles.map((t) => (
-        <div
-          key={t.key}
-          className="flex min-w-0 flex-col gap-[3px] rounded-2xl bg-surface-sunken px-[15px] py-3.5"
-          data-core-tile={t.key}
-        >
-          <p className="truncate text-[10px] font-semibold text-n-3">{t.label}</p>
-          <p
-            className={cn(
-              'fs-num truncate text-[19px] font-bold leading-tight tracking-[-0.02em]',
-              t.value === '—' && 'text-n-6',
-              pending && 'animate-pulse',
-            )}
-          >
-            {t.value}
-          </p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/**
- * Key stats (D486(14)): about six compact, position-specific tiles — stored
- * or derived from stored fields, season to date over completed games. None
- * on file → the panel is omitted. `more` = the Full-stats extras.
- */
-export function KeyStatsPanel({ tiles, more = false }: { tiles: KeyStatTile[]; more?: boolean }) {
-  if (tiles.length === 0) return null
-  return (
-    <div data-key-stats={more ? 'more' : 'primary'}>
-      {!more && <h2 className="mb-[7px] text-[14px] font-bold tracking-[-0.015em]">Key stats · season</h2>}
-      <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
-        {tiles.map((t) => (
-          <div key={t.key} className="flex min-w-0 flex-col gap-0.5 rounded-xl bg-surface-sunken px-3 py-2.5" data-key-stat={t.key}>
-            <p className="truncate text-[10px] font-semibold text-n-3" title={t.label}>
-              {t.label}
-            </p>
-            <p className="fs-num truncate text-[15px] font-bold leading-tight tracking-[-0.015em]">{t.value}</p>
-          </div>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-/** The Scoring section: the D486(11) dropdown + its basis and avg notes. */
-function ScoringPicker({ scored }: { scored: ReturnType<typeof useScoredStats> }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-      <Select value={scored.value} onValueChange={scored.onPick}>
-        <SelectTrigger className="h-btn-md w-auto min-w-[170px] rounded-pill px-3" aria-label="Scoring" data-core-scoring>
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {scored.options.map((o) => (
-            <SelectItem key={o.value} value={o.value} data-core-scoring-option={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-      <p className="text-[10px] font-medium text-n-6" data-core-avg-note>
-        Avg of completed weeks
-      </p>
-    </div>
-  )
-}
-
-/** Draft & value: ADP · Auction $ · SOS · Total pts · Overall — present
- *  values only (a missing one is omitted, never "—"). */
-export function DraftValue({ player, stats }: { player: PlayerStatsPlayer; stats: CoreStatsPayload | null }) {
-  const cells = [
-    ...draftValueCells(player),
-    ...valueTiles(stats).filter((t) => t.value !== MISSING),
-  ]
-  if (cells.length === 0) return <p className="text-[11px] font-medium text-n-6">Nothing on file yet.</p>
-  return (
-    <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5" data-draft-value>
-      {cells.map((c) => (
-        <div key={c.key} className="flex flex-col gap-0.5 rounded-xl bg-surface-sunken px-3 py-2.5" data-draft-cell={c.key}>
-          <p className="text-[10px] font-semibold text-n-3">{c.label}</p>
-          <p className="fs-num text-[15px] font-bold leading-tight tracking-[-0.015em]">{c.value}</p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-/**
- * "This week" — the factual matchup (D486(12)): "@ SEA · Sun 1:05 PM ET"
- * and the matchup badge from `defense_position_splits` (OPRK, 1 = toughest;
- * My Team's chip tones). A bye says so. No rank → no badge, never invented.
- */
-export function ThisWeekBlock({ tw, position }: { tw: ThisWeek; position: string }) {
-  if (tw.kind === 'bye') {
-    return (
-      <div data-this-week="bye">
-        <p className="text-[10px] font-semibold text-n-6">This week · Wk {tw.week}</p>
-        <p className="mt-0.5 text-[15px] font-bold tracking-[-0.02em]" data-this-week-bye>
-          Bye week
-        </p>
-      </div>
-    )
-  }
-  const team = getNflTeam(tw.opp)
-  const kickoff = formatKickoff(tw.kickoff_at)
-  const badge = tw.oprk !== null ? matchupBadge(tw.oprk, tw.ranked, position) : null
-  const vs = tw.home ? 'vs' : '@'
-  return (
-    <div data-this-week="game">
-      <p className="text-[10px] font-semibold text-n-6">This week · Wk {tw.week}</p>
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-        <span className="text-[15px] font-bold tracking-[-0.02em]" title={team ? `${vs} ${team.city} ${team.name}` : undefined} data-this-week-opp>
-          {`${vs} ${tw.opp}`}
-        </span>
-        {kickoff && (
-          <span className="fs-num text-[11px] font-medium text-n-3" data-this-week-kickoff>
-            {`· ${kickoff}`}
-          </span>
-        )}
-        {badge && (
-          <span
-            className={cn('inline-flex h-[18px] items-center rounded-pill px-[7px] text-[10px] font-semibold', oprkPillClass(badge.tone))}
-            data-matchup-badge={badge.tone}
-          >
-            {badge.text}
-          </span>
-        )}
-      </div>
     </div>
   )
 }
@@ -572,7 +367,7 @@ function poolOf(player: PlayerStatsPlayer): PoolPlayer {
  * In a league: "Viewing in <League>" and that league's actions — the card's
  * own `LeagueCardActions` (+ / Drop / Propose trade, each closed door with
  * its reason). Outside one: "Your leagues" — the card's per-league rows,
- * each opening this page's league variant. Add to list rides along in both.
+ * each showing the pop-up in that league. Add to list rides along in both.
  * With the leagues release gated off only the list actions render.
  */
 export function ActionsColumn({

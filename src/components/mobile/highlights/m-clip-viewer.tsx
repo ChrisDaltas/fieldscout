@@ -24,7 +24,12 @@ import { attachViewerSwipe } from './viewer-swipe'
 const KEY = 'bg-white/[.16] bg-key-fill text-white shadow-key-fill transition-[background-color,transform] active:scale-[0.97] active:bg-white/[.28] disabled:opacity-35'
 
 /** The phone's viewer: full screen and black in both themes. */
-export function MClipViewer({ list, onClose }: { list: ViewerList; onClose: () => void }) {
+export function MClipViewer({ list, onClose, playerLinks = true }: {
+  list: ViewerList
+  onClose: () => void
+  /** Off on the public player page: they lead inside the app. */
+  playerLinks?: boolean
+}) {
   const root = useRef<HTMLDivElement>(null)
   const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
   const close = useBackCloses(onClose)
@@ -46,7 +51,7 @@ export function MClipViewer({ list, onClose }: { list: ViewerList; onClose: () =
           aria-describedby={undefined}
           data-clip-viewer
         >
-          <Viewer rootRef={root} list={list} onClose={close} onLeave={onClose} />
+          <Viewer rootRef={root} list={list} onClose={close} onLeave={onClose} playerLinks={playerLinks} />
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
@@ -63,11 +68,13 @@ export function Viewer({
   list,
   onClose,
   onLeave,
+  playerLinks = true,
 }: {
   rootRef: React.RefObject<HTMLDivElement | null>
   list: ViewerList
   onClose: () => void
   onLeave: () => void
+  playerLinks?: boolean
 }) {
   const roll = useClipRoll(list.clips, list.start)
   const { state, clip, count } = roll
@@ -131,7 +138,7 @@ export function Viewer({
               This clip couldn’t be played.
             </p>
           )}
-          <About clip={clip} position={`${state.index + 1} of ${count}`} onClose={onClose} onLeave={onLeave} />
+          <About clip={clip} position={`${state.index + 1} of ${count}`} onClose={onClose} onLeave={onLeave} playerLinks={playerLinks} />
         </div>
       </div>
     </div>
@@ -148,7 +155,19 @@ function RoundKey({ icon, label, onClick, disabled }: { icon: IconName; label: s
 
 /** Who and what the clip is. The height is the same for every clip, so the
  *  player above keeps its size. */
-function About({ clip, position, onClose, onLeave }: { clip: HighlightClip; position: string; onClose: () => void; onLeave: () => void }) {
+function About({
+  clip,
+  position,
+  onClose,
+  onLeave,
+  playerLinks,
+}: {
+  clip: HighlightClip
+  position: string
+  onClose: () => void
+  onLeave: () => void
+  playerLinks: boolean
+}) {
   const player = clip.featured
   // Opened from his own profile: it is right underneath, clips and all.
   const here = usePlayerModalStore((s) => s.target?.playerId === player?.id)
@@ -160,7 +179,15 @@ function About({ clip, position, onClose, onLeave }: { clip: HighlightClip; posi
   }
   return (
     <div className="flex min-h-[84px] flex-col gap-2">
-      {player && (
+      {player && !playerLinks && (
+        <div className="pl-1">
+          <p className="truncate text-[17px] font-bold leading-5 tracking-[-0.02em]">{player.name}</p>
+          <p className="truncate text-[12px] font-medium leading-4 text-white/70">
+            {[posLabel(player.position), player.team, week, points].filter(Boolean).join(' · ')}
+          </p>
+        </div>
+      )}
+      {player && playerLinks && (
         <div className="flex items-center gap-2">
           <button
             type="button"

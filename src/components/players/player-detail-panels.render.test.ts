@@ -6,9 +6,9 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import type { GameLogRow, PlayerStatsResponse, SeasonBlock } from '@/hooks/use-player-stats'
+import type { GameLogRow, PlayedSeason, PlayerStatsResponse, SeasonBlock } from '@/hooks/use-player-stats'
 
-import { GameLogPanel, StatsPanel, WeeklyPointsList } from './player-detail-panels'
+import { GameLogPanel, seasonsWithNumbers, StatsPanel, WeeklyPointsList } from './player-detail-panels'
 
 const game = (week: number, ppr: number | null, standard: number | null = ppr): GameLogRow => ({
   week,
@@ -18,7 +18,7 @@ const game = (week: number, ppr: number | null, standard: number | null = ppr): 
   fantasy: { ppr, standard },
 })
 
-const season = (fantasy: SeasonBlock['fantasy'], gamesPlayed: number): SeasonBlock => ({
+const season = (fantasy: SeasonBlock['fantasy'], gamesPlayed: number): PlayedSeason => ({
   season: 2026,
   gamesPlayed,
   totals: {} as SeasonBlock['totals'],
@@ -28,7 +28,7 @@ const season = (fantasy: SeasonBlock['fantasy'], gamesPlayed: number): SeasonBlo
 const response = (gameLog: GameLogRow[], fantasy: SeasonBlock['fantasy'], gamesPlayed: number): PlayerStatsResponse =>
   ({
     player: { position: 'DEF' },
-    seasons: { current: season(fantasy, gamesPlayed), last: season(fantasy, gamesPlayed), projection: season(fantasy, gamesPlayed) },
+    seasons: { current: season(fantasy, gamesPlayed), last: season(fantasy, gamesPlayed), projection: { season: 2026, totals: {}, fantasy, basis: gamesPlayed > 0 ? 'pace' : 'last_season' } },
     gameLog,
   }) as unknown as PlayerStatsResponse
 
@@ -61,5 +61,26 @@ describe('GameLogPanel and StatsPanel', () => {
     expect(html).toContain('–')
     expect(html).not.toContain('NaN')
     expect(html).not.toContain('0.0') // not even "PPR / game 0.0" beside the dash
+  })
+
+  it('a projection has no games count, so no games and no per-game number', () => {
+    const html = renderToStaticMarkup(createElement(StatsPanel, { data: response([], { ppr: 30, standard: 20 }, 2) }))
+    expect(html.split('PPR / game')).toHaveLength(3) // this season and last season
+    expect(html.match(/<\/span> games?/g)).toHaveLength(2)
+  })
+
+  it('on his page: his NFL stats first, and no card with nothing in it', () => {
+    const text = (data: PlayerStatsResponse) => renderToStaticMarkup(createElement(StatsPanel, { data, onPage: true }))
+    const both = text(response([], { ppr: 30, standard: 20 }, 2))
+    expect(both).toContain('2026 projected')
+    expect(both).not.toContain('PPR / game')
+    const data = response([], { ppr: 0, standard: 0 }, 0)
+    expect(text(data)).not.toContain('projected')
+    expect(text(data)).not.toContain('2026 season')
+    data.seasons.last = season({ ppr: 9, standard: 9 }, 3)
+    data.seasons.projection.basis = 'pace'
+    expect(seasonsWithNumbers(data.seasons)).toEqual({ current: false, projection: false, last: true })
+    data.seasons.projection.basis = 'last_season'
+    expect(seasonsWithNumbers(data.seasons).projection).toBe(true)
   })
 })

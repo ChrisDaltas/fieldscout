@@ -246,6 +246,51 @@ describe('a person’s phone screen is shareable: signed out, it opens the publi
   })
 })
 
+describe('a player’s two addresses: each visitor gets the one for them', () => {
+  const sentTo = async (url: string) => {
+    const res = await middleware(request(url))
+    expect(res.status, url).toBe(307)
+    const to = new URL(res.headers.get('location')!)
+    return to.pathname + to.search
+  }
+
+  it('signed out → the app’s page opens the public one, keeping the tab and dropping the rest', async () => {
+    expect(await sentTo('/app/players/p1')).toBe('/players/p1')
+    expect(await sentTo('/app/players/p1?league=L1&tab=log&x=1')).toBe('/players/p1?tab=log')
+    expect(await sentTo('/app/players/a%20b')).toBe('/players/a%20b')
+  })
+
+  it('signed in → the public page opens the app’s, keeping only the tab', async () => {
+    currentUser = { id: 'u1' }
+    expect(await sentTo('/players/p1')).toBe('/app/players/p1')
+    expect(await sentTo('/players/p1?tab=ranks&league=L1&utm_source=x')).toBe('/app/players/p1?tab=ranks')
+  })
+
+  it('each visitor’s own address is served', async () => {
+    expect((await middleware(request('/players/p1?tab=log'))).status).toBe(200)
+    currentUser = { id: 'u1' }
+    expect((await middleware(request('/app/players/p1?league=L1'))).status).toBe(200)
+  })
+
+  it('the players table and anything deeper still ask a signed-out visitor to sign in', async () => {
+    expect(await sentTo('/app/players')).toBe('/login?redirect=%2Fapp%2Fplayers')
+    expect(await sentTo('/app/players/p1/log')).toBe('/login?redirect=%2Fapp%2Fplayers%2Fp1%2Flog')
+  })
+
+  it('signed in, a deeper public path is left alone', async () => {
+    currentUser = { id: 'u1' }
+    expect((await middleware(request('/players/p1/log'))).status).toBe(200)
+  })
+
+  it('both redirects keep the cookies the request produced (D148(b))', async () => {
+    cookiesWritten = CLEARED
+    expect(authCookie(await middleware(request('/app/players/p1', 'sb-127-auth-token=base64-DEAD')))).toMatch(/^sb-127-auth-token=;/)
+    cookiesWritten = REFRESHED
+    currentUser = { id: 'u1' }
+    expect(authCookie(await middleware(request('/players/p1', 'sb-127-auth-token=base64-STALE')))).toContain('base64-REFRESHED')
+  })
+})
+
 describe('a list’s phone address is shareable: signed out, a public list opens its public page (audit lists-2)', () => {
   const LIST = '5d0c1a7e-3b2f-4c11-9e8a-0f1b2c3d4e5f'
 

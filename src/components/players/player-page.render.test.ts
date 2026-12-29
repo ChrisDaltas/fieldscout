@@ -1,14 +1,14 @@
 /**
- * The full player page (built to the Claude Design prototype's PlayerPage,
- * Chris 2026-10-04).
+ * The player pop-up and the pieces it shares with the player page (whose own
+ * tabs are in `player-page-tabs.render.test.ts`).
  *
  *  1. Hero: every field with a real source renders; a field without one is
  *     OMITTED (no "—" placeholder on the page; Pos rank has no source yet).
  *  2. Actions column per context: in a league "Viewing in <League>" + the
  *     card's own league actions; outside one "Your leagues" + the card's
  *     per-league rows. Add to list in both.
- *  3. Tabs: Overview / Stats / Schedule — no News (no source).
- *  4. Schedule rows + OPRK chip; the Scout AI read only on real data.
+ *  3. Schedule rows + OPRK chip, this week, the season table.
+ *  4. The calm default view: every section collapsed, News among them.
  */
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createElement, type ReactElement } from 'react'
@@ -49,22 +49,15 @@ import { PlayerHighlightsSection } from './player-highlights-section'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import {
-  ActionsColumn,
-  DraftValue,
-  PlayerBody,
-  SeasonTable,
-  SECTIONS,
-  SectionToggles,
-  StatsStrip,
-  ThisWeekBlock,
-} from './player-detail-page-view'
+import { ActionsColumn, PlayerBody, SeasonTable, SECTIONS, SectionToggles } from './player-detail-page-view'
+import { DraftValue, StatsStrip, ThisWeekBlock } from './player-view-parts'
 import {
   draftValueCells,
   identityParts,
   matchupBadge,
   nextScheduled,
   playerPageHref,
+  playerShareHref,
   scheduleRows,
   seasonTable,
   thisWeek,
@@ -108,10 +101,11 @@ function player(over: Partial<PlayerStatsPlayer> = {}): PlayerStatsPlayer {
   }
 }
 
-const SEASON = { season: 2026, gamesPlayed: 0, totals: {} as PlayerStatsResponse['seasons']['current']['totals'], fantasy: { ppr: 0, standard: 0 } }
+const BLOCK = { season: 2026, totals: {} as PlayerStatsResponse['seasons']['current']['totals'], fantasy: { ppr: 0, standard: 0 } }
+const SEASON = { ...BLOCK, gamesPlayed: 0 }
 const stats = (p: PlayerStatsPlayer): PlayerStatsResponse => ({
   player: p,
-  seasons: { current: SEASON, last: { ...SEASON, season: 2025 }, projection: SEASON },
+  seasons: { current: SEASON, last: { ...SEASON, season: 2025 }, projection: { ...BLOCK, basis: 'last_season' } },
   gameLog: [],
 })
 
@@ -216,9 +210,12 @@ describe('player page — actions reused per context', () => {
     expect(out).not.toContain('Viewing in')
   })
 
-  it('the share URL is Home with the modal open; the league variant carries &league=', () => {
-    expect(playerPageHref('p1')).toBe('/app?player=p1')
-    expect(playerPageHref('p1', 'L1')).toBe('/app?player=p1&league=L1')
+  it('his page inside the app carries the league; the link to share is the public page', () => {
+    expect(playerPageHref('p1')).toBe('/app/players/p1')
+    expect(playerPageHref('p1', 'L1')).toBe('/app/players/p1?league=L1')
+    expect(playerShareHref('p1')).toBe('/players/p1')
+    const actions = readFileSync(join(__dirname, 'player-detail-actions.tsx'), 'utf8')
+    expect(actions).toContain('${window.location.origin}${playerShareHref(player.id)}')
   })
 })
 
@@ -345,6 +342,7 @@ const PAYLOAD: CoreStatsPayload = {
   games: 4,
   avg_points: 21.15,
   projected_points: 17.3,
+  projections: 'on',
   pos_rank: 12,
   overall_rank: 31,
   box: { games: 0, totals: {} },
@@ -360,7 +358,7 @@ describe('player view — the decision line', () => {
     const out = html(createElement(StatsStrip, { tiles: decisionTiles(PAYLOAD, { position: 'RB' }) }))
     expect(count(out, 'data-stats-strip')).toBe(1)
     expect([...out.matchAll(/data-core-tile="([^"]+)"/g)].map((m) => m[1])).toEqual(['pos-rank', 'avg', 'proj'])
-    for (const v of ['RB 12', '21.1', '17.3']) expect(out).toContain(`>${v}</p>`)
+    for (const v of ['RB12', '21.1', '17.3']) expect(out).toContain(`>${v}</p>`)
     expect(out).not.toMatch(/SOS|Bye|Total|Overall/)
     expect(out).not.toMatch(/(^|\s)shadow-hard/)
   })
@@ -484,23 +482,14 @@ describe('player view — the calm default view + progressive disclosure (D486(1
     // Routed through openPlayer (always the card; behaviour pinned in use-open-player.test.ts).
     expect(src).toContain('useOpenPlayer')
     expect(src).not.toContain('usePlayerWindowsStore')
-    // …and the card's expand icon still opens the modal.
-    const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    expect(win).toMatch(/openPlayerView\(playerId, expandLeagueId, listContext\)/)
   })
 
-  it("More → 'Open player view' on the mini card closes the card first (R1507)", () => {
+  it("More → 'Open player page' on the mini card is the card's own Expand (R1507/R1508)", () => {
+    // What Expand does is pinned in player-window.expand.test.ts.
     const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    // The card hands its expand handler (closeWindow → openPlayerView) to the More item.
-    expect(win).toMatch(/onOpenPlayerView=\{handleExpand\}/)
-    expect(win).toMatch(/closeWindow\(playerId\)\s*\n\s*openPlayerView\(playerId, expandLeagueId, listContext\)/)
+    expect(win).toMatch(/onExpand=\{handleExpand\}/)
+    expect(win).toMatch(/onOpenPlayer=\{handleExpand\}/)
     const actions = readFileSync(join(__dirname, 'player-detail-actions.tsx'), 'utf8')
-    expect(actions).toMatch(/onOpenPlayerView \? onOpenPlayerView\(\) : openPlayerView\(player\.id\)/)
-  })
-
-  it("More → 'Open player view' keeps the card's league context, like Expand (R1508)", () => {
-    const win = readFileSync(join(__dirname, 'player-window.tsx'), 'utf8')
-    expect(win).toMatch(/expandLeagueId = context\.kind === 'league' \? context\.leagueId : null/)
-    expect(win).toMatch(/onOpenPlayerView=\{handleExpand\}/)
+    expect(actions).toMatch(/onOpenPlayer \? onOpenPlayer\(\) : router\.push\(playerPageHref\(player\.id\)\)/)
   })
 })

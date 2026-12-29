@@ -75,7 +75,7 @@ export function PlayerWindowsLayer() {
   return (
     <>
       {(loaded || wanted) && <PlayerWindowsContent windows={windows} mobile={mobile} />}
-      {/* `?player=` opens it (shared links, old /app/players/<id> URLs). */}
+      {/* `?player=` opens it (links shared before players had their own page). */}
       <Suspense fallback={null}>
         <PlayerModalUrlSync />
       </Suspense>

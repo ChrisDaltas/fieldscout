@@ -14,6 +14,7 @@ import {
   validateUsername,
 } from '@/lib/auth/username-contract'
 import { createBrowserClient } from '@/lib/supabase/client'
+import { takeAfterSignUp } from '@/utils/after-sign-up'
 
 
 export default function UsernamePage() {
@@ -36,7 +37,7 @@ export default function UsernamePage() {
         .eq('id', user.id)
         .maybeSingle()
       if (!cancelled && profile && !PLACEHOLDER_USERNAME_REGEX.test(profile.username)) {
-        router.replace('/app')
+        router.replace(takeAfterSignUp())
       }
     }
     gate()
@@ -129,7 +130,7 @@ export default function UsernamePage() {
 
       if (current && !PLACEHOLDER_USERNAME_REGEX.test(current.username)) {
         // Already chosen (e.g. a second tab) — nothing to do.
-        router.replace('/app')
+        router.replace(takeAfterSignUp())
         return
       }
 
@@ -150,7 +151,7 @@ export default function UsernamePage() {
       return
     }
 
-    router.push('/app')
+    router.push(takeAfterSignUp())
     router.refresh()
   }
 

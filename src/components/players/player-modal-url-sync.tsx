@@ -18,8 +18,8 @@ function playerViewParam(pathname: string, params: Pick<URLSearchParams, 'get'>)
 
 /**
  * `?player=<id>` (+ `&league=`) opens the player view modal on every `/app`
- * page except Highlights (`playerViewParam`) — the landing for
- * a shared link or an old `/app/players/<id>` URL (which redirects here).
+ * page except Highlights (`playerViewParam`), for links shared before a player
+ * had a page of his own (`/app/players/<id>`).
  * Closing the modal clears both params, leaving the page under it. A door
  * that left the page (`leavePlayerView`) already has its own navigation under
  * way, so the params go with the page.

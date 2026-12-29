@@ -23,6 +23,7 @@ import { featureFlags } from '@/lib/feature-flags'
 import { cn } from '@/lib/utils'
 import { useRailStore } from '@/stores/rail-store'
 import { useUIStore } from '@/stores/ui-store'
+import { signUpHref } from '@/utils/after-sign-up'
 
 interface TopNavProps {
   variant?: 'app' | 'guest'
@@ -41,6 +42,7 @@ interface TopNavProps {
  */
 export function TopNav({ variant = 'app' }: TopNavProps) {
   const { user } = useAuth()
+  const pathname = usePathname()
   const isSignedIn = Boolean(user)
   const showAppNav = isSignedIn && variant === 'app'
 
@@ -76,7 +78,7 @@ export function TopNav({ variant = 'app' }: TopNavProps) {
             <Link href="/login">Sign in</Link>
           </Button>
           <Button variant="blue" size="md" asChild>
-            <Link href="/signup">Sign up</Link>
+            <Link href={signUpHref(pathname)}>Sign up</Link>
           </Button>
         </div>
       )}

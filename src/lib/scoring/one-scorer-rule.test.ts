@@ -102,7 +102,7 @@ const WEIGHT_SOURCE_FILES: Record<string, string> = {
 }
 
 const TOTALS_SCORER_NAMED: Record<string, { count: number; why: string }> = {
-  'src/app/api/players/[id]/stats/route.ts': { count: 3, why: 'the import, then offense pace and projected stat lines, each stat paced before scoring' },
+  'src/lib/players/player-stats-service.ts': { count: 3, why: 'the import, then offense pace and projected stat lines, each stat paced before scoring' },
   'src/hooks/use-mobile-rankings-sources.ts': { count: 2, why: 'the import, then the 0.25 PPR pool, offense only, from the builder route season totals' },
   'src/lib/players/preset-scoring.ts': { count: 1, why: 'the definition' },
 }
@@ -110,7 +110,7 @@ const TOTALS_SCORER_NAMED: Record<string, { count: number; why: string }> = {
 const SYSTEM_RULES_NAMED: Record<string, { count: number; why: string }> = {
   'src/lib/players/core-stats-service.ts': { count: 3, why: 'the import, the re-export, then the player page in preset mode, with presetLines' },
   'src/lib/players/preset-scoring.ts': { count: 3, why: 'the definition and its two scorers' },
-  'src/lib/players/stats-cache.ts': { count: 2, why: 'the import, then the shared pool standings, with presetLines' },
+  'src/lib/players/stats-cache.ts': { count: 3, why: 'the import, then the shared pool standings of this season and of a past one, with presetLines' },
 }
 
 function sourceFiles(dir: string): string[] {

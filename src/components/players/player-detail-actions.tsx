@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 import { AddToListPopover } from '@/components/players/add-to-list-popover'
-import { playerPageHref } from '@/components/players/player-page-ops'
+import { playerPageHref, playerShareHref } from '@/components/players/player-page-ops'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -18,7 +18,6 @@ import { useRemovePlayer } from '@/hooks/use-lists'
 import type { PlayerStatsPlayer } from '@/hooks/use-player-stats'
 import { useToast } from '@/hooks/use-toast'
 import { getNflTeam } from '@/lib/nfl-teams'
-import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 export interface PlayerListContext {
   listId: string
@@ -38,16 +37,18 @@ interface PlayerDetailActionsProps {
   listContext?: PlayerListContext | null
   /** Signed-out contexts (guest big board): swap list actions for a signup CTA. */
   readOnly?: boolean
-  /** Hide "Open player view" when we're already in it (modal or deep link). */
+  /** Hide "Open player page" when he is already open in full. */
   onFullPage?: boolean
-  /** Called after a successful remove (e.g. to close the modal). */
+  /** Called after a successful remove (e.g. to close the card). */
   onRemoved?: () => void
   /**
-   * Overrides More → "Open player view". The mini card passes its own expand
+   * Overrides More → "Open player page". The mini card passes its own expand
    * handler so this item closes the card first and keeps its league context,
    * exactly like the expand icon (R1507/R1508).
    */
-  onOpenPlayerView?: () => void
+  onOpenPlayer?: () => void
+  /** That item's name, where it opens the pop-up instead (the draft room). */
+  openLabel?: string
 }
 
 /**
@@ -61,10 +62,10 @@ export function PlayerDetailActions({
   readOnly = false,
   onFullPage = false,
   onRemoved,
-  onOpenPlayerView,
+  onOpenPlayer,
+  openLabel = 'Open player page',
 }: PlayerDetailActionsProps) {
   const router = useRouter()
-  const openPlayerView = usePlayerModalStore((s) => s.openPlayerView)
   const { toast } = useToast()
   const removePlayer = useRemovePlayer(listContext?.listId ?? '')
 
@@ -90,7 +91,7 @@ export function PlayerDetailActions({
   }
 
   const handleCopyLink = async () => {
-    const url = `${window.location.origin}${playerPageHref(player.id)}`
+    const url = `${window.location.origin}${playerShareHref(player.id)}`
     try {
       await navigator.clipboard.writeText(url)
       toast({ title: 'Link copied', description: url })
@@ -129,10 +130,10 @@ export function PlayerDetailActions({
         <DropdownMenuContent align="end">
           {!onFullPage && (
             <DropdownMenuItem
-              onSelect={() => (onOpenPlayerView ? onOpenPlayerView() : openPlayerView(player.id))}
+              onSelect={() => (onOpenPlayer ? onOpenPlayer() : router.push(playerPageHref(player.id)))}
             >
               <Icon name="external-link" size={14} />
-              Open player view
+              {openLabel}
             </DropdownMenuItem>
           )}
           {player.team && (

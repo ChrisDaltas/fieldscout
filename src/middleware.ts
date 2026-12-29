@@ -2,6 +2,7 @@ import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
 import { phoneListIdOf } from '@/components/mobile/lists/lists-routes'
+import { playerPathFor } from '@/components/players/player-routes'
 import { publicPersonPath, userProfileHref } from '@/components/shared/username-link-ops'
 import { signedInUser } from '@/lib/auth/signed-in-user'
 import {
@@ -202,6 +203,19 @@ export async function middleware(request: NextRequest) {
     publicUrl.pathname = publicPerson
     publicUrl.search = ''
     return redirectPreservingAuthCookies(publicUrl, supabaseResponse)
+  }
+
+  // A player has a page inside the app and a public one: signed out, the
+  // app's opens the public page; signed in, the public one opens the app's.
+  // Only the open tab travels (`?league=` means nothing to a stranger).
+  const playerPath = playerPathFor(pathname, Boolean(user))
+  if (playerPath) {
+    const playerUrl = request.nextUrl.clone()
+    const tab = request.nextUrl.searchParams.get('tab')
+    playerUrl.pathname = playerPath
+    playerUrl.search = ''
+    if (tab) playerUrl.searchParams.set('tab', tab)
+    return redirectPreservingAuthCookies(playerUrl, supabaseResponse)
   }
 
   // A list on the phone (`/app/lists?list=<id>`, Community's

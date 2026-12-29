@@ -101,6 +101,8 @@ const SOURCE_PATHS = [
   'src/lib/email/**',
   // D486(10): the player page's core-stats read.
   'src/lib/players/**',
+  // HL.6: the week those reads stop at.
+  'src/lib/stats/seasons.ts',
   // HL.3: the Highlights reads and the routes their stack suite calls.
   'src/lib/highlights/**',
   'src/app/api/highlights/**',

@@ -18,7 +18,10 @@ import { HighlightsError } from './highlights-notice'
 import { ClipReelCard } from './reel-card'
 import { TeamLogo } from './team-logo'
 
-const REELS = 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3'
+/** 200px is YouTube's smallest player, which a card holds while a mouse rests
+ *  on it. A touch phone never plays one in the card, so two fit in a row. */
+const REELS =
+  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5 max-sm:[@media(hover:none)]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]'
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
 
 /** Every clip of one player or one team on desktop, a page at a time: those
@@ -26,12 +29,7 @@ const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
 export function HighlightsListView({ target }: { target: HighlightsTarget }) {
   const goBack = useGoBack()
   const read = useHighlightClips(target)
-  const clips = read.data ? pagedClips(read.data.pages) : []
-  const reels = playableClips(clips)
-  const onYouTube = clips.filter((c) => !c.playsHere)
   const player = read.data?.pages[0]?.player ?? null
-  const openViewer = useOpenViewer()
-  const linkPlayer = target.kind === 'team'
 
   return (
     <div>
@@ -52,7 +50,21 @@ export function HighlightsListView({ target }: { target: HighlightsTarget }) {
           <h2 className="text-h4 text-ink">Player highlights</h2>
         )}
       </div>
+      <HighlightClips read={read} linkPlayer={target.kind === 'team'} />
+    </div>
+  )
+}
 
+/** The clips themselves, for a page that already says whose they are. Needs a
+ *  `ClipViewerProvider` above it. */
+export function HighlightClips({ read, linkPlayer }: { read: ReturnType<typeof useHighlightClips>; linkPlayer: boolean }) {
+  const clips = read.data ? pagedClips(read.data.pages) : []
+  const reels = playableClips(clips)
+  const onYouTube = clips.filter((c) => !c.playsHere)
+  const openViewer = useOpenViewer()
+
+  return (
+    <div>
       {!read.data ? (
         read.isError ? (
           <HighlightsError

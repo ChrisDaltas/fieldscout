@@ -25,6 +25,7 @@ import {
 } from '@/components/mobile/player/profile-ops'
 import { GameLogTab, HistoryTab, TeamTab } from '@/components/mobile/player/profile-stats-tabs'
 import { MPlayerHighlights } from '@/components/mobile/player/profile-highlights'
+import { PAGE_TAB_KEY, profileTabFor } from '@/components/mobile/player/profile-page-tab'
 import { SummaryTab } from '@/components/mobile/player/profile-summary'
 import { isPlainClick, markProfileResume, nflTeamDoor, useProfileResume, type TeamDoor } from '@/components/mobile/player/profile-team-door'
 import { trailBackTo, usePageHoldsDraft, useProfileUiStore, type ProfileDraftContext } from '@/components/mobile/player/profile-ui-store'
@@ -37,6 +38,7 @@ import { ScoringSheet } from '@/components/mobile/ui/scoring-sheet'
 import { useCardLeagueView } from '@/components/players/player-card-actions'
 import { dropOffered } from '@/components/players/player-card-league-ops'
 import { scheduleRows, thisWeek } from '@/components/players/player-page-ops'
+import { keepTabInAddress } from '@/components/players/player-page-tab-ops'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
 import { usePlayerClips } from '@/hooks/use-highlights'
 import { useLeague } from '@/hooks/use-league'
@@ -49,6 +51,7 @@ import { featureFlags } from '@/lib/feature-flags'
 import { CURRENT_SEASON } from '@/lib/stats/seasons'
 import { cn } from '@/lib/utils'
 import { usePlayerModalStore, type PlayerModalTarget } from '@/stores/player-modal-store'
+import { showOpenTab } from '@/utils/show-open-tab'
 
 /** What Escape closes while something sits on top of the profile that is
  *  not a Radix layer (the trade builder) — set by that layer, read by the
@@ -85,7 +88,6 @@ const ProfileEscape = createContext<MutableRefObject<(() => void) | null> | null
  */
 export function MobilePlayerProfile({ target, onClose }: { target: PlayerModalTarget | null; onClose: () => void }) {
   useProfileResume()
-  const escape = useRef<(() => void) | null>(null)
   const trail = useProfileUiStore((s) => s.trail)
   const backTo = trailBackTo(trail, target?.playerId ?? null)
   // A draft seat belongs to the profile it was opened with — drop it on
@@ -120,6 +122,29 @@ export function MobilePlayerProfile({ target, onClose }: { target: PlayerModalTa
   }
   const nav: ProfileNav = backTo ? { kind: 'back', label: `Back to ${backTo.fromName}`, run: back } : { kind: 'close', run: onClose }
 
+  return <ProfileScreen target={target} nav={nav} onClose={onClose} onOpenPlayer={openPlayer} />
+}
+
+/**
+ * The full-screen frame and the profile in it: over whatever page is open
+ * (`MobilePlayerProfile`), or as his own page (`MobilePlayerPage`, `pageTab`).
+ */
+export function ProfileScreen({
+  target,
+  nav,
+  onClose,
+  onOpenPlayer,
+  pageTab = null,
+}: {
+  target: PlayerModalTarget | null
+  nav: ProfileNav
+  /** Closes the profile once something in it is done. A page stays: no-op. */
+  onClose: () => void
+  onOpenPlayer: OpenPlayer
+  /** Set when this is his page: the tab it opens on. */
+  pageTab?: Tab | null
+}) {
+  const escape = useRef<(() => void) | null>(null)
   return (
     <DialogPrimitive.Root modal={false} open={target !== null} onOpenChange={(open) => !open && nav.run()}>
       <DialogPrimitive.Portal>
@@ -136,13 +161,16 @@ export function MobilePlayerProfile({ target, onClose }: { target: PlayerModalTa
               if (close) {
                 e.preventDefault()
                 close()
+              } else if (pageTab) {
+                // Escape closes what is on top of a page, not the page.
+                e.preventDefault()
               }
             }}
             aria-describedby={undefined}
             data-player-profile={target.playerId}
           >
             <ProfileEscape.Provider value={escape}>
-              <ProfileBody key={`${target.playerId}:${target.leagueId ?? ''}`} target={target} onClose={onClose} nav={nav} onOpenPlayer={openPlayer} />
+              <ProfileBody key={`${target.playerId}:${target.leagueId ?? ''}`} target={target} onClose={onClose} nav={nav} onOpenPlayer={onOpenPlayer} pageTab={pageTab} />
             </ProfileEscape.Provider>
           </DialogPrimitive.Content>
         )}
@@ -151,7 +179,7 @@ export function MobilePlayerProfile({ target, onClose }: { target: PlayerModalTa
   )
 }
 
-type Tab = 'summary' | 'highlights' | 'log' | 'leagues' | 'tx' | 'team' | 'history'
+export type Tab = 'summary' | 'highlights' | 'log' | 'leagues' | 'tx' | 'team' | 'history'
 type Sheet = { kind: 'list' } | { kind: MoveSheetKind; leagueId: string } | null
 type Builder = { leagueId: string; teamId: string } | null
 
@@ -160,7 +188,7 @@ type Builder = { leagueId: string; teamId: string } | null
 export type ProfileNav = { kind: 'close'; run: () => void } | { kind: 'back'; label: string; run: () => void }
 
 /** Opens another player's profile in place, remembering where it was left. */
-type OpenPlayer = (playerId: string, from: { name: string; tab: Tab }) => void
+export type OpenPlayer = (playerId: string, from: { name: string; tab: Tab }) => void
 
 const TABS: readonly Tab[] = ['summary', 'highlights', 'log', 'leagues', 'tx', 'team', 'history']
 
@@ -168,10 +196,13 @@ const TABS: readonly Tab[] = ['summary', 'highlights', 'log', 'leagues', 'tx', '
 function openingTab(playerId: string, hasTeam: boolean): Tab {
   const r = useProfileUiStore.getState().restore
   const tab = r && r.playerId === playerId ? (TABS.find((t) => t === r.tab) ?? null) : null
-  if (!tab) return 'summary'
-  if (tab === 'team' && !hasTeam) return 'summary'
-  if ((tab === 'leagues' || tab === 'tx') && !featureFlags.leagues) return 'summary'
-  return tab
+  return tab && hasTab(tab, hasTeam) ? tab : 'summary'
+}
+
+function hasTab(tab: Tab, hasTeam: boolean): boolean {
+  if (tab === 'team') return hasTeam
+  if (tab === 'leagues' || tab === 'tx') return featureFlags.leagues
+  return true
 }
 
 function ProfileBody({
@@ -179,11 +210,13 @@ function ProfileBody({
   onClose,
   nav,
   onOpenPlayer,
+  pageTab,
 }: {
   target: PlayerModalTarget
   onClose: () => void
   nav: ProfileNav
   onOpenPlayer: OpenPlayer
+  pageTab: Tab | null
 }) {
   const { data, isLoading, error, refetch, isFetching } = usePlayerStats(target.playerId)
   // Leaving the page under it (a trade, a team, a username link) closes it.
@@ -220,7 +253,7 @@ function ProfileBody({
       </>
     )
   }
-  return <ProfileLoaded data={data} target={target} onClose={onClose} nav={nav} onOpenPlayer={onOpenPlayer} />
+  return <ProfileLoaded data={data} target={target} onClose={onClose} nav={nav} onOpenPlayer={onOpenPlayer} pageTab={pageTab} />
 }
 
 function PlainHeader({ nav, title }: { nav: ProfileNav; title: string }) {
@@ -262,23 +295,53 @@ function ProfileLoading({ nav, target }: { nav: ProfileNav; target: PlayerModalT
       {known ? (
         <KnownHeader player={known} nav={nav} />
       ) : (
-        <div className="flex flex-none flex-col gap-2.5 bg-m-b1 px-4 pb-3 pt-2">
+        <BlankHeader>
           <DialogPrimitive.Title className="sr-only">Loading player</DialogPrimitive.Title>
           <NavButton nav={nav} className={cn('bg-m-b2 text-m-t1', PRESS.control)} />
-          <div className="flex items-center gap-3">
-            <span className="size-16 flex-none animate-pulse rounded-full bg-m-b2" />
-            <span className="flex flex-1 flex-col gap-2">
-              <span className="h-[22px] w-2/3 animate-pulse rounded-md bg-m-b2" />
-              <span className="h-3 w-1/2 animate-pulse rounded bg-m-b2" />
-            </span>
-          </div>
-        </div>
+        </BlankHeader>
       )}
-      <div className="flex flex-col gap-3 px-4 py-[14px]">
-        <div className="h-[52px] animate-pulse rounded-2xl bg-m-b1" />
-        <div className="h-9 animate-pulse rounded-xl bg-m-b1" />
-        <div className="h-[140px] animate-pulse rounded-2xl bg-m-b1" />
+      <BlankBody />
+    </div>
+  )
+}
+
+function BlankHeader({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="flex flex-none flex-col gap-2.5 bg-m-b1 px-4 pb-3 pt-2">
+      {children}
+      <div className="flex items-center gap-3">
+        <span className="size-16 flex-none animate-pulse rounded-full bg-m-b2" />
+        <span className="flex flex-1 flex-col gap-2">
+          <span className="h-[22px] w-2/3 animate-pulse rounded-md bg-m-b2" />
+          <span className="h-3 w-1/2 animate-pulse rounded bg-m-b2" />
+        </span>
       </div>
+    </div>
+  )
+}
+
+function BlankBody() {
+  return (
+    <div className="flex flex-col gap-3 px-4 py-[14px]">
+      <div className="h-[52px] animate-pulse rounded-2xl bg-m-b1" />
+      <div className="h-9 animate-pulse rounded-xl bg-m-b1" />
+      <div className="h-[140px] animate-pulse rounded-2xl bg-m-b1" />
+    </div>
+  )
+}
+
+/**
+ * The same grey blocks as plain HTML, under the profile when it is his page:
+ * a phone draws the profile only once the app has started, and until then the
+ * page beneath it is empty. CSS shows it in the phone layout alone.
+ */
+export function ProfileBackdrop() {
+  return (
+    <div aria-hidden className="fixed inset-0 z-50 hidden flex-col bg-m-b0 pt-[env(safe-area-inset-top)] mob:flex" data-profile-backdrop>
+      <BlankHeader>
+        <span className="size-[30px] flex-none rounded-full bg-m-b2" />
+      </BlankHeader>
+      <BlankBody />
     </div>
   )
 }
@@ -330,6 +393,7 @@ export function ProfileLoaded({
   onClose,
   nav = { kind: 'close', run: onClose },
   onOpenPlayer,
+  pageTab = null,
 }: {
   data: PlayerStatsResponse
   target: PlayerModalTarget
@@ -339,6 +403,8 @@ export function ProfileLoaded({
   nav?: ProfileNav
   /** Opens a depth-chart teammate's profile in place (#45). */
   onOpenPlayer?: OpenPlayer
+  /** Set when this is his page: the tab it opens on. */
+  pageTab?: Tab | null
 }) {
   const { player } = data
   const season = data.seasons.current.season
@@ -362,9 +428,17 @@ export function ProfileLoaded({
   const draft = draftSeat && draftSeat.playerId === player.id ? draftSeat : null
 
   // Summary — or, back from a teammate's profile, the tab it was left on.
-  const [picked, setTab] = useState<Tab>(() => openingTab(player.id, !!player.team))
+  const [picked, setTab] = useState<Tab>(() => pageTab ?? openingTab(player.id, !!player.team))
   const clips = usePlayerClips(player.id)
-  const tab = picked === 'highlights' && !clips.has ? 'summary' : picked
+  const tab = (picked === 'highlights' && !clips.has) || !hasTab(picked, !!player.team) ? 'summary' : picked
+  // His page keeps the open tab in the address. Coming back to it replays the
+  // page's first props, so the address is read again.
+  const onPage = pageTab !== null
+  useEffect(() => {
+    if (onPage) setTab(profileTabFor(new URLSearchParams(window.location.search).get('tab')))
+  }, [onPage])
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => showOpenTab(strip.current), [tab])
   useEffect(() => {
     const ui = useProfileUiStore.getState()
     if (ui.restore?.playerId === player.id) ui.setRestore(null)
@@ -379,6 +453,7 @@ export function ProfileLoaded({
   const bodyRef = useRef<HTMLDivElement>(null)
   const pick = (t: Tab) => {
     setTab(t)
+    if (onPage) keepTabInAddress(window.history, window.location, PAGE_TAB_KEY[t])
     // One body for every tab: a new tab starts at its top (the prototype's
     // kept scrollTop is a quirk the spec says not to copy).
     if (bodyRef.current) bodyRef.current.scrollTop = 0
@@ -407,7 +482,8 @@ export function ProfileLoaded({
       onClose()
       return
     }
-    if (isPlainClick(e)) markProfileResume(window.history, window.location.pathname, target, tab)
+    // Back returns to his page, on the tab in its address; only an overlay has to be reopened.
+    if (!pageTab && isPlainClick(e)) markProfileResume(window.history, window.location.pathname, target, tab)
   }
 
   // Tabs (WAI-ARIA tabs pattern): one tab stop, arrows / Home / End move it.
@@ -447,6 +523,7 @@ export function ProfileLoaded({
       />
       <StatStrip cells={stripCells(core, player, season, posLabel(player.position))} pending={scoring.stats.isPending} scoring={scoring} />
       <div
+        ref={strip}
         role="tablist"
         aria-label="Player sections"
         onKeyDown={onTabKey}
@@ -566,7 +643,10 @@ export function ProfileLoaded({
           teamId={builder.teamId}
           playerId={player.id}
           onClose={() => setBuilder(null)}
-          onSent={onClose}
+          onSent={() => {
+            setBuilder(null)
+            onClose()
+          }}
         />
       )}
     </>

@@ -1,11 +1,12 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect } from 'react'
 
 import { ClipCard } from '@/components/highlights/clip-card'
-import { ClipViewer } from '@/components/highlights/clip-viewer'
 import { ClipViewerProvider, useOpenViewer } from '@/components/highlights/clip-viewer-context'
 import { pagedClips, playableClips, playerHighlightsHref } from '@/components/highlights/highlights-ops'
+import { ClipViewer, loadClipViewer } from '@/components/highlights/lazy-clip-viewers'
 import { ClipReelCard } from '@/components/highlights/reel-card'
 import { ScrollRow } from '@/components/highlights/scroll-row'
 import type { usePlayerClips } from '@/hooks/use-highlights'
@@ -16,6 +17,7 @@ const TITLE = 'text-[14px] font-bold tracking-[-0.015em]'
 /** His clips in the desktop player view: those that play here in one row,
  *  then the ones that open YouTube. Drawn only when he has some. */
 export function PlayerHighlightsSection({ playerId, read }: { playerId: string; read: ReturnType<typeof usePlayerClips>['read'] }) {
+  useEffect(() => void loadClipViewer().catch(() => {}), [])
   return (
     <ClipViewerProvider viewer={(list, close) => <ClipViewer list={list} onClose={close} />}>
       <Rows playerId={playerId} read={read} />
