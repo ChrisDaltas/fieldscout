@@ -120,7 +120,8 @@ const config: Config = {
         warn: { DEFAULT: '#FF8A00', hover: '#F27A00' },
         // OPRK pills (D497, Chris 2026-10-05): soft tint + very dark text of the
         // same hue, no border. hard = 1–10 (red), mid = 11–22 (orange),
-        // easy = 23–32 (green). Only `oprkPillClass` (my-team-ops.ts) uses them.
+        // easy = 23–32 (green). Used by `oprkPillClass` (my-team-ops.ts) and the
+        // player page's Upcoming ranks (text only).
         oprk: {
           hard: { DEFAULT: '#fde2df', fg: '#7a1a12' },
           mid: { DEFAULT: '#ffe4c7', fg: '#7a3500' },

@@ -30,7 +30,7 @@ describe('player addresses', () => {
     },
   )
 
-  it('sends each visitor to the one for him', () => {
+  it('sends each visitor to the one for them', () => {
     expect(playerPathFor('/app/players/a%20b/', false)).toBe('/players/a%20b')
     expect(playerPathFor('/players/a%20b', true)).toBe('/app/players/a%20b')
     expect(playerPathFor('/app/players/p1', true)).toBeNull()

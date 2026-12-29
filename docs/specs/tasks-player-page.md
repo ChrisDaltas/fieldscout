@@ -65,25 +65,34 @@ switching tabs replaces the entry so Back leaves the page:
 
 | Tab | Holds |
 |---|---|
-| **Overview** `overview` | Decision tiles, this week, key stats, Upcoming (next four, byes included), and his **profile**: age, height, weight, college, drafted, experience, number, bye. |
-| **Stats** `stats` | **Career** table, one row per season on file with games, points, average, position rank and his position's box stats; then every stat this season, projected and last season. Says "Stats go back to 2022" for a player who entered the league earlier. |
+| **Overview** `overview` | Five tiles (position rank, overall, average, total, this week's projection), this week, key stats, Upcoming (next four, byes included), and his **profile**: age, height, weight, college, drafted, experience, number, bye, 40 time, and a status the header has no chip for. |
+| **Stats** `stats` | **Career** table, one row per season on file with games, points, average, position rank and his position's box stats; then **Season totals**, a card each for this season, projected and last season, opening on his NFL stats. A card with nothing in it is left out. Says "Stats go back to 2022" for a player who entered the league earlier. |
 | **Game log** `log` | **His games**, a season at a time: week, opponent with its rank against his position, kickoff for a game to come, projection, points, and the weekly box line. |
 | **Ranks** `ranks` | **How he ranks**: position and overall rank by points this season under each scoring, the same for past seasons under the chosen scoring, and draft value (ADP, auction, schedule). |
 | **Highlights** `highlights` | Every clip, those that play here first. Only when he has some and the Highlights switch is on. |
 | **News** `news` | Signed in only (the news tables are). |
 
-- The scoring picker sits with the tabs: it changes every tab.
+- The scoring picker sits with the tabs, except on Highlights and News, where it
+  changes nothing.
+- This season's points include the week being played; games and average wait for it
+  to finish. When it has added points, one line under the career and ranks tables
+  says so.
+- A season card counts the games he appeared in, as the career table does, not his
+  empty lines.
+- Four clips fit across the column, each at least 200px (YouTube's smallest player);
+  on a touch phone, where a card never plays, two.
+- The clip viewers' code loads when a view with his clips opens, not with the page.
 - The player's name is the page's one `h1`.
 - Must work at 375px: a signed-out phone gets this page, not the phone profile.
 
 **Signed out:** no league block, no list actions, no News tab, no request that
-would answer 401. In their place, a "Sign up" button that comes back to this page
-after signing up. Team name is text, not a link into the app. Weekly projections
+would answer 401. In their place, a "Sign up to add to lists" button that comes back to
+this page after signing up, as the header's and the banner's do. Team name is text, not a link into the app. Weekly projections
 are readable only when signed in, so the projection tile and column are left out
 rather than shown as dashes.
 
 **Phone, signed in:** `/app/players/<id>` draws the existing phone profile
-full-screen. Close goes back, or to the Players tab when there is nothing to go
+full-screen. Its open tab is kept in the address too. Close goes back, or to the Players tab when there is nothing to go
 back to. A teammate opened from it opens over it. No second phone profile.
 
 ## 5. Numbers

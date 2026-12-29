@@ -9,11 +9,11 @@ import { usePlayerWindowsStore } from '@/stores/player-windows-store'
  * D488/D491 routing): the floating MINI CARD first, always, carrying the
  * league the click sat in. No context = the surface's ambient one (league
  * shell → that league; draft room → its seat and Queue), else global. The
- * card's Expand / More → "Open player view" then opens the full modal with
- * the same league and list context. Only the shared deep link
- * (`/app?player=`) opens the modal directly.
+ * card's Expand / More → "Open player page" then goes to his page with the same
+ * league and list context; in a draft room it opens the pop-up over the room
+ * instead. Only an old shared link (`/app?player=`) opens the pop-up directly.
  *
- * `listContext`: opened from a list the viewer owns, the card (and the modal
+ * `listContext`: opened from a list the viewer owns, the card (and the page
  * it expands to) offers "Remove from list". Callers pass it only for an owned
  * list. The draft room ignores it — its card is unchanged.
  */

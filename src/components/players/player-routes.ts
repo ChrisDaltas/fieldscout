@@ -35,7 +35,7 @@ export function parsePlayerPath(pathname: string): { playerId: string; surface: 
 }
 
 /** Where a player address sends this visitor: the public page signed out, the
- *  app's page signed in. Null when he is already on his own, or elsewhere. */
+ *  app's page signed in. Null when they are already on theirs, or elsewhere. */
 export function playerPathFor(pathname: string, signedIn: boolean): string | null {
   const at = parsePlayerPath(pathname)
   if (!at || (at.surface === 'app') === signedIn) return null

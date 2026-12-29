@@ -54,7 +54,6 @@ import { usePlayerModalStore } from '@/stores/player-modal-store'
 export function PlayerView({
   playerId,
   leagueId,
-  variant,
   listContext = null,
   onRemoved,
 }: {
@@ -64,7 +63,6 @@ export function PlayerView({
   listContext?: PlayerListContext | null
   /** After a successful remove — the modal closes (the player left the list). */
   onRemoved?: () => void
-  variant: 'modal'
 }) {
   const { data, isLoading, error } = usePlayerStats(playerId)
   const openPlayerView = usePlayerModalStore((s) => s.openPlayerView)
@@ -91,7 +89,7 @@ export function PlayerView({
     )
   }
   return (
-    <div data-player-page={leagueId ? 'league' : 'global'} data-player-view={variant}>
+    <div data-player-page={leagueId ? 'league' : 'global'} data-player-view="modal">
       <PlayerBody data={data} leagueId={leagueId} goContext={goContext} listContext={listContext} onRemoved={onRemoved} />
     </div>
   )
@@ -369,7 +367,7 @@ function poolOf(player: PlayerStatsPlayer): PoolPlayer {
  * In a league: "Viewing in <League>" and that league's actions — the card's
  * own `LeagueCardActions` (+ / Drop / Propose trade, each closed door with
  * its reason). Outside one: "Your leagues" — the card's per-league rows,
- * each opening this page's league variant. Add to list rides along in both.
+ * each showing the pop-up in that league. Add to list rides along in both.
  * With the leagues release gated off only the list actions render.
  */
 export function ActionsColumn({

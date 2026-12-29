@@ -246,7 +246,7 @@ describe('a person’s phone screen is shareable: signed out, it opens the publi
   })
 })
 
-describe('a player’s two addresses: each visitor gets the one for him', () => {
+describe('a player’s two addresses: each visitor gets the one for them', () => {
   const sentTo = async (url: string) => {
     const res = await middleware(request(url))
     expect(res.status, url).toBe(307)

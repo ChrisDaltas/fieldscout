@@ -292,7 +292,7 @@ describe('route groups are invisible to the URL space', () => {
 
   it('a player’s public page sits outside /app, where no sign-in guard reaches it', () => {
     // The signed-out twin of `/app/players/[playerId]` (tasks-player-page.md
-    // §3); the middleware sends each visitor to his own. Permanent.
+    // §3); the middleware sends each visitor to theirs. Permanent.
     expect(pageUrls()).toContain('/players/[playerId]')
   })
 

@@ -6,7 +6,8 @@ import type { PlayerListContext } from '@/components/players/player-detail-actio
  * The player view modal (D486(13), Chris 2026-10-04: "I also think it works
  * better as a modal window and not a separate page"). One at a time — the
  * decision view. The floating mini card stays the quick peek (its own store);
- * its expand icon, "Open player view" and search results open this.
+ * its expand icon goes to the player's page, and opens this only in a draft room.
+ * Old `?player=` links and the phone's profile open this too.
  * `leagueId` carries the league context the card had (the page's `?league=`).
  */
 export interface PlayerModalTarget {
