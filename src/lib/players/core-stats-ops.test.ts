@@ -6,6 +6,8 @@ import {
   choiceValue,
   completedGames,
   competitionRanks,
+  heldFromBeforeSignIn,
+  playerCoreStatsKey,
   coreStatsQuery,
   coreTiles,
   type CoreStatsPayload,
@@ -21,6 +23,21 @@ import {
 import { systemRules } from './core-stats-service'
 
 const player = { position: 'WR' }
+
+describe('who holds which copy', () => {
+  it('only a signed-in viewer holding the signed-out copy reads again', () => {
+    expect(heldFromBeforeSignIn(true, 'sign_in')).toBe(true)
+    // Signed in from the start: one read. Signed out, or nothing read yet: none extra.
+    expect(heldFromBeforeSignIn(true, 'on')).toBe(false)
+    expect(heldFromBeforeSignIn(false, 'sign_in')).toBe(false)
+    expect(heldFromBeforeSignIn(true, undefined)).toBe(false)
+  })
+
+  it('the key a server seeds is the key the browser reads', () => {
+    expect(playerCoreStatsKey('p1', { kind: 'system', system: 'ppr' })).toEqual(['player-core-stats', 'p1', 'ppr'])
+    expect(playerCoreStatsKey('p1', { kind: 'league', leagueId: 'L1' })).toEqual(['player-core-stats', 'p1', 'league:L1'])
+  })
+})
 
 function payload(over: Partial<CoreStatsPayload> = {}): CoreStatsPayload {
   return {

@@ -84,6 +84,22 @@ describe('computePoolStandings', () => {
   })
 })
 
+describe('regular season only, and a past season', () => {
+  const wr = (season: number, week: number) => storedGame('WR1', season, week, { rec_yd: 100 })
+  const onBye = [{ id: 'WR1', position: 'WR', bye_week: 9 }]
+
+  it('a playoff week is in no total and no game count', async () => {
+    const pool = await computePoolStandings(fakeSupabase({ players: onBye, player_stats: [wr(2025, 18), wr(2025, 19), wr(2025, 22)] }), rules, new Map(), 2025, null, presetLines)
+    expect(pool.WR1).toMatchObject({ total: 10, games: 1, avg: 10 })
+  })
+
+  it("this season's bye week was a game last season", async () => {
+    const client = () => fakeSupabase({ players: onBye, player_stats: [wr(2025, 8), wr(2025, 9)] })
+    expect((await computePoolStandings(client(), rules, new Map(), 2025, null, presetLines, { pastSeason: true })).WR1).toMatchObject({ total: 20, games: 2, avg: 10 })
+    expect((await computePoolStandings(client(), rules, new Map(), 2025, null, presetLines)).WR1).toMatchObject({ games: 1 })
+  })
+})
+
 describe('readPlayerCoreStats', () => {
   const time = { now: () => new Date('2026-11-04T12:00:00Z') } as unknown as TimeProvider
   const tables = {

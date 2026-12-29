@@ -40,7 +40,7 @@ vi.mock('@supabase/supabase-js', () => ({
   },
 }))
 
-import { sharedLeagueStandings, sharedPlayerPool, sharedPresetStandings } from './stats-cache'
+import { sharedLeagueStandings, sharedPastSeasonStandings, sharedPlayerPool, sharedPresetStandings } from './stats-cache'
 
 const rules = (name: string) => forkTemplateDoc(SCORING_TEMPLATES.find((t) => t.name === name)!.rules)
 const wr = (yards: number, at: string) => ({ ...storedGame('WR1', 2026, 1, { rec: 5, rec_yd: yards }), updated_at: at })
@@ -116,7 +116,43 @@ describe('the shared pool', () => {
     await sharedPlayerPool('ppr')
     await sharedPresetStandings('ppr', 2026, 16)
     await sharedLeagueStandings(rules('ESPN Standard'), new Map(), 2026, 16)
+    await sharedPastSeasonStandings('ppr', 2025)
     expect(new Set(h.clientKeys)).toEqual(new Set(['public-key']))
+  })
+})
+
+describe("a past season's standings", () => {
+  const last = (week: number, yards: number, at: string) => ({ ...storedGame('WR1', 2025, week, { rec: 5, rec_yd: yards }), updated_at: at })
+  const copies = () => [...h.store.keys()].filter((key) => key.includes('player-past-season-pool')).length
+
+  it('leaves out playoff weeks', async () => {
+    h.tables.player_stats = [last(18, 100, '2026-02-01T00:00:00Z'), last(19, 100, '2026-02-01T00:00:00Z')]
+    expect((await sharedPastSeasonStandings('ppr', 2025)).WR1).toMatchObject({ total: 15, games: 1 })
+  })
+
+  it("a game this season keeps the copy; a change to that season's own lines replaces it", async () => {
+    const old = last(1, 100, '2026-02-01T00:00:00Z')
+    h.tables.player_stats = [old, wr(100, '2026-12-20T18:00:00Z')]
+    await sharedPastSeasonStandings('ppr', 2025)
+    h.tables.player_stats = [old, wr(150, '2026-12-20T18:00:30Z')]
+    await sharedPastSeasonStandings('ppr', 2025)
+    expect(copies()).toBe(1)
+    h.tables.player_stats = [last(1, 200, '2026-12-20T19:00:00Z'), wr(150, '2026-12-20T18:00:30Z')]
+    expect((await sharedPastSeasonStandings('ppr', 2025)).WR1?.total).toBe(25)
+    expect(copies()).toBe(2)
+  })
+
+  it('a copy made while that season is still being written is made again once it settles', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T18:00:05Z') })
+    try {
+      h.tables.player_stats = [last(1, 100, '2026-12-20T18:00:00Z')]
+      expect((await sharedPastSeasonStandings('ppr', 2025)).WR1?.total).toBe(15)
+      h.tables.player_stats = [last(1, 200, '2026-12-20T18:00:00Z')]
+      vi.setSystemTime(new Date('2026-12-20T18:01:05Z'))
+      expect((await sharedPastSeasonStandings('ppr', 2025)).WR1?.total).toBe(25)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 
