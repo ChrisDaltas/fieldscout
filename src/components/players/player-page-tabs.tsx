@@ -101,6 +101,7 @@ export function OverviewTab({ data, scored, guest, asOf }: PlayerTabProps & { as
   const hideProj = guest || core?.projections === 'sign_in'
   const tiles = coreTiles(core, player).filter((t) => t.key !== 'proj' || !hideProj)
   const keys = keyStats(player.position, core ? { ...core.box, usage: core.usage } : null)
+  const waiting = liveWeekNote(core, data.gameLog, keys.primary.length > 0 ? 'Average and key stats' : 'Games and average')
   const upcoming = tw ? upcomingWeeks(schedule, games.data ?? [], tw.week, player.position) : []
   return (
     <div className="space-y-5">
@@ -108,6 +109,7 @@ export function OverviewTab({ data, scored, guest, asOf }: PlayerTabProps & { as
       {(core || !scored.stats.isError) && <StatsStrip tiles={tiles} pending={scored.stats.isPending} onPage />}
       {loading ? <Skeleton className="h-9 w-48" aria-label="Loading this week" /> : tw && <ThisWeekBlock tw={tw} position={player.position} />}
       {scored.stats.isPending ? <Skeleton className="h-20 w-full" aria-label="Loading key stats" /> : <KeyStatsPanel tiles={keys.primary} />}
+      {waiting && <p className="text-[10px] font-medium text-n-3">{waiting}</p>}
       <ReadError what="his schedule" reads={player.team ? [games, splits] : []} />
       {loading ? (
         <Skeleton className="h-40 w-full" aria-label="Loading upcoming games" />

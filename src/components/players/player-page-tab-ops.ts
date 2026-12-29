@@ -194,14 +194,19 @@ export function pastLogTable(args: LogArgs & { season: number }): PageTable {
 }
 
 /** Why his points don't divide by his games: the total has the week still being
- *  played, games and average wait for it to finish. Null when it adds nothing. */
-export function liveWeekNote(core: CoreStatsPayload | null, gameLog: readonly Pick<GameLogRow, 'week'>[]): string | null {
+ *  played, and what is named as `waiting` counts it once it has finished. Null
+ *  when that week adds nothing. */
+export function liveWeekNote(
+  core: CoreStatsPayload | null,
+  gameLog: readonly Pick<GameLogRow, 'week'>[],
+  waiting = 'Games and average',
+): string | null {
   if (!core || core.week === null || core.total_points === null) return null
   const finished = core.weekly.reduce((sum, w) => sum + (w.points ?? 0), 0)
   // The line itself must be on file: a game played in what is now his bye week
   // (he changed teams) also sets the two apart.
   if (Math.abs(core.total_points - finished) < 0.005 || !gameLog.some((g) => g.week === core.week)) return null
-  return `${core.season} points include Week ${core.week}. Games and average count finished weeks.`
+  return `${core.season} points include Week ${core.week}. ${waiting} count finished weeks.`
 }
 
 export interface RankRow extends SeasonRankLine {

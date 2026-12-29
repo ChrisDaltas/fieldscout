@@ -344,7 +344,9 @@ describe('Stats', () => {
     qc.setQueryData(playerStatsKeys.detail('p1'), { ...stats(player()), gameLog: [{ week: 3 }] })
     expect(page({ initialTab: 'stats' }, qc)).toContain(said)
     expect(page({ initialTab: 'ranks' }, qc)).toContain(said)
+    expect(page({ initialTab: 'overview' }, qc)).toContain('2026 points include Week 3. Average and key stats count finished weeks.')
     expect(page({ initialTab: 'ranks' })).not.toContain('points include')
+    expect(page({ initialTab: 'overview' })).not.toContain('points include')
   })
 
   it('season cards with nothing in them are left out, the whole section too', () => {
