@@ -186,7 +186,7 @@ export function StatsTab({ data, scored, active }: PlayerTabProps & { active: bo
           </div>
         )}
       </Section>
-      <Section title="Season by season">
+      <Section title="Season totals">
         <StatsPanel data={data} />
       </Section>
       {extra.length > 0 && (
