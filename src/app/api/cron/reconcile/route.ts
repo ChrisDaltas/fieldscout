@@ -14,8 +14,7 @@ import { isCronAuthorized } from '@/lib/auth/cron-secret'
  * reconcile.ts`): recomputes every in-season league-week team score from
  * raw `player_stats` through the frozen snapshot and asserts it matches
  * `matchups` / `team_week_results` (overridden cells excluded), plus the
- * F238 calendar assertions, F263(g)'s "starter in a final game, no line"
- * and D294's pool mirror. DRIFT ⇒ ALERT (`console.error`, one line per
+ * F238 calendar assertions and D294's pool mirror. DRIFT ⇒ ALERT (`console.error`, one line per
  * finding with `league_id`), NEVER A SILENT FIX — this route writes nothing.
  * The same function is the CLI (`npm run reconcile -- <season>`) the gates
  * invoke.

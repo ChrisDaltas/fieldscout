@@ -314,7 +314,7 @@ describe('3 — standings ≡ recompute-from-scratch (§11.5; D297/D314)', () =>
     a.reconcileFindings = [
       { kind: 'drift', severity: 'alert', week: 1, message: 'team A stored 10 recomputed 11' },
       { kind: 'twr_mirror_drift', severity: 'alert', week: 1, message: 'mirror' },
-      { kind: 'starter_final_game_no_line', severity: 'info', week: 1, message: 'no line' },
+      { kind: 'in_flight', severity: 'info', week: 1, message: 'queued' },
     ]
     const failures = checkStandingsRecompute(a)
     expect(failures).toHaveLength(2)

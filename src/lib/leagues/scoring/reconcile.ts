@@ -4,7 +4,7 @@
  * matches stored `matchups`/`team_week_results` (excluding overridden
  * cells). Drift ⇒ alert, never silent fix" / §23.4 / §24.1 "reconciliation
  * drift: 0 cells — page on any" / §22.2 / §7.3.3; PROGRESS D322;
- * discharges F238's assertion half, F263(a) and F263(g), and D294's
+ * discharges F238's assertion half, F263(a), and D294's
  * nightly pool-mirror check; F257(c) is NOT here — see the banner's last
  * paragraph).
  *
@@ -113,24 +113,10 @@
  *     not resolve/score, so the week is not recomputed (D292's quarantine,
  *     seen from here); or the league's own snapshot — the rules the NEXT
  *     week to open takes — does not.
- *   * `starter_final_game_no_line` [info — a note, never an alert (Chris
- *     2026-12-27; an alert before that): a starter who didn't play scores 0,
- *     and that is the score; TIME-BOUNDED — R877] — F263(g):
- *     a starter whose NFL team played a `final` game this week has NO
- *     `player_stats` row. The worker's "0 by name" (Q42) cannot tell a DNP
- *     from a provider gap; neither can this (Sleeper emits no line for a
- *     scratch — a started scratch reads exactly like a gap), so it is
- *     emitted only while it is ACTIONABLE: the week's
- *     `correction_window_ends_at` not yet passed, or passed within
- *     `FINAL_NO_LINE_GRACE_MS` (24 h — the Thursday at-window-close run
- *     still sees it once; a NULL window is treated as still open). An older
- *     final week's missing line is NOT re-alerted every night for the rest
- *     of the season. CAVEAT, said in the message: the
- *     game is found through `players.team` — the player's CURRENT team — so
- *     a traded player is attributed to his new team's game on a past week.
- *     The honest DNP-vs-gap discriminator is the provider's official
- *     inactives (`getInactives`), which nothing on the production path
- *     consumes yet (PROGRESS F269; M5's auto-sub / M6 L.E2).
+ *   * NOT CHECKED, on purpose: a starter with no `player_stats` row. He
+ *     didn't play (hurt, scratched, benched) and his score is 0 — a score,
+ *     not a fault, so nothing is reported or logged about him (Chris
+ *     2026-12-29; PROGRESS D856).
  *
  *   POOL MIRROR (per league; D294 "asserted, not trusted"):
  *   * `pool_mirror_broken` [alert] — a `league_player_pool` row in state
@@ -186,8 +172,6 @@ export const CALENDAR_LOOKAHEAD_MS = 7 * 24 * 60 * 60_000
 export const GAME_LATE_MS = 8 * 60 * 60_000
 /** A queue row older than this is not "in flight" — the worker is not draining. */
 export const STALE_QUEUE_MS = 60 * 60_000
-/** F263(g) is emitted this long past the week's correction window and no longer (R877): the Thursday run sees it once. */
-export const FINAL_NO_LINE_GRACE_MS = 24 * 60 * 60_000
 /** 216 (F863): finalize runs hourly, so a week an hour past its window is normal; two is a held week. */
 export const WEEK_HELD_GRACE_MS = 2 * 60 * 60_000
 
@@ -206,7 +190,6 @@ export type FindingKind =
   | 'no_lineup_row'
   | 'lineup_unreadable'
   | 'snapshot_unscorable'
-  | 'starter_final_game_no_line'
   | 'pool_mirror_broken'
   | 'backfill_unrecoverable'
   | 'player_points_store_missing'
@@ -264,7 +247,6 @@ const SEVERITY: Record<FindingKind, Severity> = {
   no_lineup_row: 'warn',
   lineup_unreadable: 'alert',
   snapshot_unscorable: 'alert',
-  starter_final_game_no_line: 'info', // Chris 2026-12-27: no stats is a score of 0, not a fault — named, never alerted
   blank_owed: 'warn', // 216 (F863): a blank with points behind it; the close pass or the next update writes it
   week_held: 'alert', // 216 (F863): past its window and not final
   pool_mirror_broken: 'alert',
@@ -491,12 +473,6 @@ export function queueFindings(queue: readonly QueueRow[], season: number, now: D
     })
   }
   return out
-}
-
-/** F263(g) is actionable while the week's window is ahead or closed within `FINAL_NO_LINE_GRACE_MS` (inclusive at the instant; a NULL window reads as open) — R877. */
-export function finalNoLineActionable(windowEndsAt: string | null, now: Date): boolean {
-  if (windowEndsAt === null) return true
-  return now.getTime() - new Date(windowEndsAt).getTime() <= FINAL_NO_LINE_GRACE_MS
 }
 
 export interface CalendarWeekRow {
@@ -789,17 +765,6 @@ export async function reconcileSeason(deps: ReconcileDeps, opts: ReconcileOption
   const calendar = await readCalendarRows(db, season)
   findings.push(...calendarFindings(calendar.weeks, calendar.games, now))
   const weekByNumber = new Map(calendar.weeks.map((w) => [w.week, w]))
-  const finalGamesByTeam = new Map<number, Set<string>>()
-  for (const g of calendar.games) {
-    if (gameStatus(g) !== 'final') continue
-    let set = finalGamesByTeam.get(g.week)
-    if (!set) {
-      set = new Set()
-      finalGamesByTeam.set(g.week, set)
-    }
-    set.add(g.home_team)
-    set.add(g.away_team)
-  }
 
   // THE QUEUE (season-wide; per-week, per-player stamps). A stuck row is
   // alerted ONCE here, per row (R881) — the cells only read `in_flight`.
@@ -1025,9 +990,6 @@ export async function reconcileSeason(deps: ReconcileDeps, opts: ReconcileOption
         starterUpdatedAt: updatedAt,
         starterQueuedAt: queuedAt,
       }
-      const finalTeams = finalGamesByTeam.get(week) ?? new Set<string>()
-      // R877: F263(g) only while actionable — the window ahead, or closed within 24 h.
-      const noLineActionable = finalNoLineActionable(calWeek?.correction_window_ends_at ?? null, now)
       const computedByTeam = new Map<string, TeamWeekScore>()
 
       for (const cell of cells) {
@@ -1072,25 +1034,6 @@ export async function reconcileSeason(deps: ReconcileDeps, opts: ReconcileOption
           }
           computed = computeTeamWeek(snapshot, cell.team_id, refs, stats)
           computedByTeam.set(cell.team_id, computed)
-
-          // F263(g): a starter of a FINAL game with no line — while actionable (R877).
-          for (const s of computed.starters) {
-            if (!noLineActionable || s.reason !== 'no_stat_row') continue
-            const team = players.get(s.player_id)?.team ?? null
-            if (team !== null && finalTeams.has(team)) {
-              findings.push({
-                kind: 'starter_final_game_no_line',
-                severity: SEVERITY.starter_final_game_no_line,
-                season,
-                week,
-                league_id: league.id,
-                team_id: cell.team_id,
-                player_id: s.player_id,
-                message: `league_id=${league.id} week ${week}: starter ${s.player_id} (${team}) is in a FINAL game and has NO player_stats row — a DNP or a provider gap; the worker scored him 0 by name (Q42) and cannot tell which (F263(g)) — never zero-fill, check the feed. CAVEATS (R877/F269): the game is found through players.team, the player's CURRENT team (a traded player is attributed to his new team's game on a past week); the provider's official inactives would settle DNP-vs-gap and nothing consumes them yet; this finding is emitted only until ${FINAL_NO_LINE_GRACE_MS / 3_600_000} h after the week's correction window closes`,
-                detail: { current_team: team, window_ends_at: calWeek?.correction_window_ends_at ?? null },
-              })
-            }
-          }
         }
         if (lockedRows && lockedRows.length > 0) {
           // The exact check (158 / F405): stored vs Σ stored rows; today's
