@@ -79,7 +79,7 @@ const player: PlayerStatsPlayer = {
 }
 
 const season = { season: 2026, gamesPlayed: 4, totals: {} as never, fantasy: { ppr: 0, standard: 0 } }
-const data: PlayerStatsResponse = { player, seasons: { current: season, last: { ...season, season: 2025 }, projection: season }, gameLog: [] }
+const data: PlayerStatsResponse = { player, seasons: { current: season, last: { ...season, season: 2025 }, projection: { ...season, basis: 'pace' } }, gameLog: [] }
 
 const core: CoreStatsPayload = {
   basis: { kind: 'system', system: 'espn_standard' },

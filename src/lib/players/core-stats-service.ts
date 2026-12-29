@@ -188,12 +188,12 @@ async function readPlayerFacts(supabase: Supabase, ids: readonly string[]): Prom
 export { systemRules }
 
 /** Any nonzero scoring stat on the line (R1506's appearance proxy). */
-function appeared(row: Line): boolean {
+export function appeared(row: object): boolean {
   for (const col of STAT_LINE_COLUMNS) {
-    const v = (row as unknown as Record<string, unknown>)[col]
+    const v = (row as Record<string, unknown>)[col]
     if (typeof v === 'number' && v !== 0) return true
   }
-  for (const v of Object.values((row.advanced ?? {}) as Record<string, unknown>)) if (typeof v === 'number' && v !== 0) return true
+  for (const v of Object.values((row as { advanced?: Record<string, unknown> | null }).advanced ?? {})) if (typeof v === 'number' && v !== 0) return true
   return false
 }
 

@@ -34,11 +34,18 @@ export interface StatTotals {
 
 export interface SeasonBlock {
   season: number
-  gamesPlayed: number
   totals: StatTotals
   /** Null: a K or D/ST with no scored game, or no stored projection. A dash. */
   fantasy: { ppr: number | null; standard: number | null }
-  basis?: 'pace' | 'projections' | 'last_season'
+}
+
+export interface PlayedSeason extends SeasonBlock {
+  gamesPlayed: number
+}
+
+/** A whole season's worth: it has no games count. */
+export interface ProjectedSeason extends SeasonBlock {
+  basis: 'pace' | 'projections' | 'last_season'
 }
 
 export interface GameLogRow {
@@ -80,7 +87,7 @@ export interface PlayerStatsPlayer {
 
 export interface PlayerStatsResponse {
   player: PlayerStatsPlayer
-  seasons: { current: SeasonBlock; last: SeasonBlock; projection: SeasonBlock }
+  seasons: { current: PlayedSeason; last: PlayedSeason; projection: ProjectedSeason }
   gameLog: GameLogRow[]
 }
 

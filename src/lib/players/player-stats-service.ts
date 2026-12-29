@@ -1,9 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 import type { PlayerStatsResponse } from '@/hooks/use-player-stats'
+import { BOX_KEYS, sumBox } from '@/lib/players/core-stats-ops'
+import { appeared } from '@/lib/players/core-stats-service'
 import {
   isOffensePosition,
-  PRESET_LINE_SELECT,
+  PRESET_LINE_COLUMNS,
   presetGamePoints,
   presetLines,
   presetSeasonDisplay,
@@ -19,7 +21,13 @@ export type PlayerStatsResult =
   | { status: 200; body: PlayerStatsResponse }
   | { status: 404 | 500; body: { error: string } }
 
+/** What the scorer reads, and the box stats the cards and the game log show. */
+const LINE_SELECT = [
+  ...new Set(['player_id', 'season', 'week', 'source', 'is_live', 'advanced', 'sacks_taken', ...PRESET_LINE_COLUMNS, ...BOX_KEYS]),
+].join(', ')
+
 interface WeeklyStat extends StatRow {
+  advanced?: unknown
   week: number | null
   season: number
   source: string | null
@@ -32,6 +40,13 @@ function storedPoints(value: number | null | undefined): number | null {
   const n = Number(value)
   return Number.isFinite(n) ? roundOneDecimal(n) : null
 }
+
+/** The games among his lines, as the career table and his ranks count them: a
+ *  line of zeros is a week he didn't play. */
+const gamesIn = (lines: readonly WeeklyStat[]) =>
+  lines.filter((line) => appeared(line) || Object.values(sumBox([line])).some((n) => n !== 0)).length
+
+const totalsOf = (lines: WeeklyStat[]): StatRow => ({ ...sumBox(lines), ...sumStatRows(lines) })
 
 /** The player card's numbers. Reads world-readable tables only, so the public
  *  page can ask with the public key and no cookies. */
@@ -56,7 +71,7 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
   // is live this can return, computed from actual fantasy points.
   const { data: rows, error: statsError } = await supabase
     .from('player_stats')
-    .select(`${PRESET_LINE_SELECT}, is_live`)
+    .select(LINE_SELECT)
     .eq('player_id', id)
     .in('season', [CURRENT_SEASON, LAST_SEASON])
     .lte('week', REGULAR_SEASON_WEEKS)
@@ -82,11 +97,10 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
     all.filter((r) => r.season === LAST_SEASON && r.week != null),
   )
 
-  const currentTotals = sumStatRows(currentWeekly)
-  const liveTotals = sumStatRows(currentLiveWeekly)
-  const lastTotals = sumStatRows(lastWeekly)
+  const currentTotals = totalsOf(currentWeekly)
+  const liveTotals = totalsOf(currentLiveWeekly)
+  const lastTotals = totalsOf(lastWeekly)
 
-  const gamesPlayed = currentWeekly.length
   const liveGames = currentLiveWeekly.length
   const remainingGames = Math.max(0, ASSUMED_TOTAL_GAMES - liveGames)
 
@@ -170,13 +184,13 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
     seasons: {
       current: {
         season: CURRENT_SEASON,
-        gamesPlayed,
+        gamesPlayed: gamesIn(currentWeekly),
         totals: currentTotals,
         fantasy: currentFantasy,
       },
       last: {
         season: LAST_SEASON,
-        gamesPlayed: lastWeekly.length,
+        gamesPlayed: gamesIn(lastWeekly),
         totals: lastTotals,
         fantasy: lastFantasy,
       },
@@ -191,7 +205,7 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
       week: row.week,
       source: row.source,
       is_live: row.is_live,
-      stats: row,
+      stats: { ...row, advanced: undefined },
       fantasy: {
         ppr: gameFantasy('ppr', row),
         standard: gameFantasy('espn_standard', row),

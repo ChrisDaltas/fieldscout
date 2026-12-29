@@ -34,6 +34,8 @@ const STATUS_CHIPS: Record<string, { label: string; tone: 'caution' | 'negative'
   Suspended: { label: 'SUS', tone: 'negative' },
   injured: { label: 'IR', tone: 'negative' },
 }
+/** Undefined: the header says nothing about this status. */
+export const statusChip = (status: string | null) => (status ? STATUS_CHIPS[status] : undefined)
 
 /**
  * Identity block for the full player page (D486(12)), v7 look: a round
@@ -57,14 +59,15 @@ export function PlayerDetailHeader({
 
   const teamInfo = getNflTeam(player.team)
   const expanded = size === 'expanded'
-  const status = player.status ? STATUS_CHIPS[player.status] : undefined
+  const status = statusChip(player.status)
 
   // Identity line — only fields that exist in the payload.
   const parts = page ? { primary: [], secondary: [] } : identityParts(player, new Date())
   const Heading = page ? 'h1' : 'h2'
   const teamName = teamInfo ? `${teamInfo.city} ${teamInfo.name}` : player.team
-  // A defense is already named after its team.
-  const teamText = page && player.position !== 'DEF' ? (teamName ?? 'Free agent') : player.team
+  const teamText = page ? (teamName ?? 'Free agent') : player.team
+  // A defense on its own page is already named after its team.
+  const showTeam = !(page && (player.position === 'DEF' || player.position === 'DST'))
 
   // Injury context (Sleeper roster feed): "Hamstring · limited practice".
   const injuryParts: string[] = []
@@ -124,7 +127,7 @@ export function PlayerDetailHeader({
 
           <div className="mt-[5px] flex flex-wrap items-center gap-x-[7px] gap-y-1 text-[11px] font-semibold text-n-3" data-player-identity>
             <PositionBadge position={player.position} size="sm" />
-            {player.team && page !== 'public' ? (
+            {!showTeam ? null : player.team && page !== 'public' ? (
               <Link href={`/app/nfl/${player.team}`} title={teamName ?? undefined} className="transition-colors hover:text-accent">
                 {teamText}
               </Link>
