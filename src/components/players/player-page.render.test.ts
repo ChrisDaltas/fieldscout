@@ -345,6 +345,7 @@ const PAYLOAD: CoreStatsPayload = {
   games: 4,
   avg_points: 21.15,
   projected_points: 17.3,
+  projections: 'on',
   pos_rank: 12,
   overall_rank: 31,
   box: { games: 0, totals: {} },

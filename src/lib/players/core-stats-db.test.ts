@@ -78,7 +78,7 @@ beforeAll(async () => {
 afterAll(cleanup)
 
 async function read(id: string, system: ScoringSystemKey = 'espn_standard', season = SEASON) {
-  const r = await readPlayerCoreStats(anon, id, { kind: 'system', system }, clock, { defaultSeason: season })
+  const r = await readPlayerCoreStats(anon, id, { kind: 'system', system }, clock, { defaultSeason: season, projections: 'sign_in' })
   return { status: r.status, body: r.body as unknown as CoreStatsPayload }
 }
 
@@ -94,6 +94,7 @@ describe('core stats read — default scoring over the whole pool', () => {
       games: 2,
       avg_points: 16,
       projected_points: null,
+      projections: 'sign_in',
       pos_rank: 1,
       overall_rank: 2,
       // D486(12) table weeks + D486(14) key stats (wk 9 is his bye — not a game).

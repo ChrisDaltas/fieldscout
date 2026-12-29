@@ -165,6 +165,20 @@ export function coreStatsQuery(c: ScoringChoice): string {
   return c.kind === 'league' ? `?league=${encodeURIComponent(c.leagueId)}` : `?scoring=${c.system}`
 }
 
+/** The query key the browser reads under, for a server that seeds the cache. */
+export function playerCoreStatsKey(playerId: string, c: ScoringChoice) {
+  return ['player-core-stats', playerId, choiceValue(c)] as const
+}
+
+/** `sign_in`: nobody was signed in, so weekly projections were not asked for.
+ *  A null projection then means "not shown", not "he has none". */
+export type ProjectionsAccess = 'on' | 'sign_in'
+
+/** A signed-in viewer still holding the copy read before he signed in. */
+export function heldFromBeforeSignIn(signedIn: boolean, access: ProjectionsAccess | undefined): boolean {
+  return signedIn && access === 'sign_in'
+}
+
 export type ScoringBasis = { kind: 'league'; league_name: string } | { kind: 'system'; system: ScoringSystemKey }
 
 export function basisLabel(basis: ScoringBasis): string {
@@ -179,6 +193,7 @@ export interface CoreStatsPayload {
   games: number
   avg_points: number | null
   projected_points: number | null
+  projections: ProjectionsAccess
   pos_rank: number | null
   overall_rank: number | null
   /** D486(12) season table: per week, his points under the same scoring

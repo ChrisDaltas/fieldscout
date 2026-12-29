@@ -19,8 +19,9 @@ const querySchema = z
   .refine((q) => !(q.league && q.scoring), { message: 'league and scoring are exclusive' })
 
 /** GET /api/players/[id]/core-stats?scoring=|?league= — the player page's
- *  core-stats row (D486(10)/(11)); read-only, login required. `league` is
- *  member-gated; otherwise a preset system (default ESPN Standard). */
+ *  core-stats row (D486(10)/(11)); read-only. `league` needs sign-in and
+ *  membership; a preset (default ESPN Standard) is open to everyone. The answer
+ *  depends on who asks, so it must never carry a public Cache-Control. */
 export async function GET(request: Request, { params }: RouteParams) {
   const { id } = await params
   if (id.length === 0 || id.length > 64) {
@@ -36,13 +37,14 @@ export async function GET(request: Request, { params }: RouteParams) {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user && parsed.data.league) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
   const choice = parsed.data.league
     ? ({ kind: 'league', leagueId: parsed.data.league } as const)
     : ({ kind: 'system', system: parsed.data.scoring ?? DEFAULT_SCORING_SYSTEM } as const)
   const result = await readPlayerCoreStats(supabase, id, choice, systemTime, {
     cache: { preset: sharedPresetStandings, league: sharedLeagueStandings },
+    projections: user ? 'on' : 'sign_in',
   })
   return NextResponse.json(result.body, { status: result.status })
 }

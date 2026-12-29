@@ -25,6 +25,8 @@
  * Ranks: every player with a stored week this season, standard competition
  * ranking (ties share). The pool is read whole, paged past the 1000-row cap
  * (pageAll, exact count). Nothing is written. A failed read is a 500.
+ *
+ * Playoff weeks are stored too and never read here (`REGULAR_SEASON_WEEKS`).
  */
 import type { SupabaseClient } from '@supabase/supabase-js'
 
@@ -44,6 +46,7 @@ import {
 import { PRESET_LINE_COLUMNS, presetLines, systemRules } from '@/lib/players/preset-scoring'
 import type { TimeProvider } from '@/lib/leagues/time/time-provider'
 import { valueWeekOf } from '@/lib/leagues/value-week'
+import { REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import { type PageResponse, pageAllParallel } from '@/lib/supabase/page-all'
 import { planProjectionWeeks, readProjectionCalendar } from '@/lib/sync/weekly-projections'
 import type { Database, Json } from '@/types/database'
@@ -55,6 +58,7 @@ import {
   competitionRanks,
   type CoreStatsPayload,
   type GameWeek,
+  type ProjectionsAccess,
   pointsWeeks,
   sumBox,
   sumUsage,
@@ -70,7 +74,7 @@ type Supabase = SupabaseClient<Database>
 export const CORE_STATS_DEFAULT_SEASON = 2026
 const IN_CHUNK = 200
 /** Regular-season weeks the table can show. */
-const SEASON_WEEKS = Array.from({ length: 18 }, (_, i) => i + 1)
+const SEASON_WEEKS = Array.from({ length: REGULAR_SEASON_WEEKS }, (_, i) => i + 1)
 
 type Line = StatLineRow & { week: number; is_live?: boolean | null }
 
@@ -93,6 +97,7 @@ async function readSeasonPool(supabase: Supabase, season: number): Promise<Map<s
         .select(select, { count: 'exact' })
         .eq('season', season)
         .gte('week', 1)
+        .lte('week', REGULAR_SEASON_WEEKS)
         .order('player_id')
         .order('week')
         .order('id')
@@ -117,6 +122,7 @@ async function readOwnSeason(supabase: Supabase, season: number, playerId: strin
     .eq('season', season)
     .eq('player_id', playerId)
     .gte('week', 1)
+    .lte('week', REGULAR_SEASON_WEEKS)
     .order('week')
   if (error) throw new Error(`player_stats: ${error.message}`)
   return (data ?? []) as unknown as Line[]
@@ -206,7 +212,8 @@ export type PoolStandings = Record<string, PoolEntry>
  * `week` is the current (incomplete) week: weeks at or after it, and rows
  * still flagged live, are left out of the average. `prepare` has no default on
  * purpose: a caller that forgot it would read a preset pool as a league pool,
- * and only type-check would see it.
+ * and only type-check would see it. `players` holds this season's bye only, so
+ * a past season sets `pastSeason` or a game he played that week is not counted.
  */
 export async function computePoolStandings(
   supabase: Supabase,
@@ -215,6 +222,7 @@ export async function computePoolStandings(
   season: number,
   week: number | null,
   prepare: PrepareLines,
+  { pastSeason = false }: { pastSeason?: boolean } = {},
 ): Promise<PoolStandings> {
   const pool = await readSeasonPool(supabase, season)
   const facts = await readPlayerFacts(supabase, [...pool.keys()])
@@ -232,7 +240,7 @@ export async function computePoolStandings(
       appeared: appeared(r),
       live: r.is_live === true || (week !== null && r.week >= week),
     }))
-    const done = new Set(completedGames(gw, facts.get(id)?.bye_week ?? null).map((g) => g.week))
+    const done = new Set(completedGames(gw, pastSeason ? null : (facts.get(id)?.bye_week ?? null)).map((g) => g.week))
     const doneRows = rows.filter((r) => done.has(r.week))
     const donePts = seasonToDate(snapshot, id, pos, doneRows, pastWeekRules).points
     partial.set(id, { total, games: doneRows.length, avg: avgPerGame(donePts, doneRows.length) })
@@ -263,15 +271,25 @@ export interface StandingsCache {
   ) => Promise<PoolStandings>
 }
 
+/** The NFL calendar's current week, which a preset's averages stop before. */
+export async function presetWeek(supabase: Supabase, season: number, time: TimeProvider): Promise<number | null> {
+  return planProjectionWeeks(await readProjectionCalendar(supabase, season), time.now()).currentWeek
+}
+
 export async function readPlayerCoreStats(
   supabase: Supabase,
   playerId: string,
   choice: ScoringChoice,
   time: TimeProvider,
-  /** `defaultSeason`: preset mode's season (tests use a synthetic one). */
-  opts: { defaultSeason?: number; cache?: StandingsCache } = {},
+  /**
+   * `defaultSeason`: preset mode's season (tests use a synthetic one).
+   * `projections: 'sign_in'`: nobody is signed in. Row security would answer
+   * that read with no rows and no error, so it is not made.
+   */
+  opts: { defaultSeason?: number; cache?: StandingsCache; projections?: ProjectionsAccess } = {},
 ): Promise<ServiceResult> {
   const leagueId = choice.kind === 'league' ? choice.leagueId : null
+  const projectionsAccess = opts.projections ?? 'on'
   const { data: player, error: playerError } = await supabase.from('players').select('id, position, bye_week').eq('id', playerId).maybeSingle()
   if (playerError) return dbFailure('players', playerError)
   if (!player) return { status: 404, body: { error: 'Player not found' } }
@@ -312,7 +330,7 @@ export async function readPlayerCoreStats(
     season = opts.defaultSeason ?? CORE_STATS_DEFAULT_SEASON
     try {
       snapshot = systemRules(system)
-      week = planProjectionWeeks(await readProjectionCalendar(supabase, season), time.now()).currentWeek
+      week = await presetWeek(supabase, season, time)
     } catch (err) {
       return { status: 500, body: { error: err instanceof Error ? err.message : String(err) } }
     }
@@ -332,9 +350,9 @@ export async function readPlayerCoreStats(
         : choice.kind === 'system'
           ? opts.cache.preset(choice.system, season, week)
           : opts.cache.league(snapshot, pastWeekRules, season, week),
-      week === null ? Promise.resolve(new Map()) : readWeeklyLines(supabase, season, [week], [playerId]),
+      week === null || projectionsAccess === 'sign_in' ? Promise.resolve(new Map()) : readWeeklyLines(supabase, season, [week], [playerId]),
       readOwnSeason(supabase, season, playerId),
-      readWeeklyLines(supabase, season, SEASON_WEEKS, [playerId]),
+      projectionsAccess === 'sign_in' ? Promise.resolve(new Map()) : readWeeklyLines(supabase, season, SEASON_WEEKS, [playerId]),
       readUsage(supabase, season, playerId),
       readFortyTime(supabase, playerId),
     ])
@@ -391,6 +409,7 @@ export async function readPlayerCoreStats(
     games: own?.games ?? 0,
     avg_points: own?.avg ?? null,
     projected_points: week === null ? null : value.projected_points,
+    projections: projectionsAccess,
     pos_rank: own?.pos_rank ?? null,
     overall_rank: own?.overall_rank ?? null,
     weekly: weeklyCells(points, projections),

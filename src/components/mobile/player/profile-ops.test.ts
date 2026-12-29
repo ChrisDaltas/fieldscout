@@ -85,6 +85,7 @@ function core(over: Partial<CoreStatsPayload> = {}): CoreStatsPayload {
     games: 4,
     avg_points: 13.75,
     projected_points: 15.2,
+    projections: 'on',
     pos_rank: 24,
     overall_rank: 60,
     weekly: [],

@@ -53,23 +53,27 @@ const WRITING_MS = 60_000
  *  fix or a new season must not be answered from the old code's copy. */
 const DEPLOY = process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? 'local'
 
-function publicClient(): SupabaseClient<Database> {
+/** Reads what a signed-out visitor may: the public key, no cookies. */
+export function publicClient(): SupabaseClient<Database> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if (!url || !key) throw new Error('supabase env missing')
   return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-async function tableVersion(supabase: SupabaseClient<Database>, table: 'players' | 'player_stats'): Promise<string> {
-  const { data, error } = await supabase
-    .from(table)
-    .select('updated_at')
-    .order('updated_at', { ascending: false, nullsFirst: false })
-    .limit(1)
+type LatestRow = { data: { updated_at: string | null }[] | null; error: { message: string } | null }
+
+function versionFrom(table: string, { data, error }: LatestRow): string {
   if (error) throw new Error(`${table}: ${error.message}`)
   const latest = data?.[0]?.updated_at ?? null
   const writing = latest !== null && Date.now() - Date.parse(latest) < WRITING_MS
   return `${latest ?? 'never'}${writing ? '~writing' : ''}`
+}
+
+const NEWEST_FIRST = { ascending: false, nullsFirst: false } as const
+
+async function tableVersion(supabase: SupabaseClient<Database>, table: 'players' | 'player_stats'): Promise<string> {
+  return versionFrom(table, await supabase.from(table).select('updated_at').order('updated_at', NEWEST_FIRST).limit(1))
 }
 
 /**
@@ -88,9 +92,15 @@ export async function statsVersion(supabase: SupabaseClient<Database>): Promise<
  *  copy is being made wait for that one instead of each starting their own. */
 const inFlight = new Map<string, Promise<unknown>>()
 
-async function shared<T>(key: string[], compute: (supabase: SupabaseClient<Database>) => Promise<T>): Promise<T> {
+type Compute<T> = (supabase: SupabaseClient<Database>) => Promise<T>
+
+async function shared<T>(key: string[], compute: Compute<T>): Promise<T> {
   const supabase = publicClient()
-  const parts = [...key, await statsVersion(supabase), DEPLOY]
+  return sharedAt(supabase, key, await statsVersion(supabase), compute)
+}
+
+async function sharedAt<T>(supabase: SupabaseClient<Database>, key: string[], version: string, compute: Compute<T>): Promise<T> {
+  const parts = [...key, version, DEPLOY]
   const id = JSON.stringify(parts)
   const running = inFlight.get(id) as Promise<T> | undefined
   if (running) return running
@@ -112,6 +122,33 @@ export function sharedPlayerPool(scoring: PoolScoring): Promise<PlayerPool> {
 export function sharedPresetStandings(system: ScoringSystemKey, season: number, week: number | null): Promise<PoolStandings> {
   return shared(['player-core-stats-pool', system, String(season), String(week)], (supabase) =>
     computePoolStandings(supabase, systemRules(system), new Map(), season, week, presetLines),
+  )
+}
+
+/**
+ * When one season's lines last changed. No index answers that in one entry, so
+ * it is worked out once per change of the whole table: a write to any season
+ * moves the table's own version too.
+ */
+async function seasonVersion(supabase: SupabaseClient<Database>, season: number): Promise<string> {
+  const table = await tableVersion(supabase, 'player_stats')
+  return sharedAt(supabase, ['stats-season-version', String(season)], table, async (db) =>
+    versionFrom(
+      'player_stats',
+      await db.from('player_stats').select('updated_at').eq('season', season).order('updated_at', NEWEST_FIRST).limit(1),
+    ),
+  )
+}
+
+/**
+ * A finished season's standings under a preset. Kept by that season's own last
+ * change, so this week's games never throw it away. A player whose position
+ * changes is therefore ranked at the old one until the copy runs out.
+ */
+export async function sharedPastSeasonStandings(system: ScoringSystemKey, season: number): Promise<PoolStandings> {
+  const supabase = publicClient()
+  return sharedAt(supabase, ['player-past-season-pool', system, String(season)], await seasonVersion(supabase, season), (db) =>
+    computePoolStandings(db, systemRules(system), new Map(), season, null, presetLines, { pastSeason: true }),
   )
 }
 
