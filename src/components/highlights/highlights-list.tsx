@@ -18,7 +18,10 @@ import { HighlightsError } from './highlights-notice'
 import { ClipReelCard } from './reel-card'
 import { TeamLogo } from './team-logo'
 
-const REELS = 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-3'
+/** 200px is YouTube's smallest player, which a card holds while a mouse rests
+ *  on it. A touch phone never plays one in the card, so two fit in a row. */
+const REELS =
+  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5 max-sm:[@media(hover:none)]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]'
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
 
 /** Every clip of one player or one team on desktop, a page at a time: those
