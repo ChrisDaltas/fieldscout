@@ -3,15 +3,16 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { PRESET_LINE_COLUMNS } from '@/lib/players/preset-scoring'
+import { CURRENT_SEASON, FIRST_STATS_SEASON, REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import { createBrowserClient } from '@/lib/supabase/client'
 
 /**
  * One player's weekly box lines for the mobile player profile's Game log,
  * History and Key stats trend (FieldScout Mobile handoff, m-pprofile §2.5b /
  * §2.6 / §2.10): the
- * current season and up to three before it, read straight from the
+ * regular season of every year on file, read straight from the
  * world-readable `player_stats` (005) — the same table the stats and
- * core-stats routes read, no new backend. ≤ 4 × 18 rows; the read asserts it
+ * core-stats routes read, no new backend. ≤ 5 × 18 rows; the read asserts it
  * stayed far below PostgREST's 1000-row cap so a short answer is a real one.
  */
 export const PROFILE_BOX_COLUMNS = [
@@ -54,8 +55,8 @@ export type ProfileStatLine = {
   is_live: boolean | null
 } & Partial<Record<ProfileBoxColumn, number | null>>
 
-/** Seasons read: the current one and the three before it (History shows four). */
-export const PROFILE_SEASON_SPAN = 4
+/** Seasons read: every one on file. */
+export const PROFILE_SEASON_SPAN = CURRENT_SEASON - FIRST_STATS_SEASON + 1
 
 export function useMobileProfileStatLines(playerId: string | null, currentSeason: number | undefined) {
   return useQuery({
@@ -72,6 +73,7 @@ export function useMobileProfileStatLines(playerId: string | null, currentSeason
         .eq('stat_type', 'weekly')
         .in('season', seasons)
         .gte('week', 1)
+        .lte('week', REGULAR_SEASON_WEEKS)
         .order('season', { ascending: false })
         .order('week', { ascending: true })
       if (error) throw error

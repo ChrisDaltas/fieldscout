@@ -3,7 +3,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { PRESET_LINE_SELECT, presetLines, presetSeasonDisplay, type PresetSystem } from '@/lib/players/preset-scoring'
-import { CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
+import { CURRENT_SEASON, LAST_SEASON, REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import { fetchWeeklyStatsForPlayers } from '@/lib/stats/fetch-weekly-stats'
 import { createBrowserClient } from '@/lib/supabase/client'
 
@@ -96,6 +96,7 @@ export function useMobileListsLatestWeek(enabled: boolean) {
         .select('week')
         .eq('season', CURRENT_SEASON)
         .gte('week', 1)
+        .lte('week', REGULAR_SEASON_WEEKS)
         .or('source.is.null,source.neq.mock')
         .not('is_live', 'is', true)
         .order('week', { ascending: false })

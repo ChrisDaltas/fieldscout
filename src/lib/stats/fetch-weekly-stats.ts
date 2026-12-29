@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import { pageAll, type PageResponse } from '@/lib/supabase/page-all'
 
 /**
@@ -18,6 +19,8 @@ import { pageAll, type PageResponse } from '@/lib/supabase/page-all'
  *     own (50 players × 21 weeks × 2 seasons ≈ 2100 worst case).
  * The cap is per response, not per query — `.range()` paging does get past
  * it, which is exactly what pageAll does.
+ *
+ * Regular season only: playoff weeks are stored too, and every caller sums.
  *
  * Always use this helper instead of issuing a one-shot .in() query against
  * player_stats — that's the trap.
@@ -62,7 +65,10 @@ export async function fetchWeeklyStatsForPlayers<T = Record<string, unknown>>({
           .select(select, { count: 'exact' })
           .in('player_id', chunk)
           .in('season', seasons)
-        if (!includeWeekNull) q = q.not('week', 'is', null)
+        // A bare `lte` drops NULL weeks, so the season-total rows are named.
+        q = includeWeekNull
+          ? q.or(`week.is.null,week.lte.${REGULAR_SEASON_WEEKS}`)
+          : q.lte('week', REGULAR_SEASON_WEEKS)
         return (
           q
             .order('player_id', { ascending: true })
