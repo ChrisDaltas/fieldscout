@@ -1,27 +1,28 @@
 -- ============================================================================
--- 230_cron_log_retention.sql — THE SCHEDULER'S OWN LOG STOPS GROWING: an
+-- 233_cron_log_retention.sql — THE SCHEDULER'S OWN LOG STOPS GROWING: an
 -- hourly prune of `cron.job_run_details`, and a nightly VACUUM of it and of
 -- pg_net's response table. Discharges PROGRESS F332 (filed 2026-09-10).
 --
--- Numbering: migration head measured 228 on main and on production (`ls
--- supabase/migrations/ | tail -1`); 229 / pgTAP 178 are the open Highlights
--- PR's (#616), already replayed on the shared local stack ⇒ 230 / pgTAP 179.
--- The two touch no object in common. Whichever of them lands SECOND
--- re-measures (D161): `supabase db push` refuses a migration numbered below
--- the remote head, so if this one is pushed first, Highlights takes 231.
--- (First built 2026-11-17 as 226 on top of 225 — PR #601 — and left open;
--- 227 and 228 landed meanwhile. Rebased, renumbered and re-measured
--- 2026-12-23: PROGRESS F919 (c).)
+-- Numbering: migration head measured 232 on main and on production on
+-- 2026-12-29 (`ls supabase/migrations/ | tail -1`, and the hosted migration
+-- table) ⇒ 233. `supabase db push` refuses a migration numbered below the
+-- remote head, so a number is only good until something else is pushed
+-- (D161), and this file has been overtaken twice: built 2026-11-17 as 226 on
+-- top of 225 (PR #601) and left open; renumbered 230 on 2026-12-23 after 227
+-- and 228 had landed (PROGRESS F919 (c)); renumbered 233 on 2026-12-29 after
+-- 231 and 232 (Highlights) were pushed first. Its pgTAP file keeps 179 — the
+-- number main left free for it between 178 and 180; test numbers carry no
+-- push order.
 --
 -- ---------------------------------------------------------------------------
 -- WHY — measured on the hosted database, read-only
 -- ---------------------------------------------------------------------------
---                                  2026-11-17   2026-12-23
---   whole database                    671 MB       682 MB   (447 MB on 2026-10-21)
---   cron.job_run_details              415 MB       582 MB   3,339,036 rows, oldest 2026-08-07
---                                                           (509 MB heap + 72 MB primary key)
---   net._http_response (pg_net)       184 MB        16 MB   4 live rows
---   every `public` table together      47 MB        59 MB
+--                                  2026-11-17   2026-12-23   2026-12-29
+--   whole database                    671 MB       682 MB       730 MB   (447 MB on 2026-10-21)
+--   cron.job_run_details              415 MB       582 MB       610 MB   oldest row 2026-08-07
+--     rows                         2,300,045    3,339,036    3,511,925   (12-23: 509 MB heap + 72 MB primary key)
+--   net._http_response (pg_net)       184 MB        16 MB        29 MB   4 live rows on 12-23
+--   every `public` table together      47 MB        59 MB        66 MB
 --
 -- Most of the database is one log nobody prunes, and a second that grows
 -- back.
@@ -34,6 +35,9 @@
 --     Only 7 of the 3.3 million rows are not `succeeded`: three failed runs,
 --     and four left at `connecting` with no start and no end time — the runs
 --     the scheduler was holding when the server went down on 2026-12-10.
+--     (Six days on, 2026-12-29: 3,308,681 of 3,511,925 rows are past the
+--     7-day window, 29,034 were written in the last day, and the same 7 are
+--     the only ones not `succeeded`.)
 --   * `net._http_response` is NOT a retention problem: `pg_net.ttl` is
 --     '6 hours' and it works — a handful of live rows each time it was
 --     measured. It is DEAD SPACE. pg_net's worker deletes the expired rows,
@@ -98,8 +102,9 @@
 --     deleted. An unscheduled job's rows (224, 225 and 227 re-created jobs
 --     under new ids, leaving 344,910 rows under job ids no job has any more)
 --     get no such protection — nothing reads them. (Highlights' weekly job,
---     #616, will be the first whose ordinary gap between runs is the window
---     itself: one late Tuesday and its last run is what this rule keeps.)
+--     232's `ingest-highlights-ping`, is the first whose ordinary gap between
+--     runs is the window itself: one late Tuesday and its last run is what
+--     this rule keeps.)
 --   * `docs/runbooks/beta-ladder.md` §5 counts FAILED runs over a draft
 --     weekend's window (Friday to the following Wednesday at the earliest),
 --     and is run when the window ends or later. A 7-day window on everything
@@ -123,12 +128,12 @@
 -- pg_cron runs each job over an ordinary connection as `postgres`
 -- (`cron.use_background_workers = off`), and the hosted project's
 -- `statement_timeout` is 120 s for that role (measured). The first prune has
--- ~3,136,000 rows to delete. A statement that was cancelled at 120 s would
+-- ~3,309,000 rows to delete (2026-12-29; ~3,136,000 six days earlier). A statement that was cancelled at 120 s would
 -- roll back to nothing, fail the same way the next day, and never finish.
 --
 -- So one call deletes a bounded batch — the 250,000 oldest rows that are past
 -- their window — and the job runs hourly: the backlog is gone in about
--- thirteen runs instead of thirteen days. After that an hourly run deletes
+-- fourteen runs instead of fourteen days. After that an hourly run deletes
 -- ~1,200 rows. A failed run is retried in an hour, not a day.
 --
 -- AND THE BATCH READ IS NOT LEFT TO THE PLANNER. The table has never been
@@ -166,7 +171,7 @@
 --     database). It removes the batch by primary key, inside the range the
 --     batch spans.
 -- A call is on the order of fifteen to thirty seconds against 120 for the
--- thirteen runs the backlog lasts; about ten while the file keeps its old
+-- fourteen runs the backlog lasts; about ten while the file keeps its old
 -- size; and a few seconds after that — the mark walk and the recent-jobs read
 -- each visit the window's ~204,000 rows, on a server that reads about a
 -- hundred thousand rows a second.
@@ -255,7 +260,7 @@
 -- regeneration from showing a stray diff).
 --
 -- Staging rehearsal: R6 waiver — no staging clone. Rehearsal evidence = this
--- file applied in one transaction to the local stack (at 229); pgTAP 179 and
+-- file applied in one transaction to the local stack (at 232); pgTAP 179 and
 -- its break probes; three independent review passes — the last, on this
 -- form, compared the function with an oracle written from this banner over
 -- 19,500 random run logs (67,665 calls) and found no difference in what a
@@ -441,7 +446,7 @@ END;
 $fn$;
 
 COMMENT ON FUNCTION public.cron_log_prune(TIMESTAMPTZ, INTERVAL, INTERVAL, INTEGER) IS
-  'Migration 230 (F332): the cron-log-prune job body (hourly). Deletes cron.job_run_details rows past their window, oldest first, at most p_max_rows (250,000) per call, found a window of runids at a time: a succeeded run older than p_keep (7 days); any other run older than p_keep_failed (30 days — docs/runbooks/beta-ladder.md counts failed runs over a window); a run with no start and no end once a timed run with a higher runid is past p_keep. Age = start_time, else end_time. NEVER the newest run of a job still in cron.job — 186''s op_cron_last_runs_internal (the admin console) reads it. Refuses p_keep under 1 day and a p_now in the future. Returns {deleted, more, keep_from, keep_failed_from, at}. Pure SQL — calls nothing outside the database. SECURITY INVOKER (the caller is pg_cron''s postgres); EXECUTE revoked from every API role.';
+  'Migration 233 (F332): the cron-log-prune job body (hourly). Deletes cron.job_run_details rows past their window, oldest first, at most p_max_rows (250,000) per call, found a window of runids at a time: a succeeded run older than p_keep (7 days); any other run older than p_keep_failed (30 days — docs/runbooks/beta-ladder.md counts failed runs over a window); a run with no start and no end once a timed run with a higher runid is past p_keep. Age = start_time, else end_time. NEVER the newest run of a job still in cron.job — 186''s op_cron_last_runs_internal (the admin console) reads it. Refuses p_keep under 1 day and a p_now in the future. Returns {deleted, more, keep_from, keep_failed_from, at}. Pure SQL — calls nothing outside the database. SECURITY INVOKER (the caller is pg_cron''s postgres); EXECUTE revoked from every API role.';
 
 REVOKE EXECUTE ON FUNCTION public.cron_log_prune(TIMESTAMPTZ, INTERVAL, INTERVAL, INTEGER)
   FROM PUBLIC, anon, authenticated, service_role;

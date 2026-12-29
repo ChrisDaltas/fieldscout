@@ -1,5 +1,5 @@
 -- ============================================================================
--- 179 — the scheduler's own log stops growing (migration 230; PROGRESS F332)
+-- 179 — the scheduler's own log stops growing (migration 233; PROGRESS F332)
 -- ============================================================================
 -- What this file proves, in one rolled-back transaction:
 --   §A  POSTURE: `cron_log_prune` is INVOKER, search_path '', executable by no
@@ -132,7 +132,7 @@ begin
 end;
 $do$;
 select is((select count(*)::int from cron.job where jobname in ('cron-log-prune', 'cron-log-vacuum', 'pg-net-log-vacuum')), 3,
-  'B6 230''s unschedule-first block re-applied TWICE leaves exactly one job per name');
+  'B6 233''s unschedule-first block re-applied TWICE leaves exactly one job per name');
 
 -- ---------------------------------------------------------------------------
 -- Fixtures
