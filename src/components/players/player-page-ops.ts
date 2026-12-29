@@ -7,6 +7,8 @@
 import { oprkOf, oprkRankedCount, oprkTone, opponentOf, type Opponent, type Tone } from '@/components/leagues/my-team-ops'
 import type { PlayerStatsPlayer } from '@/hooks/use-player-stats'
 
+export { playerPageHref, playerShareHref } from '@/components/players/player-routes'
+
 // ---------------------------------------------------------------------------
 // Vitals — one cell builder for the card (shows "—") and the page (omits)
 // ---------------------------------------------------------------------------
@@ -300,13 +302,4 @@ export function ordinal(n: number): string {
     default:
       return `${n}th`
   }
-}
-
-/** A player's shareable URL: Home with his player view open (Chris
- *  2026-10-04, "Player links open the modal" — there is no separate player
- *  page). The league variant carries `&league=`. */
-export function playerPageHref(playerId: string, leagueId?: string | null): string {
-  const q = new URLSearchParams({ player: playerId })
-  if (leagueId) q.set('league', leagueId)
-  return `/app?${q.toString()}`
 }
