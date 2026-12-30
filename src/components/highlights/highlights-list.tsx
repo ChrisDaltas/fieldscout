@@ -14,7 +14,7 @@ import { getNflTeam } from '@/lib/nfl-teams'
 
 import { ClipCard } from './clip-card'
 import { useRowOpener } from './clip-viewer-context'
-import { clipGroups, clipsState, EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, type SideKey, teamFullName } from './highlights-ops'
+import { type ClipGroup, clipGroups, clipsState, EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, type SideKey, teamFullName } from './highlights-ops'
 import { ClipSkeletons } from './highlights-hub'
 import { HighlightsError } from './highlights-notice'
 import { TeamLogo } from './team-logo'
@@ -26,8 +26,8 @@ const GRID: Record<SideKey, string> = {
   videos: 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3',
 }
 
-/** Every clip of one player or one team on desktop: Videos, then Reels, each
- *  a page at a time. */
+/** Every clip of one player or one team on desktop: Videos and Reels, each a
+ *  page at a time, with a rookie's College videos between them. */
 export function HighlightsListView({ target }: { target: HighlightsTarget }) {
   const goBack = useGoBack()
   const read = useHighlightClips(target)
@@ -89,17 +89,17 @@ export function HighlightClips({ read, linkPlayer }: { read: HighlightClipsRead;
   return (
     <div className="flex flex-col gap-8">
       {groups.map((group) => (
-        <Group key={group.side} {...group} linkPlayer={linkPlayer} />
+        <Group key={group.group} {...group} linkPlayer={linkPlayer} />
       ))}
     </div>
   )
 }
 
-function Group({ side, title, read, clips, linkPlayer }: ReturnType<typeof clipGroups<HighlightClipsRead[SideKey]>>[number] & { linkPlayer: boolean }) {
+function Group({ group, side, title, read, clips, linkPlayer }: ClipGroup<HighlightClipsRead[SideKey]> & { linkPlayer: boolean }) {
   const headingId = useId()
   const opener = useRowOpener(clips)
   return (
-    <section aria-labelledby={headingId} data-highlights-group={side}>
+    <section aria-labelledby={headingId} data-highlights-group={group}>
       <h3 id={headingId} className="mb-2.5 text-h5 text-ink">
         {title}
       </h3>
@@ -112,7 +112,7 @@ function Group({ side, title, read, clips, linkPlayer }: ReturnType<typeof clipG
           ))}
         </ul>
       )}
-      {!read.data ? (
+      {!read ? null : !read.data ? (
         <HighlightsError title={`Couldn’t load ${side}.`} detail={errorMessage(read.error)} retrying={read.isFetching} onRetry={() => void read.refetch()} />
       ) : read.isFetchNextPageError ? (
         <div className="mt-5">

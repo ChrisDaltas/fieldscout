@@ -6,7 +6,7 @@ import { useEffect } from 'react'
 import { ClipCard } from '@/components/highlights/clip-card'
 import { ClipViewerProvider, useRowOpener } from '@/components/highlights/clip-viewer-context'
 import { HighlightsError } from '@/components/highlights/highlights-notice'
-import { clipGroups, errorMessage, playerHighlightsHref, type SideKey } from '@/components/highlights/highlights-ops'
+import { type ClipGroup, clipGroups, errorMessage, playerHighlightsHref, type SideKey } from '@/components/highlights/highlights-ops'
 import { ClipViewer, loadClipViewer } from '@/components/highlights/lazy-clip-viewers'
 import { ScrollRow } from '@/components/highlights/scroll-row'
 import type { HighlightClipsRead } from '@/hooks/use-highlights'
@@ -15,7 +15,7 @@ import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 const TITLE = 'text-[14px] font-bold tracking-[-0.015em]'
 
-/** His clips in the desktop player view: a row of videos, then one of reels. Drawn only when he has some. */
+/** His clips in the desktop player view: a row of videos, a rookie's college videos, then reels. Drawn only when he has some. */
 export function PlayerHighlightsSection({ playerId, read }: { playerId: string; read: HighlightClipsRead }) {
   useEffect(() => void loadClipViewer().catch(() => {}), [])
   return (
@@ -29,7 +29,7 @@ function Rows({ playerId, read }: { playerId: string; read: HighlightClipsRead }
   return (
     <div className="flex flex-col gap-5">
       {clipGroups(read).map((group) => (
-        <GroupRow key={group.side} {...group} />
+        <GroupRow key={group.group} {...group} />
       ))}
       {(read.videos.hasNextPage || read.reels.hasNextPage) && (
         <Link
@@ -44,15 +44,15 @@ function Rows({ playerId, read }: { playerId: string; read: HighlightClipsRead }
   )
 }
 
-function GroupRow({ side, title, read, clips }: ReturnType<typeof clipGroups<HighlightClipsRead[SideKey]>>[number]) {
+function GroupRow({ group, side, title, read, clips }: ClipGroup<HighlightClipsRead[SideKey]>) {
   const opener = useRowOpener(clips)
-  if (!read.data) {
+  if (read && !read.data) {
     return (
       <HighlightsError title={`Couldn’t load his ${side}.`} detail={errorMessage(read.error)} retrying={read.isFetching} onRetry={() => void read.refetch()} />
     )
   }
   return (
-    <ScrollRow rowKey={`player-${side}`} title={title} titleClassName={TITLE}>
+    <ScrollRow rowKey={`player-${group}`} title={title} titleClassName={TITLE}>
       {clips.map((clip) => (
         <li key={clip.youtubeId} className={cn('shrink-0 snap-start', side === 'reels' ? 'w-[200px]' : 'w-[230px]')}>
           <ClipCard clip={clip} onOpen={opener(clip)} linkPlayer={false} />

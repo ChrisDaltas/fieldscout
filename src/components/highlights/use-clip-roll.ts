@@ -18,7 +18,10 @@ export function useClipRoll(clips: readonly HighlightClip[], start: number) {
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
-    const control = createClipRoll({ ...opened, host, onChange: setState })
+    // A reel is over in seconds; ten minutes of highlights need a way to skip
+    // ahead. A list is all videos or all reels.
+    const controls = !opened.clips[opened.start]!.isShort
+    const control = createClipRoll({ ...opened, host, controls, onChange: setState })
     roll.current = control
     return () => {
       control.destroy()

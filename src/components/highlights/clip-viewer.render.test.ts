@@ -10,7 +10,7 @@ vi.mock('@/components/ui/dialog', () => {
 })
 
 import { ClipViewer } from './clip-viewer'
-import { CARDS_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from './highlights.fixtures'
+import { CARDS_CLIP, COLLEGE_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from './highlights.fixtures'
 
 const html = (start: number, clips = [NABERS_SHORT, DEVITO_SHORT, CROWD_SHORT]) =>
   renderToStaticMarkup(createElement(ClipViewer, { list: { clips, start }, onClose: () => {} }))
@@ -34,6 +34,12 @@ it('a clip about nobody still says what it is; one clip has no list', () => {
   expect(at).toContain('New York Giants · Week 15')
   expect(at).not.toContain('data-player-link')
   expect(at).not.toContain('data-viewer-list')
+})
+
+it('a college video says College where the week goes, and has no points', () => {
+  const at = html(0, [COLLEGE_CLIP, CARDS_CLIP])
+  expect(at).toContain('RB · TEN · College<')
+  expect(at).toContain('Theo Marsh · TEN · College<')
 })
 
 it('never links to YouTube', () => {

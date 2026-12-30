@@ -3,6 +3,7 @@
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { collegeClips } from '@/components/highlights/highlights-ops'
 import { useAuth } from '@/hooks/use-auth'
 import { MOBILE_SEARCH_PAGE, mobileSearchKeys } from '@/hooks/use-mobile-search'
 import { featureFlags } from '@/lib/feature-flags'
@@ -106,11 +107,13 @@ export function useHighlightClips(target: HighlightsTarget, enabled = true) {
 export type HighlightClipsRead = ReturnType<typeof useHighlightClips>
 
 /** One player's clips for his player view. `has` stays false until a side's
- *  first page has come back with one in it. No request while the flag is off. */
+ *  first page has come back with one in it, or with a college video. No request
+ *  while the flag is off. */
 export function usePlayerClips(playerId: string) {
   const on = Boolean(featureFlags.highlights)
   const read = useHighlightClips({ kind: 'player', id: playerId }, on)
-  return { read, has: on && [read.videos, read.reels].some((r) => r.data?.pages.some((p) => p.clips.length > 0)) }
+  const some = [read.videos, read.reels].some((r) => r.data?.pages.some((p) => p.clips.length > 0))
+  return { read, has: on && (some || collegeClips(read.videos).length > 0) }
 }
 
 /** Players for the phone's Highlights search: the full-screen search's player

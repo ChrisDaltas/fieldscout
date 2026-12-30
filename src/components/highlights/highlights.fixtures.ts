@@ -37,6 +37,7 @@ export function clip(youtubeId: string, title: string, over: Partial<HighlightCl
     season: 2026,
     week: 15,
     gameId: null,
+    college: false,
     featured: null,
     ...over,
   }
@@ -81,6 +82,7 @@ export const NABERS_LIST: HighlightsList = {
       sourceLabel: 'New York Giants',
     }),
   ],
+  college: [],
   nextCursor: 'c2',
 }
 
@@ -88,6 +90,7 @@ export const PATRIOTS_LIST: HighlightsList = {
   player: null,
   team: 'NE',
   clips: [GAME_CLIP, DEVITO_CLIP, HENRY_CLIP],
+  college: [],
   nextCursor: null,
 }
 
@@ -105,7 +108,7 @@ export const NABERS_SHORT_2 = short('fixture-s2', 'Nabers goes deep', { featured
 export const DEVITO_SHORT = short('fixture-s3', 'DeVito finds the corner', { featured: DEVITO, gameId: 'g-ne-kc', sourceLabel: 'New England Patriots' })
 export const CROWD_SHORT = short('fixture-s4', 'Arrowhead goes quiet', { gameId: 'g-ne-kc' })
 
-/** A longer video that plays here. None does today (channels.ts). */
+/** A longer video that plays here. */
 export const CARDS_CLIP = clip('fixture-v1', 'Trey McBride Highlights vs. Jets | Week 15', {
   playsHere: true,
   sourceLabel: 'Arizona Cardinals',
@@ -178,6 +181,19 @@ export const MINE: MyHighlights = {
 
 /** Two videos, one that plays here, and two reels, as the list route sends them. */
 export const MIXED_LIST: Record<'videos' | 'reels', HighlightsList> = {
-  videos: { player: NABERS, team: null, clips: [NABERS_CLIP, CARDS_CLIP], nextCursor: null },
-  reels: { player: NABERS, team: null, clips: [NABERS_SHORT, NABERS_SHORT_2], nextCursor: null },
+  videos: { player: NABERS, team: null, clips: [NABERS_CLIP, CARDS_CLIP], college: [], nextCursor: null },
+  reels: { player: NABERS, team: null, clips: [NABERS_SHORT, NABERS_SHORT_2], college: [], nextCursor: null },
+}
+
+/** A rookie (a made-up one). */
+export const ROOKIE = player('p-rookie', 'Theo Marsh', 'RB', 'TEN', 12.6)
+const OF_ROOKIE = { college: true, season: null, week: null, featured: { ...ROOKIE, points: null } }
+export const COLLEGE_CLIP = clip('fixture-c1', 'Theo Marsh 2025 Season Highlights', { ...OF_ROOKIE, playsHere: true, durationSeconds: 623, sourceLabel: 'Big Ten Football' })
+/** From an NFL team that YouTube doesn't let play here. */
+export const COLLEGE_CLIP_YT = clip('fixture-c2', 'Theo Marsh College Highlights', { ...OF_ROOKIE, sourceLabel: 'New York Giants' })
+const ROOKIE_NONE: HighlightsList = { player: ROOKIE, team: null, clips: [], college: [], nextCursor: null }
+/** A rookie with no NFL clip yet, only college videos. */
+export const COLLEGE_LIST: Record<'videos' | 'reels', HighlightsList> = {
+  videos: { ...ROOKIE_NONE, college: [COLLEGE_CLIP, COLLEGE_CLIP_YT] },
+  reels: ROOKIE_NONE,
 }

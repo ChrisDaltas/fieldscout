@@ -9,7 +9,7 @@ vi.mock('@radix-ui/react-dialog', async (orig) => ({
   Title: ({ children }: { children?: React.ReactNode }) => createElement('h2', null, children),
 }))
 
-import { CARDS_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from '@/components/highlights/highlights.fixtures'
+import { CARDS_CLIP, COLLEGE_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from '@/components/highlights/highlights.fixtures'
 
 import { Viewer } from './m-clip-viewer'
 import { holdBack, releaseBack } from './viewer-back'
@@ -101,6 +101,11 @@ describe('the viewer', () => {
     const box = html(0, [CARDS_CLIP]).match(/<div class="([^"]*)" data-viewer-player="true"><\/div>/)?.[1]
     expect(box).toMatch(/aspect-video min-h-\[200px\] w-full/)
     expect(box).not.toContain('aspect-[9/16]')
+  })
+  it('a college video says College where the week goes, and has no points', () => {
+    const at = html(0, [COLLEGE_CLIP])
+    expect(at).toContain('RB · TEN · College<')
+    expect(at).not.toContain('data-viewer-points')
   })
   it('a clip about nobody still says what it is', () => {
     const at = html(2)
