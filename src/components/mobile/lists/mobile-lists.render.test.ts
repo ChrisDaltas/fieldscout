@@ -60,7 +60,7 @@ function entry(n: number, name: string, pos: string, team: string, tier: string 
     added_at: null,
     updated_at: null,
     player: { id: `p${n}`, full_name: name, position: pos, team, headshot_url: null, status: null, bye_week: 7, adp: 12.4 },
-    stats: { current_pts: 95.5, current_games: 4, last_pts: 300, last_games: 17, projected_pts: 320 },
+    stats: { current_pts: 95.5, current_games: 4, last_pts: 300, last_games: 17, projected_pts: 320, games_left: 13 },
   } as ListPlayerWithPlayer
 }
 
@@ -236,7 +236,7 @@ describe('mobile List view', () => {
         qc.setQueryData(['mobile-lists', 'timeframe-stats', 2026, 6, 'with-last', 'p1,p2'], frames),
       )
       expect(out).toContain('aria-label="Scoring: Half PPR"')
-      // Proj: 90 over 4 games, paced to 17 → 382.5; 2025 pts in Half PPR.
+      // Proj: 90 over 4 games, and 22.5 a game over the 13 left → 382.5; 2025 pts in Half PPR.
       expect(out).toContain('>382.5<')
       expect(out).toContain('>380.0<')
       // The payload's PPR figures are not shown in Half PPR.

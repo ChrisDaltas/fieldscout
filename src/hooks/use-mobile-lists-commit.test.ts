@@ -48,6 +48,7 @@ const pool = (n: number): PoolPlayer => ({
   headshot_url: null,
   status: null,
   projected_pts: null,
+  games_left: null,
   current_pts: 0,
   current_games: 0,
 })

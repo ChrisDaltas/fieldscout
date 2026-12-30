@@ -48,7 +48,7 @@ describe('frameTotals', () => {
 })
 
 describe('refused games are not games (Cowboys weeks 5 and 6 final, week 7 a live kickoff row)', () => {
-  const entry = { player_id: 'DAL', player: { position: 'DEF' } } as unknown as ListPlayerWithPlayer
+  const entry = { player_id: 'DAL', player: { position: 'DEF' }, stats: { games_left: 15 } } as unknown as ListPlayerWithPlayer
   const frames = playerFrames(cowboysThroughKickoff(), null, 'DEF', 6)
 
   it('2 games, 3 points, average 1.5, pace 25.5, in every scoring', () => {

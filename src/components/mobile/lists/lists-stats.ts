@@ -4,7 +4,8 @@ import type { FrameTotals, ListScoring, PlayerFrames, TimeFrame } from '@/hooks/
 import type { ListUsage } from '@/hooks/use-mobile-lists-usage'
 import type { ListPlayerWithPlayer } from '@/hooks/use-lists'
 import { featureFlags, type FeatureFlag } from '@/lib/feature-flags'
-import { ASSUMED_TOTAL_GAMES, CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
+import { projectedSeasonPoints } from '@/lib/stats/season-projection'
+import { CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
 
 /**
  * FieldScout Mobile — Lists stat columns (lr-lists §2.5, §5).
@@ -42,10 +43,11 @@ import { ASSUMED_TOTAL_GAMES, CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/se
  * payload's server values, as before. In any other scoring they are worked
  * out from the weekly rows instead (`altSource: 'frames'`), with the same
  * rules the server uses for PPR: season points from the games played, and a
- * projection that is the season's pace over 17 games once he has played,
- * else the stored pre-season projection for that scoring (Quarter PPR, which
- * has no stored column, is the midpoint of Standard and Half PPR — exact,
- * since the scorings differ only by the value of a catch).
+ * projection by the one rule (`season-projection.ts`): his points plus his
+ * pace over the games he has left, else the stored pre-season projection for
+ * that scoring, cut to the games left (Quarter PPR, which has no stored
+ * column, is the midpoint of Standard and Half PPR — exact, since the scorings
+ * differ only by the value of a catch).
  */
 
 export type StatGroup = 'Rankings' | 'Fantasy' | 'Usage' | 'Receiving' | 'Rushing' | 'Passing' | 'Draft' | 'Schedule'
@@ -150,23 +152,25 @@ export function framePts(frame: FrameTotals, scoring: ListScoring | undefined): 
 }
 
 /**
- * The projection in a non-PPR scoring, by the server's PPR rule
- * (`aggregate-fantasy.ts`): once he has played this season, his pace over
- * 17 games; before that, the stored pre-season projection for the scoring.
+ * The projection in a non-PPR scoring, by the rule the server uses for PPR
+ * (`season-projection.ts`). His games left are the server's answer, sent with
+ * his stats; without it there is no projection, so a dash.
  */
 export function projectionIn(
   entry: ListPlayerWithPlayer,
   season: FrameTotals | null | undefined,
   scoring: Exclude<ListScoring, 'ppr'>,
 ): number | null {
-  if (season && season.games > 0) {
-    const pts = season.pts[scoring]
-    return round1(pts + (pts / season.games) * Math.max(0, ASSUMED_TOTAL_GAMES - season.games))
-  }
   const std = entry.player.projected_pts_standard ?? null
   const half = entry.player.projected_pts_half_ppr ?? null
   const stored = scoring === 'standard' ? std : scoring === 'half' ? half : std != null && half != null ? (std + half) / 2 : null
-  return stored == null ? null : round1(stored)
+  const projected = projectedSeasonPoints({
+    points: season?.pts[scoring] ?? 0,
+    games: season?.games ?? 0,
+    stored,
+    left: entry.stats?.games_left,
+  })
+  return projected === null ? null : round1(projected)
 }
 
 /**

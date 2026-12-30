@@ -196,6 +196,7 @@ const pool = (n: number): PoolPlayer => ({
   headshot_url: null,
   status: null,
   projected_pts: 150,
+  games_left: 13,
   current_pts: 40,
   current_games: 4,
 })
@@ -230,7 +231,7 @@ describe('the editor draft', () => {
   it('adds go to the end, into the last tier; the bulk add appends so no reorder', () => {
     const list = stored([entry(1, 'S'), entry(2, 'A')])
     const draft = addToDraft(draftOf(list), pool(9), 'l1')
-    expect(draft.entries.at(-1)).toMatchObject({ player_id: 'p9', tier: 'A', position: 3 })
+    expect(draft.entries.at(-1)).toMatchObject({ player_id: 'p9', tier: 'A', position: 3, stats: { projected_pts: 150, games_left: 13 } })
     expect(addToDraft(draft, pool(9), 'l1')).toBe(draft) // never twice
     expect(planSave(draft, list)).toEqual({
       fields: {},

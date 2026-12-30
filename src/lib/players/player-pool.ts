@@ -4,7 +4,9 @@ import type { StatLineRow } from '@/lib/leagues/scoring/score-week-worker'
 import { BUILDER_STATS_SELECT, BUILDER_TOTAL_COLUMNS, PRESET_BY_BUILDER_KEY, presetLines, presetSeasonDisplay } from '@/lib/players/preset-scoring'
 import { currentSeasonHasGames, defaultStatsSeason, type StatsSeason } from '@/lib/players/stats-season'
 import { fetchWeeklyStatsForPlayers } from '@/lib/stats/fetch-weekly-stats'
-import { ASSUMED_TOTAL_GAMES, CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
+import { gamesLeft, projectedSeasonPoints } from '@/lib/stats/season-projection'
+import { logTeamsWithoutSchedule, readSeasonSchedule } from '@/lib/stats/season-schedule'
+import { CURRENT_SEASON, LAST_SEASON } from '@/lib/stats/seasons'
 import { type PageResponse, pageAll } from '@/lib/supabase/page-all'
 
 /**
@@ -36,6 +38,8 @@ export interface PoolPlayerRow {
   last_pts: number
   last_games: number
   projected_pts: number | null
+  /** The games that projection adds to his points so far. Null: not known. */
+  games_left: number | null
   stats_last: Record<string, number>
   stats_current: Record<string, number>
 }
@@ -103,7 +107,7 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
   const players = await pageAll<Record<string, unknown>>(poolQuery)
   const playerIds = players.map((p) => p.id as string)
 
-  const [stats, currentHasGames] = await Promise.all([
+  const [stats, currentHasGames, schedule] = await Promise.all([
     fetchWeeklyStatsForPlayers<Record<string, unknown>>({
       supabase,
       playerIds,
@@ -113,14 +117,15 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
     // Which season the tables open on (stats-season.ts) — asked of the whole
     // table, so it is the same answer whatever filters a request carries.
     currentSeasonHasGames(supabase, CURRENT_SEASON),
+    readSeasonSchedule(supabase, CURRENT_SEASON),
   ])
+  const unscheduled = new Set<string>()
 
   // Track current-season totals two ways: all rows (used for the displayed
-  // "current_pts" so the modal preview still works) and live-only rows
-  // (excludes mock data — used for projection extrapolation so we don't
-  // amplify fake numbers into absurd full-season projections).
+  // "current_pts" so the modal preview still works) and live-only lines
+  // (excludes mock data — used for the projection so we don't amplify fake
+  // numbers into absurd full-season projections).
   const currentByPlayer = new Map<string, SumAccumulator>()
-  const currentLiveByPlayer = new Map<string, SumAccumulator>()
   const lastByPlayer = new Map<string, SumAccumulator>()
   // The weekly lines themselves, for the per-week scorer (F576).
   const lines = { current: new Map<string, StatLineRow[]>(), live: new Map<string, StatLineRow[]>(), last: new Map<string, StatLineRow[]>() }
@@ -150,15 +155,6 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
         currentByPlayer.set(pid, acc)
       }
       addRowToAccumulator(acc, row)
-
-      if (!isMock) {
-        let liveAcc = currentLiveByPlayer.get(pid)
-        if (!liveAcc) {
-          liveAcc = {}
-          currentLiveByPlayer.set(pid, liveAcc)
-        }
-        addRowToAccumulator(liveAcc, row)
-      }
     } else {
       let acc = lastByPlayer.get(pid)
       if (!acc) {
@@ -172,10 +168,8 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
   const enriched = players.map((player) => {
     const id = player.id as string
     const currentAcc = currentByPlayer.get(id) ?? {}
-    const liveAcc = currentLiveByPlayer.get(id) ?? {}
     const lastAcc = lastByPlayer.get(id) ?? {}
     const currentGames = currentAcc.__games ?? 0
-    const liveGames = liveAcc.__games ?? 0
     const lastGames = lastAcc.__games ?? 0
 
     // F576: the player page's scorer — each week alone, canonical engine,
@@ -184,13 +178,15 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
     // contract; a K or D/ST with 0 games prints as a dash on every reader.
     const position = String(player.position ?? '')
     const currentPts = presetSeasonDisplay(preset, position, lines.current.get(id) ?? []) ?? 0
-    const livePts = presetSeasonDisplay(preset, position, lines.live.get(id) ?? []) ?? 0
     const lastPts = presetSeasonDisplay(preset, position, lines.last.get(id) ?? []) ?? 0
 
     // Projection rule (don't undo this — the comment is load-bearing):
-    //   - Real (non-mock) current-season games → extrapolate live pace.
-    //   - Pre-season → use the stored Sleeper projection for the chosen
-    //     scoring variant (synced via scripts/sync-projections.ts).
+    //   - Real (non-mock) current-season games → his points so far plus his
+    //     pace over the games he has LEFT (`season-projection.ts`): never the
+    //     games he missed, and none at all on a long-term injury list.
+    //   - No game yet → the stored Sleeper projection for the chosen scoring
+    //     variant (synced via scripts/sync-projections.ts), whole before the
+    //     season starts and cut to the games left after that.
     //   - Neither → projected_pts is null. We never substitute last_pts:
     //     "projected = last year's actual" was a real bug we hit, and a
     //     forward-looking number must come from a forward-looking source.
@@ -201,21 +197,19 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
         ? null
         : Number(storedProjection)
 
-    let projectedPts: number | null
-    if (liveGames > 0) {
-      const perGame = livePts / liveGames
-      projectedPts =
-        Math.round(
-          (livePts + perGame * Math.max(0, ASSUMED_TOTAL_GAMES - liveGames)) * 10,
-        ) / 10
-    } else if (
-      storedProjectionNum !== null &&
-      Number.isFinite(storedProjectionNum)
-    ) {
-      projectedPts = Math.round(storedProjectionNum * 10) / 10
-    } else {
-      projectedPts = null
-    }
+    const live = lines.live.get(id) ?? []
+    const team = player.team as string | null
+    const left = gamesLeft(
+      { team, status: player.status as string | null, playedWeeks: live.map((row) => Number(row.week)) },
+      schedule,
+    )
+    if (left === null && team) unscheduled.add(team)
+    const projected = projectedSeasonPoints({
+      points: presetSeasonDisplay(preset, position, live) ?? 0,
+      games: live.length,
+      stored: storedProjectionNum,
+      left,
+    })
 
     return {
       ...player,
@@ -223,13 +217,15 @@ export async function computePlayerPool(supabase: SupabaseClient, scoring: PoolS
       current_games: currentGames,
       last_pts: Math.round(lastPts * 10) / 10,
       last_games: lastGames,
-      projected_pts: projectedPts,
+      projected_pts: projected === null ? null : Math.round(projected * 10) / 10,
+      games_left: left,
       // Raw season totals for both seasons — the tables show the one
       // `season.default` names (current once it has games) or the viewer's pick.
       stats_last: stripMeta(lastAcc),
       stats_current: stripMeta(currentAcc),
     }
   })
+  logTeamsWithoutSchedule('computePlayerPool', unscheduled)
 
   return {
     players: enriched as unknown as PoolPlayerRow[],

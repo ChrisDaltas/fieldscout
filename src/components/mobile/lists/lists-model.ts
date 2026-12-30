@@ -424,6 +424,7 @@ export function addToDraft(draft: ListDraft, player: PoolPlayer, listId: string)
       last_pts: 0,
       last_games: 0,
       projected_pts: player.projected_pts,
+      games_left: player.games_left,
     },
   }
   return { ...draft, entries: [...draft.entries, entry] }

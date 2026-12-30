@@ -26,6 +26,9 @@ export interface ListPlayerStats {
   last_pts: number | null
   last_games: number
   projected_pts: number | null
+  /** The games `projected_pts` adds to his points so far, for a screen that
+   *  projects another scoring itself. Null: not known (a dash). */
+  games_left: number | null
 }
 
 export interface ListPlayerWithPlayer extends ListPlayer {

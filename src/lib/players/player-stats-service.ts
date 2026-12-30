@@ -14,7 +14,9 @@ import {
   type PresetSystem,
 } from '@/lib/players/preset-scoring'
 import { sumStatRows, type StatRow } from '@/lib/scoring/default'
-import { ASSUMED_TOTAL_GAMES, CURRENT_SEASON, LAST_SEASON, REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
+import { gamesLeft, projectedSeasonLine, projectedSeasonPoints } from '@/lib/stats/season-projection'
+import { logTeamsWithoutSchedule, readSeasonSchedule } from '@/lib/stats/season-schedule'
+import { CURRENT_SEASON, LAST_SEASON, REGULAR_SEASON_WEEKS } from '@/lib/stats/seasons'
 import type { Database } from '@/types/database'
 
 export type PlayerStatsResult =
@@ -69,17 +71,23 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
   // No positional rank pre-season: rank on a board is an opinion; an
   // OBJECTIVE rank only exists once real points are scored. When the season
   // is live this can return, computed from actual fantasy points.
-  const { data: rows, error: statsError } = await supabase
-    .from('player_stats')
-    .select(LINE_SELECT)
-    .eq('player_id', id)
-    .in('season', [CURRENT_SEASON, LAST_SEASON])
-    .lte('week', REGULAR_SEASON_WEEKS)
-    .order('season', { ascending: false })
-    .order('week', { ascending: true, nullsFirst: false })
+  const [{ data: rows, error: statsError }, schedule] = await Promise.all([
+    supabase
+      .from('player_stats')
+      .select(LINE_SELECT)
+      .eq('player_id', id)
+      .in('season', [CURRENT_SEASON, LAST_SEASON])
+      .lte('week', REGULAR_SEASON_WEEKS)
+      .order('season', { ascending: false })
+      .order('week', { ascending: true, nullsFirst: false }),
+    readSeasonSchedule(supabase, CURRENT_SEASON).catch((err: Error) => err),
+  ])
 
   if (statsError) {
     return { status: 500, body: { error: statsError.message } }
+  }
+  if (schedule instanceof Error) {
+    return { status: 500, body: { error: schedule.message } }
   }
 
   const position = player.position
@@ -102,7 +110,12 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
   const lastTotals = totalsOf(lastWeekly)
 
   const liveGames = currentLiveWeekly.length
-  const remainingGames = Math.max(0, ASSUMED_TOTAL_GAMES - liveGames)
+  // Null when his team isn't on the schedule: the projection is then a dash.
+  const left = gamesLeft(
+    { team: player.team, status: player.status, playedWeeks: currentLiveWeekly.map((row) => Number(row.week)) },
+    schedule,
+  )
+  if (left === null && player.team) logTeamsWithoutSchedule('readPlayerStats', new Set([player.team]))
 
   const seasonFantasy = (lines: readonly object[]) => ({
     ppr: presetSeasonDisplay('ppr', position, lines),
@@ -141,36 +154,38 @@ export async function readPlayerStats(supabase: SupabaseClient<Database>, id: st
         ? 'projections'
         : 'last_season'
 
-  // Projection: pace × remaining games when real games exist; otherwise the
-  // synced projected stat line; last-season totals only as a final fallback.
-  const projection: StatRow = (() => {
-    if (liveGames === 0) {
-      return sleeperProjection ? { ...sleeperProjection } : { ...lastTotals }
-    }
-    const proj: Record<string, number> = {}
-    for (const [k, v] of Object.entries(liveTotals)) {
-      const total = Number(v ?? 0)
-      const perGame = total / liveGames
-      proj[k] = Math.round(total + perGame * remainingGames)
-    }
-    return proj as StatRow
-  })()
+  // The projected stat line: totals so far plus their pace over the games he
+  // has left. With no game yet, the synced full-season line (last season's
+  // totals as a final fallback), cut to the games left.
+  const fullLine: StatRow = sleeperProjection ?? lastTotals
+  const projection = projectedSeasonLine({ totals: liveTotals, games: liveGames, fullSeason: fullLine, left }) as StatRow
 
-  // Offense scores the projected stat line (each stat paced, then rounded). A K
-  // or D/ST can't score a summed line, so its pace is its points per scored game.
+  // Offense with games scores the projected stat line (each stat paced, then
+  // rounded). A K or D/ST can't score a summed line, so its pace is its points
+  // per scored game. With no game yet, everyone's full-season points are cut to
+  // the games left: scoring the cut line instead would turn half a touchdown,
+  // rounded up, into six points.
   const projectionFantasy = (() => {
-    if (basis === 'last_season') return lastFantasy
-    if (offense) {
-      return {
-        ppr: presetTotalsPoints('ppr', position, projection),
-        standard: presetTotalsPoints('espn_standard', position, projection),
-      }
+    if (left === null) return { ppr: null, standard: null }
+    const scoreLine = (line: StatRow) => ({
+      ppr: presetTotalsPoints('ppr', position, line),
+      standard: presetTotalsPoints('espn_standard', position, line),
+    })
+    if (basis === 'pace' && offense) return scoreLine(projection)
+    const from =
+      basis === 'pace'
+        ? seasonFantasy(currentLiveWeekly)
+        : basis === 'last_season'
+          ? lastFantasy
+          : offense
+            ? scoreLine(fullLine)
+            : storedProjection
+    const project = (points: number | null) => {
+      if (points === null) return null
+      const projected = projectedSeasonPoints({ points, games: liveGames, stored: points, left })
+      return projected === null ? null : roundOneDecimal(projected)
     }
-    if (basis === 'projections') return storedProjection
-    const paced = (points: number | null) =>
-      points === null ? null : roundOneDecimal(points + (points / liveGames) * remainingGames)
-    const live = seasonFantasy(currentLiveWeekly)
-    return { ppr: paced(live.ppr), standard: paced(live.standard) }
+    return { ppr: project(from.ppr), standard: project(from.standard) }
   })()
 
   /** One game at 1 dp (the route's contract), or null when it can't be scored. */

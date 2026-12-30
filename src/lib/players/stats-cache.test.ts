@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { forkTemplateDoc } from '@/lib/leagues/scoring/rules-doc'
 import { SCORING_TEMPLATES } from '@/lib/leagues/scoring/templates'
-import { fakeSupabase, storedGame } from '@/lib/players/preset-scoring.fixtures'
+import { fakeSupabase, storedGame, teamSchedule } from '@/lib/players/preset-scoring.fixtures'
 
 const h = vi.hoisted(() => ({
   store: new Map<string, unknown>(),
@@ -56,6 +56,7 @@ beforeEach(() => {
   h.tables = {
     players: [{ id: 'WR1', full_name: 'W One', position: 'WR', team: 'BUF', bye_week: null, updated_at: '2026-12-01T00:00:00Z' }],
     player_stats: [wr(100, '2026-12-20T18:00:00Z')],
+    nfl_games: teamSchedule('BUF', { final: [1] }),
   }
 })
 
