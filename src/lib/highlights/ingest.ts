@@ -65,6 +65,8 @@ export type DropReason =
   | 'other_channel'
   /** In the upload list, but YouTube no longer returns it. */
   | 'gone'
+  /** Stored as a rookie's college video, which this run never reads again. */
+  | 'college_video'
 
 export interface VideoDecision {
   source: string
@@ -167,18 +169,18 @@ const ALL_GONE_LIMIT = 5
 
 const OUT_OF_TIME = 'out of time'
 
-function errorText(err: unknown): string {
+export function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err)
 }
 
-function chunks<T>(items: readonly T[], size: number): T[][] {
+export function chunks<T>(items: readonly T[], size: number): T[][] {
   const out: T[][] = []
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
   return out
 }
 
 /** Runs `work` over the items in order, a few at a time. `work` must not throw. */
-async function forEachPooled<T>(items: readonly T[], work: (item: T) => Promise<void>): Promise<void> {
+export async function forEachPooled<T>(items: readonly T[], work: (item: T) => Promise<void>): Promise<void> {
   let next = 0
   const lane = async () => {
     while (next < items.length) await work(items[next++])
@@ -187,7 +189,7 @@ async function forEachPooled<T>(items: readonly T[], work: (item: T) => Promise<
 }
 
 /** Why a video cannot be a clip whatever its title says. */
-function unusable(video: YouTubeVideo, channel: HighlightChannel): DropReason | null {
+export function unusable(video: YouTubeVideo, channel: HighlightChannel): DropReason | null {
   if (video.channelId !== channel.channelId) return 'other_channel'
   if (video.liveState !== 'none') return 'not_finished'
   if (video.privacyStatus !== 'public' || !['processed', 'uploaded'].includes(video.uploadStatus)) return 'not_public'
@@ -215,11 +217,15 @@ function stopReason(run: Run, deadline: number): string | null {
   return OUT_OF_TIME
 }
 
+/** What a quota or key error says; it ends a run's requests. null = any other. */
+export function haltReason(err: unknown): string | null {
+  if (!(err instanceof YouTubeError) || (err.kind !== 'quota' && err.kind !== 'key')) return null
+  return `${err.kind === 'quota' ? 'YouTube quota used up' : 'YouTube key refused'} — ${err.message}`
+}
+
 /** Notes a quota or key error, which ends the whole run's requests. */
 function noteFailure(run: Run, err: unknown, deadline: number): string {
-  if (err instanceof YouTubeError && (err.kind === 'quota' || err.kind === 'key')) {
-    run.report.halted ??= `${err.kind === 'quota' ? 'YouTube quota used up' : 'YouTube key refused'} — ${err.message}`
-  }
+  run.report.halted ??= haltReason(err)
   // The route aborts the last request when the budget ends.
   if (err instanceof YouTubeError && err.kind === 'network' && past(run, deadline)) {
     run.report.outOfTime = true
@@ -278,7 +284,7 @@ async function readSource(run: Run, state: SourceState, firstRunSince: string, o
     for (const video of videos) {
       const old = known.get(video.youtubeId)
       const durationSeconds = video.durationSeconds ?? old?.durationSeconds ?? null
-      const bad = unusable(video, channel)
+      const bad = unusable(video, channel) ?? (old?.college ? 'college_video' : null)
       const reading = bad
         ? null
         : readVideo(

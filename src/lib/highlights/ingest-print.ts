@@ -1,8 +1,9 @@
 import type { IngestHighlightsReport, VideoDecision } from './ingest'
+import type { CollegeDecision, CollegeReport } from './ingest-college'
 import type { RematchReport } from './ingest-rematch'
 import type { WaiverReport } from './ingest-waivers'
 
-/** Plain-text output for the two highlights scripts. */
+/** Plain-text output for the highlights scripts. */
 
 export function decisionLine(d: VideoDecision, playerName: (id: string) => string): string {
   if (!d.reading) return `- [${d.source}] ${d.title || d.youtubeId}  (${d.dropped})`
@@ -43,4 +44,23 @@ function waiverLine(w: WaiverReport): string {
 
 export function rematchLine(r: RematchReport, dryRun: boolean): string {
   return `re-read ${r.clips} clips of season ${r.season}: ${r.kept} kept (${r.featured} with a featured player), ${r.dropped} dropped, ${r.hiddenLeft} hidden left alone, ${r.otherSeasons} from other seasons left alone${dryRun ? ' (dry run: nothing was written)' : ''}`
+}
+
+export function collegeDecisionLine(d: CollegeDecision): string {
+  if (d.dropped) return `- [${d.source}] ${d.title}  (${d.dropped})`
+  return `+ [${d.source}] ${d.title}  (${d.rookies.map((r) => `${r.name}: ${r.rule}`).join(', ')})`
+}
+
+export function collegeReportLines(r: CollegeReport): string[] {
+  const { totals: t } = r
+  return [
+    `season ${r.season}: ${r.rookies} rookies, ${r.rookiesFound} with a college video`,
+    ...r.sources.map(
+      (s) => `${s.key.padEnd(20)} ${s.status.padEnd(8)} ${s.listed} videos, ${s.new} new, ${s.known} known, ${s.dropped} dropped${s.error ? ` — ${s.error}` : ''}`,
+    ),
+    ...(r.skipped.length > 0 ? [`switched off: ${r.skipped.join(', ')}`] : []),
+    `total: ${t.listed} videos, ${t.new} new, ${t.known} known, ${t.dropped} dropped`,
+    `quota units: ${r.quotaUnits}`,
+    `outcome: ${r.outcome}${r.error ? ` — ${r.error}` : ''}${r.dryRun ? ' (dry run: nothing was written)' : ''}`,
+  ]
 }

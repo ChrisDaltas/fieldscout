@@ -123,12 +123,13 @@ export async function loadStatLines(db: HighlightsDb, season: number): Promise<S
 export interface KnownClip {
   durationSeconds: number | null
   isShort: boolean
+  college: boolean
 }
 
 export async function readKnownClips(db: HighlightsDb, ids: readonly string[]): Promise<Map<string, KnownClip>> {
-  const { data, error } = await db.from('videos').select('youtube_id, duration_s, is_short').in('youtube_id', [...ids])
+  const { data, error } = await db.from('videos').select('youtube_id, duration_s, is_short, college').in('youtube_id', [...ids])
   check(error, 'videos read')
-  return new Map((data ?? []).map((v) => [v.youtube_id, { durationSeconds: v.duration_s, isShort: v.is_short }]))
+  return new Map((data ?? []).map((v) => [v.youtube_id, { durationSeconds: v.duration_s, isShort: v.is_short, college: v.college }]))
 }
 
 export interface NewClip {
@@ -163,6 +164,36 @@ export async function storeClips(db: HighlightsDb, sourceKey: string, clips: rea
   await replaceLinks(db, clips.map((c) => ({ youtubeId: c.video.youtubeId, reading: c.reading })))
 }
 
+/** A clip's player link; the rule is free text in the database. */
+type PlayerLink = Omit<ClipReading['players'][number], 'rule'> & { rule: string }
+
+export interface NewCollegeClip {
+  video: YouTubeVideo
+  players: PlayerLink[]
+}
+
+/** One batch of rookies' college videos (§3b), then their players. They have
+ *  no season, week, game or team link. hidden_at is never named here either. */
+export async function storeCollegeClips(db: HighlightsDb, sourceKey: string, clips: readonly NewCollegeClip[], now: string): Promise<void> {
+  if (clips.length === 0) return
+  const { error } = await db.from('videos').upsert(
+    clips.map(({ video }) => ({
+      youtube_id: video.youtubeId,
+      source_key: sourceKey,
+      title: video.title.slice(0, 200),
+      type: 'player_highlights',
+      thumbnail_url: video.thumbnailUrl,
+      duration_s: video.durationSeconds,
+      published_at: video.publishedAt,
+      last_checked_at: now,
+      college: true,
+    })),
+    { onConflict: 'youtube_id' },
+  )
+  check(error, 'college videos write')
+  await replacePlayers(db, clips.map((c) => ({ youtubeId: c.video.youtubeId, reading: c })))
+}
+
 interface ReadClip {
   youtubeId: string
   reading: ClipReading
@@ -175,7 +206,7 @@ async function replaceLinks(db: HighlightsDb, clips: readonly ReadClip[]): Promi
 
 /** Removes the links that are gone or changed before adding, so a clip never
  *  has two featured players on the way. Unchanged links are not touched. */
-async function replacePlayers(db: HighlightsDb, clips: readonly ReadClip[]): Promise<void> {
+async function replacePlayers(db: HighlightsDb, clips: ReadonlyArray<{ youtubeId: string; reading: { players: readonly PlayerLink[] } }>): Promise<void> {
   const ids = clips.map((c) => c.youtubeId)
   const { data, error } = await db.from('video_players').select('video_id, player_id, focus, confidence, rule').in('video_id', ids)
   check(error, 'video_players read')
@@ -304,11 +335,13 @@ export interface RereadClip {
   hidden_at: string | null
 }
 
+/** Every NFL clip. College videos are left out: --rematch reads by NFL rules. */
 export async function readAllClips(db: HighlightsDb): Promise<RereadClip[]> {
   return pageAll<RereadClip>((from, to) =>
     db
       .from('videos')
       .select('youtube_id, source_key, title, type, duration_s, published_at, season, week, game_id, hidden_at', { count: 'exact' })
+      .eq('college', false)
       .order('youtube_id')
       .range(from, to),
   )

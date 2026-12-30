@@ -13,6 +13,7 @@
     "sync:weekly-projections": "npx tsx scripts/sync-weekly-projections.ts",
     "ingest:player-news": "npx tsx scripts/ingest-player-news.ts",
     "ingest:highlights": "npx tsx scripts/ingest-highlights.ts",
+    "ingest:college": "npx tsx scripts/ingest-college.ts",
     "sync:byes": "npx tsx scripts/sync-bye-weeks.ts",
     "sync:usage": "npx tsx scripts/sync-season-usage.ts",
     "sync:splits": "npx tsx scripts/sync-splits.ts",
