@@ -54,7 +54,7 @@ $$;
 create function pg_temp.try_video(p jsonb) returns void language sql as $$
   insert into videos
   select * from jsonb_populate_record(null::videos, jsonb_build_object('youtube_id', 'hl178try-_A', 'source_key', 'nfl', 'title', 'Try',
-    'type', 'top_plays', 'thumbnail_url', 'https://i.ytimg.com/vi/x/hqdefault.jpg', 'is_short', false,
+    'type', 'top_plays', 'thumbnail_url', 'https://i.ytimg.com/vi/x/hqdefault.jpg', 'is_short', false, 'college', false,
     'published_at', '2026-12-22T05:00:00Z', 'last_checked_at', now()) || p)
 $$;
 
@@ -63,7 +63,7 @@ select throws_ok($$ select pg_temp.try_source(jsonb_build_object('youtube_channe
 select throws_ok($$ select pg_temp.try_source('{"key": "Team DEN"}') $$, '23514', null, 'A a source key is lower-case with dashes');
 select throws_ok($$ select pg_temp.try_source('{"youtube_channel_id": "@broncos"}') $$, '23514', null, 'A a handle is not a channel id');
 select throws_ok($$ select pg_temp.try_source(jsonb_build_object('uploads_playlist_id', 'PL' || repeat('b', 22))) $$, '23514', null, 'A only an uploads playlist is accepted');
-select throws_ok($$ select pg_temp.try_source('{"kind": "college"}') $$, '23514', null, 'A an unknown kind is refused');
+select throws_ok($$ select pg_temp.try_source('{"kind": "fan"}') $$, '23514', null, 'A an unknown kind is refused');
 select throws_ok($$ select pg_temp.try_source('{"nfl_team": null}') $$, '23514', null, 'A a team channel needs its team');
 select throws_ok($$ select pg_temp.try_source('{"nfl_team": "OAK"}') $$, '23514', null, 'A … one of the 32');
 select throws_ok($$ select pg_temp.try_source('{"kind": "nfl"}') $$, '23514', null, 'A the NFL channel has no team');

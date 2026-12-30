@@ -5616,6 +5616,7 @@ export type Database = {
       }
       videos: {
         Row: {
+          college: boolean
           duration_s: number | null
           game_id: string | null
           hidden_at: string | null
@@ -5632,6 +5633,7 @@ export type Database = {
           youtube_id: string
         }
         Insert: {
+          college?: boolean
           duration_s?: number | null
           game_id?: string | null
           hidden_at?: string | null
@@ -5648,6 +5650,7 @@ export type Database = {
           youtube_id: string
         }
         Update: {
+          college?: boolean
           duration_s?: number | null
           game_id?: string | null
           hidden_at?: string | null
