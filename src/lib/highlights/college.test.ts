@@ -74,6 +74,14 @@ describe('whose video it is', () => {
     expect(read('Sam Leavitt Highlights | Arizona State Football', 'big12')).toBe('no_rookie')
   })
 
+  it('knows him by the other form of his first name, once', () => {
+    const penn = [rookie('Nicholas Singleton', 'Penn State', 'TEN')]
+    expect(read('Nick Singleton Penn State Highlights | Drafted No. 165 overall to the Titans', 'cbs-sports', penn)).toEqual(['Nicholas Singleton'])
+    expect(read('Nick Singleton Highlights | Penn State RB Nicholas Singleton', 'cbs-sports', penn)).toEqual(['Nicholas Singleton'])
+    expect(read('Matthew Hibner 2026 Highlights | SMU Football', 'smu', [rookie('Matt Hibner', 'SMU')])).toEqual(['Matt Hibner'])
+    expect(read('Matthew Hibner 2026 Highlights | SMU Football', 'smu', [rookie('Matt Hibner', 'SMU'), rookie('Matthew Hibner', 'Utah')])).toBe('shared_name')
+  })
+
   it('a rookie with no college on file still counts by another sign', () => {
     expect(read('Sam Example Highlights | Big 12 Football', 'big12', [rookie('Sam Example', null)])).toEqual(['Sam Example'])
     expect(read('Utah WR Sam Example Highlights | Big 12 Football', 'big12', [rookie('Sam Example', null)])).toBe('other_college')

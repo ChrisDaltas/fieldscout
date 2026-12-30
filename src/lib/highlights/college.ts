@@ -88,8 +88,28 @@ const ALSO_WORDS: ReadonlySet<string> = new Set(
   ['Barton', 'Brown', 'Bryant', 'Campbell', 'Drake', 'Howard', 'Liberty', 'Marshall', 'Penn', 'Rice', 'Temple', 'Troy'].map(normalize),
 )
 
+/** First names titles shorten or spell out: "Nick Singleton" for Nicholas. */
+const FIRST_NAMES: readonly (readonly string[])[] = [
+  ['cam', 'cameron'],
+  ['chris', 'christopher'],
+  ['joe', 'joseph'],
+  ['josh', 'joshua'],
+  ['matt', 'matthew'],
+  ['mike', 'michael'],
+  ['nate', 'nathan', 'nathaniel'],
+  ['nick', 'nicholas'],
+  ['rob', 'robert'],
+  ['will', 'william'],
+  ['zach', 'zachary'],
+]
+
+function nameKeys(name: string): string[] {
+  const [first, ...rest] = nameKey(name).split(' ')
+  return (FIRST_NAMES.find((forms) => forms.includes(first)) ?? [first]).map((form) => [form, ...rest].join(' '))
+}
+
 export interface CollegeBook {
-  /** Rookies by `nameKey`. */
+  /** Rookies by `nameKey`, under each form of the first name. */
   byName: ReadonlyMap<string, readonly Rookie[]>
   /** Finds every school in normalized text, the longest name first. A word
    *  before or after makes it another school: "Arkansas State", "Northern
@@ -100,7 +120,7 @@ export interface CollegeBook {
 /** `colleges`: every `players.college` value there is. */
 export function buildCollegeBook(rookies: readonly Rookie[], colleges: readonly string[]): CollegeBook {
   const byName = new Map<string, Rookie[]>()
-  for (const r of rookies) byName.set(nameKey(r.name), [...(byName.get(nameKey(r.name)) ?? []), r])
+  for (const r of rookies) for (const key of nameKeys(r.name)) byName.set(key, [...(byName.get(key) ?? []), r])
   const names = [...new Set([...colleges, ...rookies.flatMap((r) => r.college ?? []), ...SAME_SCHOOL.flat()].map(normalize))]
     .filter(Boolean)
     .sort((a, b) => b.length - a.length)
@@ -193,7 +213,7 @@ export function readCollegeTitle(raw: string, channel: TitleChannel, book: Colle
   const norm = normalize(raw)
   const names = [...book.byName.keys()].filter((name) => ` ${norm} `.includes(` ${name} `))
   if (names.length === 0) return refuse('no_rookie')
-  const named = names.flatMap((name) => (book.byName.get(name)?.length === 1 ? book.byName.get(name)! : []))
+  const named = [...new Set(names.flatMap((name) => (book.byName.get(name)?.length === 1 ? book.byName.get(name)! : [])))]
   if (named.length === 0) return refuse('shared_name')
   if (PRACTICE.test(norm)) return refuse('practice')
   if (SHOW.test(norm)) return refuse('show')
