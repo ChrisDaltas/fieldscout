@@ -811,7 +811,7 @@ function ScoringEditorBody({
         <div
           role="tablist"
           aria-label="Scoring position"
-          className="flex gap-0.5 self-start overflow-x-auto rounded-pill bg-surface-pressed p-[3px] shadow-well"
+          className="flex gap-0.5 self-start overflow-x-auto rounded-pill bg-surface-hover p-[3px] shadow-well"
           onKeyDown={handleStepperKeyDown}
         >
           {STEPPER_POSITIONS.map((p, index) => (

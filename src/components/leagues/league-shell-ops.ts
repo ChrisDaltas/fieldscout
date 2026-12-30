@@ -1,12 +1,12 @@
 /**
- * The league workspace's header — pure decisions for `league-shell.tsx`
+ * The league's own menu — pure decisions for `league-sidebar.tsx`
  * (League UX batch 1, Chris 2026-10-03; the Claude Design prototype's
  * `LeagueIdentity` / `LeagueSubnav` / `TABS` / `MORE`).
  *
- * One header for every league page in every league state: the tabs that
+ * One menu for every league page in every league state: the pages that
  * have no meaning yet are shown DISABLED with the reason (prevent, don't
  * refuse), and the commissioner's console is reached from League settings
- * only — it is not a tab and not a More item.
+ * only — it is not in the menu.
  */
 
 import { activityHref } from './activity-page-ops'
@@ -68,7 +68,7 @@ export function leagueTabs(leagueId: string, status: string, myTeamId: string | 
 }
 
 /**
- * The More menu (prototype `MORE`): League settings, the draft room, and the
+ * The rows under the rule (prototype `MORE`): League settings, the draft room, and the
  * pages visited a handful of times a season. Trades only exist once there
  * are rosters; before the draft finishes the draft entry is the live room,
  * after it the recap.
@@ -88,7 +88,7 @@ export function leagueMoreItems(leagueId: string, status: string): LeagueMoreIte
   return items
 }
 
-/** Which tab / More item the current path belongs to (null = none). The
+/** Which row the current path belongs to (null = none). The
  *  Commissioner console counts as League settings — that is its only door. */
 export function activeLeagueSection(
   pathname: string,
@@ -131,7 +131,7 @@ export function activeLeagueSection(
   }
 }
 
-/** "12 teams · 15 roster spots · PPR" — the identity row's muted line.
+/** "12 teams · 15 roster spots · PPR" — the sidebar's muted line.
  *  Parts we cannot read are left out, never guessed. */
 export function identityLine(teamCount: number, rosterSpots: number | null, scoring: string | null): string {
   const parts = [`${teamCount} team${teamCount === 1 ? '' : 's'}`]
@@ -148,7 +148,7 @@ export const SCORING_FAMILY_LABEL: Record<'ppr' | 'half_ppr' | 'standard', strin
 
 export const OVERRIDE_ON_INDICATOR = 'Commissioner override on'
 
-/** The league's status as a badge — shown in the identity row until there
+/** The league's status as a badge — shown in the sidebar until there
  *  is a record to show instead. */
 export const LEAGUE_STATUS_BADGE: Record<string, { label: string; variant: 'yellow' | 'lime' | 'stroke' | 'green' }> = {
   setup: { label: 'Setup', variant: 'yellow' },

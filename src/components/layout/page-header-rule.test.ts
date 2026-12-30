@@ -34,7 +34,7 @@ const EXCEPTIONS: Record<string, string> = {
   'src/components/layout/app-header.tsx':
     'IS the standard header (the shell bar and its in-page mobile row).',
   'src/components/layout/top-nav.tsx':
-    'The mobile shell top bar (navigation, not a page header) — the shell swaps it for AppHeader at `lg`.',
+    'The app’s top bar (navigation, not a page header).',
   'src/components/landing/landing-page.tsx':
     'Public marketing page outside the logged-in shell, on its own "Landing v13" look (Chris 2026-10-02); its hero h1 is the page\'s SEO heading.',
   'src/components/big-board/public-big-board.tsx':

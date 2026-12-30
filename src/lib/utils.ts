@@ -26,6 +26,7 @@ const twMerge = extendTailwindMerge({
         'chip',
         'tab',
         'header',
+        'nav-tile',
         'sidebar',
         'sidebar-collapsed',
         'rail-strip',

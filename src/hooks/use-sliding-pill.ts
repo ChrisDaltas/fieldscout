@@ -9,15 +9,22 @@ function slide(from: HTMLElement, to: HTMLElement) {
   const a = from.getBoundingClientRect()
   const b = to.getBoundingClientRect()
   // A wrapped row, or a group that isn't on screen: just switch.
-  if (!a.width || !b.width || Math.abs(a.top - b.top) > 2) return
+  const row = Math.abs(a.top - b.top) <= 2
+  const column = Math.abs(a.left - b.left) <= 2 && Math.abs(a.width - b.width) <= 2
+  if (!a.width || !b.width || !(row || column)) return
   const css = getComputedStyle(document.documentElement)
   const easing = css.getPropertyValue('--spring').trim()
   const duration = parseFloat(css.getPropertyValue('--spring-ms'))
   const options = { duration, easing, pseudoElement: '::before' }
-  const frames = [
-    { left: `${a.left - b.left}px`, right: `${b.right - a.right}px` },
-    { left: '0px', right: '0px' },
-  ]
+  const frames = row
+    ? [
+        { left: `${a.left - b.left}px`, right: `${b.right - a.right}px` },
+        { left: '0px', right: '0px' },
+      ]
+    : [
+        { top: `${a.top - b.top}px`, bottom: `${b.bottom - a.bottom}px` },
+        { top: '0px', bottom: '0px' },
+      ]
   try {
     to.animate(frames, options)
   } catch {
@@ -26,7 +33,7 @@ function slide(from: HTMLElement, to: HTMLElement) {
   }
 }
 
-/** Ref callback for a tab row / segmented control. Items carry `data-state`. */
+/** Ref callback for a tab row, a segmented control or a column of nav rows. Items carry `data-state`. */
 export function useSlidingPill<T extends HTMLElement>(forwarded: React.ForwardedRef<T>) {
   const watched = useRef<{ node: T; observer: MutationObserver } | null>(null)
   return useCallback(

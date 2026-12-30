@@ -49,8 +49,7 @@ import { cn } from "@/lib/utils"
  * **Frame follows role (v7).** `appearance="boxed"` is v7's segmented
  * control (`FSSegmented7`): a sunken tray whose selected item is a raised
  * white key — the List / Cards / Side by side control and the view-style
- * toggle. `appearance="bare"` is the page-level tab row (the league header's
- * League · Roster · Players …): the same tray, the selected item is a raised
+ * toggle. `appearance="bare"` is the page-level tab row: the same tray, the selected item is a raised
  * ink key with white text — `My lists 7 / Saved 2` and
  * `List / Details / Comments 0`. `Segment` defaults to boxed and `TabsList`
  * to bare, because that is how the design uses them; either can opt into the
@@ -101,8 +100,8 @@ type SegmentAppearance = "boxed" | "bare"
 const segmentGroupVariants = cva("inline-flex w-fit shrink-0 items-stretch", {
   variants: {
     appearance: {
-      boxed: "gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well",
-      bare: "gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well",
+      boxed: "gap-[2px] rounded-pill bg-surface-hover p-[3px] shadow-well",
+      bare: "gap-[2px] rounded-pill bg-surface-hover p-[3px] shadow-well",
     },
   },
   defaultVariants: { appearance: "boxed" },
@@ -111,11 +110,12 @@ const segmentGroupVariants = cva("inline-flex w-fit shrink-0 items-stretch", {
 /**
  * The single source of the look. The selected key is drawn on the item's
  * `::before`, so it can slide from the old selection to the new one
- * (`useSlidingPill`). Boxed: a white key; bare: an ink key with white text.
+ * (`useSlidingPill`); the other items sit above it, so it never covers a label
+ * on its way past. Boxed: a white key; bare: an ink key with white text.
  * Position pickers override the key's colour (`POSITION_TAB_ACTIVE`).
  */
 const segmentItemVariants = cva(
-  "relative isolate inline-flex select-none items-center justify-center gap-[5px] whitespace-nowrap rounded-pill before:absolute before:inset-0 before:-z-10 before:hidden before:rounded-[inherit] data-[state=active]:before:block text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
+  "relative isolate inline-flex select-none items-center justify-center gap-[5px] whitespace-nowrap rounded-pill before:absolute before:inset-0 before:-z-10 before:hidden before:rounded-[inherit] data-[state=active]:before:block data-[state=inactive]:z-[1] text-[11px] font-semibold leading-none transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:pointer-events-none disabled:opacity-40",
   {
     variants: {
       appearance: {

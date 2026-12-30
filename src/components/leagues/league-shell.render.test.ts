@@ -1,14 +1,14 @@
 /**
- * league-shell.render.test.ts — League UX batch 1 (Chris 2026-10-03): ONE
- * league header (identity row + sub-nav) on every league page, in every
- * league state; one way into the Commissioner console (League settings);
- * the override indicator only while the mode is on.
+ * league-shell.render.test.ts — the league's own menu (Chris 2026-12-30: a
+ * left sidebar that is there while you are in a league, and only then) and
+ * the override strip. Before that it was one header row over every league
+ * page (League UX batch 1, Chris 2026-10-03); the rules it pinned still hold:
+ * the menu on every league page in every league state, disabled pages say
+ * why, one way into the Commissioner console (League settings), and the
+ * override indicator only while the mode is on.
  *
- * Rig: `renderToStaticMarkup` over the REAL header parts with the league
- * detail (and standings) pre-seeded in the React Query cache. The shell's
- * desktop claim goes through a store effect a static render never runs, so
- * the cells render `LeagueHeaderParts` — the same identity + nav the claim
- * puts into the app header (and the mobile copy renders inline).
+ * Rig: `renderToStaticMarkup` over the REAL parts with the league detail (and
+ * standings) pre-seeded in the React Query cache.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -24,9 +24,10 @@ import { leagueStandingsKeys } from '@/hooks/use-standings'
 import { defaultsForTeamCount } from '@/lib/leagues/settings/league-settings'
 import { useOverrideMode } from '@/stores/commish-override-store'
 
-import { LeagueHeaderParts } from './league-shell'
+import { LeagueOverrideBar, LeagueSidebar } from './league-sidebar'
 import { NOT_STARTED_REASON, OVERRIDE_ON_INDICATOR, activeLeagueSection } from './league-shell-ops'
 import { CommishConsoleRow } from './settings-panel'
+import { leagueIdFromPath } from '../layout/rail/players-panel-ops'
 
 const pathname = { current: '/' }
 vi.mock('next/navigation', () => ({
@@ -84,7 +85,12 @@ function render(d: LeagueDetail, at: string, standings?: unknown): string {
   qc.setQueryData(leaguesKeys.detail(LEAGUE), d)
   if (standings) qc.setQueryData(leagueStandingsKeys.all(LEAGUE), standings)
   return renderToStaticMarkup(
-    createElement(QueryClientProvider, { client: qc }, createElement(LeagueHeaderParts, { leagueId: LEAGUE, data: d })),
+    createElement(
+      QueryClientProvider,
+      { client: qc },
+      createElement(LeagueSidebar, { leagueId: LEAGUE }),
+      createElement(LeagueOverrideBar, { leagueId: LEAGUE }),
+    ),
   )
 }
 
@@ -115,11 +121,30 @@ afterEach(() => {
   vi.mocked(useOverrideMode).mockReturnValue(false)
 })
 
-describe('every league route renders inside the ONE league layout', () => {
-  it('the [leagueId] layout exists and mounts LeagueShell — so every page under it gets the header', () => {
-    const layout = readFileSync(path.resolve(process.cwd(), 'src/app/app/(shell)/leagues/[leagueId]/layout.tsx'), 'utf8')
-    expect(layout).toContain('<LeagueShell')
-    expect(layout).toContain('{children}')
+describe('the sidebar belongs to a league', () => {
+  const shell = readFileSync(path.resolve(process.cwd(), 'src/components/layout/app-shell.tsx'), 'utf8')
+
+  it('the app shell shows it for the league in the path, and nowhere else', () => {
+    expect(shell).toContain('{leagueId && <LeagueSidebar leagueId={leagueId} />}')
+    for (const route of leagueRoutes()) expect(leagueIdFromPath(urlFor(route)), route).toBe(LEAGUE)
+    for (const url of ['/app', '/app/lists', '/app/leagues', '/app/research', '/app/mocks']) {
+      expect(leagueIdFromPath(url), url).toBeNull()
+    }
+  })
+
+  it('holds its place while the league loads, and goes away if it can’t be read', () => {
+    pathname.current = BASE
+    const at = (qc: QueryClient) =>
+      renderToStaticMarkup(
+        createElement(QueryClientProvider, { client: qc }, createElement(LeagueSidebar, { leagueId: LEAGUE })),
+      )
+    const loading = at(new QueryClient())
+    expect(loading).toContain('data-league-sidebar-loading')
+    expect(loading).not.toContain('data-nav=')
+    const failed = new QueryClient({ defaultOptions: { queries: { retry: false, retryOnMount: false } } })
+    const query = failed.getQueryCache().build(failed, { queryKey: leaguesKeys.detail(LEAGUE) })
+    query.setState({ status: 'error', error: new Error('no'), fetchStatus: 'idle' })
+    expect(at(failed)).toBe('')
   })
 
   it('every league route (all page.tsx files) renders the nav, and each one marks a section', () => {
@@ -142,14 +167,16 @@ describe('every league route renders inside the ONE league layout', () => {
       .filter((f) => f.endsWith('.tsx') && f !== 'leagues-index.tsx')
       .filter((f) => readFileSync(path.join(dir, f), 'utf8').includes('<PageHeader'))
     expect(offenders).toStrictEqual([])
+    // The recap is a league page too, from another folder.
+    expect(readFileSync(path.resolve(process.cwd(), 'src/components/draft/draft-recap.tsx'), 'utf8')).not.toContain('<PageHeader')
   })
 })
 
-describe('the sub-nav — tabs, the current one marked, and More', () => {
-  it('the six tabs in the prototype’s order, then More', () => {
+describe('the league’s pages — all in view, the current one marked', () => {
+  it('the six main pages, then the ones visited a handful of times a season', () => {
     const html = render(detail('in_season'), BASE)
     const keys = [...html.matchAll(/data-nav="([a-z]+)"/g)].map((m) => m[1])
-    expect(keys).toStrictEqual(['home', 'team', 'matchup', 'players', 'schedule', 'stats', 'more'])
+    expect(keys).toStrictEqual(['home', 'team', 'matchup', 'players', 'schedule', 'stats', 'settings', 'draft', 'trades', 'members', 'activity'])
   })
 
   it.each([
@@ -161,20 +188,19 @@ describe('the sub-nav — tabs, the current one marked, and More', () => {
     [`${BASE}/schedule`, 'schedule'],
     [`${BASE}/stats`, 'stats'],
     [`${BASE}/standings`, 'stats'],
-  ])('%s marks %s as the current tab (and only it)', (url, key) => {
+    [`${BASE}/settings`, 'settings'],
+    [`${BASE}/commish`, 'settings'],
+    [`${BASE}/draft/recap`, 'draft'],
+    [`${BASE}/trades`, 'trades'],
+    [`${BASE}/members`, 'members'],
+    [`${BASE}/activity`, 'activity'],
+  ])('%s marks %s as the current page (and only it)', (url, key) => {
     const html = render(detail('in_season'), url)
     expect(html.match(/aria-current="page"/g)).toHaveLength(1)
     expect(html).toMatch(new RegExp(`data-state="active"[^>]*aria-current="page"[^>]*data-nav="${key}"`))
   })
 
-  it('settings, the console, trades, members and activity mark More', () => {
-    for (const sub of ['settings', 'commish', 'trades', 'members', 'activity', 'draft/recap']) {
-      const html = render(detail('in_season', 'commissioner'), `${BASE}/${sub}`)
-      expect(html, sub).toMatch(/data-state="active"[^>]*data-nav="more"/)
-    }
-  })
-
-  it('another team’s page marks no tab', () => {
+  it('another team’s page marks none', () => {
     const html = render(detail('in_season'), `${BASE}/team/${OTHER}`)
     expect(html).not.toContain('aria-current="page"')
   })
@@ -192,6 +218,16 @@ describe('the sub-nav — tabs, the current one marked, and More', () => {
     }
   })
 
+  it('before the draft: the draft room is listed and Trades is not; after it, the recap and Trades', () => {
+    const before = render(detail('scheduled'), BASE)
+    expect(before).toMatch(new RegExp(`data-nav="draft"[^>]*href="${BASE}/draft"`))
+    expect(before).toContain('Draft room')
+    expect(before).not.toContain('data-nav="trades"')
+    const after = render(detail('in_season'), BASE)
+    expect(after).toContain('Draft recap')
+    expect(after).toContain(`href="${BASE}/trades"`)
+  })
+
   it('a viewer with no team: My Team is disabled with its reason', () => {
     const d = detail('in_season')
     const noTeam = { ...d, members: d.members.map((m) => (m.user_id === 'user-me' ? { ...m, team_id: null } : m)) }
@@ -201,7 +237,7 @@ describe('the sub-nav — tabs, the current one marked, and More', () => {
 })
 
 describe('commissioner — one way in, override indicator only while ON', () => {
-  it('the header offers NO Commissioner link — for a commissioner, in any state', () => {
+  it('the menu offers NO Commissioner link — for a commissioner, in any state', () => {
     for (const status of ['setup', 'drafting', 'in_season', 'playoffs', 'complete']) {
       const html = render(detail(status, 'commissioner'), BASE)
       expect(html, status).not.toContain(`${BASE}/commish`)
@@ -223,7 +259,7 @@ describe('commissioner — one way in, override indicator only while ON', () => 
     expect(on).toContain('data-override-indicator')
     expect(on).toContain(OVERRIDE_ON_INDICATOR)
     expect(on).toContain('data-override-off')
-    expect(on).not.toContain('data-override-toggle') // no full switch bar in the header
+    expect(on).not.toContain('data-override-toggle') // no full switch bar in the strip
     // A manager never sees it, whatever the store says.
     expect(render(detail('in_season', 'manager'), BASE)).not.toContain('data-override-indicator')
   })

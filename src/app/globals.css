@@ -22,11 +22,11 @@
   box-shadow: var(--key-shadow);
 }
 :is(.bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
-  background-image: linear-gradient(rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.13));
+  background-image: linear-gradient(rgb(255 255 255 / 0.07), rgb(0 0 0 / 0.05));
   box-shadow: var(--key-fill-shadow);
 }
 .bg-m-gr:where(button, a):where(:not([data-flat])) {
-  background-image: linear-gradient(rgb(255 255 255 / 0.3), rgb(0 0 0 / 0.03));
+  background-image: linear-gradient(rgb(255 255 255 / 0.16), rgb(0 0 0 / 0.02));
   box-shadow: var(--key-shadow);
 }
 .bg-m-b1:where([class*='rounded']):where(:not([data-flat], [aria-busy] *)),
@@ -398,12 +398,12 @@
     --spring: linear(0, 0.026, 0.091, 0.181, 0.284, 0.392, 0.498, 0.597, 0.687, 0.765, 0.832, 0.888, 0.933, 0.968, 0.994, 1.013, 1.026, 1.034, 1.037, 1.038, 1.037, 1.035, 1.031, 1.027, 1.023, 1.019, 1.015, 1.012, 1.009, 1.006, 1.004, 1.002, 1);
     --spring-ms: 391ms;
     --key-a: #ffffff;
-    --key-b: #f1f1f4;
-    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.1);
-    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.14);
-    --key-down-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.16);
-    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.13), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
-    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 14px -8px rgb(0 0 0 / 0.14);
+    --key-b: #f8f8fa;
+    --key-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.13), 0 1px 2px rgb(0 0 0 / 0.08);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.14);
+    --key-down-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.13);
+    --well-shadow: inset 0 1px 1px rgb(0 0 0 / 0.05), inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
     --m-t1: 29 29 31;
     --m-t2: 58 58 60;
     --m-t3: 110 110 115;
@@ -439,13 +439,13 @@
     --m-bar-a: rgba(29, 29, 31, 0.94);
   }
   html[data-theme='dark'] {
-    --key-a: #5a5a5a;
-    --key-b: #404040;
-    --key-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), inset 0 -1px 1px rgb(0 0 0 / 0.35), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 2px 5px rgb(0 0 0 / 0.4);
-    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.3), inset 0 -1px 1px rgb(0 0 0 / 0.3), 0 0 0 0.5px rgb(0 0 0 / 0.7), 0 2px 5px rgb(0 0 0 / 0.4);
-    --key-down-shadow: inset 0 1px 3px rgb(0 0 0 / 0.6), 0 0 0 0.5px rgb(0 0 0 / 0.7);
-    --well-shadow: inset 0 1px 3px rgb(0 0 0 / 0.55), inset 0 0 0 0.5px rgb(255 255 255 / 0.05);
-    --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.8), 0 6px 14px -8px rgb(0 0 0 / 0.7);
+    --key-a: #4f4f4f;
+    --key-b: #464646;
+    --key-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1), 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.5), 0 1px 2px rgb(0 0 0 / 0.3);
+    --key-down-shadow: inset 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 0.5px rgb(0 0 0 / 0.5);
+    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35), inset 0 0 0 0.5px rgb(255 255 255 / 0.04);
+    --panel-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 0 0 0.5px rgb(0 0 0 / 0.6);
     --m-t1: 255 255 255;
     --m-t2: 217 217 217;
     --m-t3: 179 179 179;
@@ -487,12 +487,12 @@
      only this, never the light palette itself. */
   html[data-theme='dark'] main[data-app-main]:not(:has([data-by-layout])) {
     --key-a: #ffffff;
-    --key-b: #f1f1f4;
-    --key-shadow: inset 0 1px 0 #ffffff, inset 0 -1px 1px rgb(0 0 0 / 0.07), 0 0 0 0.5px rgb(0 0 0 / 0.14), 0 1px 1px rgb(0 0 0 / 0.06), 0 2px 4px rgb(0 0 0 / 0.1);
-    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), inset 0 -1px 1px rgb(0 0 0 / 0.22), 0 0 0 0.5px rgb(0 0 0 / 0.28), 0 1px 1px rgb(0 0 0 / 0.08), 0 2px 4px rgb(0 0 0 / 0.14);
-    --key-down-shadow: inset 0 1px 2px rgb(0 0 0 / 0.14), 0 0 0 0.5px rgb(0 0 0 / 0.16);
-    --well-shadow: inset 0 1px 2px rgb(0 0 0 / 0.13), inset 0 0 0 0.5px rgb(0 0 0 / 0.08);
-    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.12), 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 14px -8px rgb(0 0 0 / 0.14);
+    --key-b: #f8f8fa;
+    --key-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.13), 0 1px 2px rgb(0 0 0 / 0.08);
+    --key-fill-shadow: inset 0 1px 0 rgb(255 255 255 / 0.16), 0 0 0 0.5px rgb(0 0 0 / 0.1), 0 1px 2px rgb(0 0 0 / 0.14);
+    --key-down-shadow: inset 0 1px 1px rgb(0 0 0 / 0.08), 0 0 0 0.5px rgb(0 0 0 / 0.13);
+    --well-shadow: inset 0 1px 1px rgb(0 0 0 / 0.05), inset 0 0 0 0.5px rgb(0 0 0 / 0.06);
+    --panel-shadow: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 1px 2px rgb(0 0 0 / 0.04);
     --m-t1: 29 29 31;
     --m-t2: 58 58 60;
     --m-t3: 110 110 115;
@@ -571,8 +571,8 @@
     position: relative;
     z-index: 6;
     box-shadow:
-      0 0 0 0.5px rgb(0 0 0 / 0.16),
-      0 6px 12px -4px rgb(0 0 0 / 0.22);
+      0 0 0 0.5px rgb(0 0 0 / 0.12),
+      0 3px 8px -3px rgb(0 0 0 / 0.14);
   }
   .lift-row:hover,
   .lift-row:hover > td:not(.bg-accent-soft) {

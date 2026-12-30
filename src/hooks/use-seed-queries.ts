@@ -17,7 +17,7 @@ import { seedInstant, seedQueryCache, type SeedEntry } from './use-seed-queries-
  * It writes in two steps. During the render: every query no mounted
  * component is reading yet, so the page's first paint already has the data.
  * Straight after it, in a layout effect: the ones a mounted component IS
- * reading (the league header reads the league on every league page) — React
+ * reading (the league sidebar reads the league on every league page) — React
  * forbids updating another component mid-render. A hook's first fetch starts
  * from a later (passive) effect of the same commit, so by then the data is
  * there and no request is made.

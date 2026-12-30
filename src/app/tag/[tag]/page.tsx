@@ -127,7 +127,7 @@ export default async function TagFeedPage(props: PageProps) {
           </p>
         </header>
 
-        <div className="inline-flex w-fit gap-[2px] rounded-pill bg-surface-pressed p-[3px] shadow-well">
+        <div className="inline-flex w-fit gap-[2px] rounded-pill bg-surface-hover p-[3px] shadow-well">
           <SortLink slug={slug} sort="recent" active={sort === 'recent'}>
             Recent
           </SortLink>

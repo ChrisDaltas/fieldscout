@@ -4,8 +4,8 @@ import { MobileScreen } from '@/components/mobile/ui/mobile-header'
 
 /**
  * A league page's outline while the server answers a click (perf,
- * 2026-12-19). It sits inside the league layout, so the league header and
- * sub-nav (and the phone's league dock) stay put — only the page body waits.
+ * 2026-12-19). It sits inside the league layout, so the league sidebar
+ * (and the phone's league dock) stays put — only the page body waits.
  *
  * Desktop reuses League home's own skeleton; the phone reuses the league
  * screens' `SkeletonBlocks` under a matchup-card-sized block. CSS picks the

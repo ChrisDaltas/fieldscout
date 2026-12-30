@@ -139,7 +139,15 @@ All routes under `/app` require authentication. Unauthenticated users are redire
 
 ## Navigation Structure
 
-### Desktop (≥ 1024px) — Left Sidebar
+### Desktop — Top bar, plus a league's own sidebar (Chris, 2026-12-30)
+
+**This replaces the persistent left sidebar described below** ("I want to remove the left hand sidebar so that we have more room for the main app on the page and have all of the navigation in the top bar… a left hand sidebar that is contextual rather than persistent").
+
+- **All main navigation is in the top bar** (`src/components/layout/main-nav.tsx`): Home, Lists, Community, Big Board, Rankings, Players, Highlights, then a **Leagues** menu (your leagues, All leagues) and a **More** menu (My stats, Trade calculator, Mock Drafts). It fits at the 1024px desktop minimum; search is a button there and a field from 1280px.
+- **The left sidebar exists only inside a league** (`src/components/leagues/league-sidebar.tsx`, on `/app/leagues/[leagueId]/…`): the league and your team, then Home, My Team, Matchup, Players, Schedule, Stats, and under a rule League settings, Draft, Trades, Members, Activity. Pages with no meaning yet stay listed, disabled, with the reason. It collapses to icons and can be resized.
+- The phone is unchanged: the dock and the More sheet.
+
+### Desktop, before 2026-12-30 — Left Sidebar (superseded, kept for history)
 
 The sidebar is the primary navigation surface on desktop. It lives on the left side of the layout and is always present (never hidden) while in the expanded or collapsed state.
 
