@@ -1,18 +1,17 @@
 /**
  * The phone's Members screen, pure (gap list §4 item 106): what each seat
- * row offers, what its sheet lists, and the invite form's words. The rules
+ * row offers and what its sheet lists. The rules
  * are desktop's `InvitePanel` row for row (`invite-panel-ops.ts` decides
  * which verbs a league state accepts) — the phone only moves each seat's
  * controls into a sheet, so the row keeps its team and @handle as doors.
  */
-import { CREATOR_SEAT_NOTE, creatorSeatBlocked, type Seat } from '@/components/leagues/invite-panel-ops'
-import type { SeatInviteMode } from '@/components/leagues/invite-panel-actions'
+import { CREATOR_SEAT_NOTE, creatorSeatBlocked, inviteWorksUntil, type Seat } from '@/components/leagues/invite-panel-ops'
 
 /** What a seat row's trailing control opens — or why it has none. */
 export type SeatAction =
   /** A seated manager: roles, the commissioner transfer, remove. */
   | { kind: 'manage' }
-  /** A team with no manager: invite by email or username, assign, or copy its own link. */
+  /** A team with no manager: find someone to add, or copy its own link. */
   | { kind: 'invite' }
   /** An invite is out: copy its link, or revoke it. */
   | { kind: 'pending' }
@@ -51,7 +50,7 @@ export function seatAction(
 
 /** The row's "more" control, said for a screen reader. */
 export function seatActionLabel(kind: 'manage' | 'invite' | 'pending', teamName: string): string {
-  if (kind === 'invite') return `Invite a manager to ${teamName}`
+  if (kind === 'invite') return `Add a manager to ${teamName}`
   if (kind === 'pending') return `The invite to ${teamName}`
   return `Manage ${teamName}`
 }
@@ -70,49 +69,8 @@ export function manageOptions(seat: Seat, myRole: string | null): Array<{ key: M
   return options
 }
 
-export interface InviteModeCopy {
-  chip: string
-  placeholder: string
-  inputType: 'email' | 'text'
-  ariaLabel: string
-  button: string
-  hint: string
-}
-
-/** The seat invite form, per way in (desktop's three chips; the phone says
- *  what each one does). */
-export const INVITE_MODES: Record<SeatInviteMode, InviteModeCopy> = {
-  email: {
-    chip: 'Email',
-    placeholder: 'manager@email.com',
-    inputType: 'email',
-    ariaLabel: 'Invite by email',
-    button: 'Send invite',
-    hint: 'New to FieldScout? Their signup pre-fills this email — no account needed first.',
-  },
-  username: {
-    chip: 'Username',
-    placeholder: '@username',
-    inputType: 'text',
-    ariaLabel: 'Invite by username',
-    button: 'Send invite',
-    hint: 'They get a notification with the invite.',
-  },
-  assign: {
-    chip: 'Assign',
-    placeholder: '@username',
-    inputType: 'text',
-    ariaLabel: 'Assign by username',
-    button: 'Assign',
-    hint: 'Puts them on this team right away — no invite to accept.',
-  },
-}
-
-export const INVITE_MODE_ORDER: readonly SeatInviteMode[] = ['email', 'username', 'assign']
-
 /** An invite's state line: when it runs out, or why it no longer works. */
 export function inviteStatusLine(state: 'active' | 'revoked' | 'expired' | 'spent', expiresAt: string): string {
   if (state !== 'active') return `Invite ${state}`
-  const expires = new Date(expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-  return `Expires ${expires}`
+  return inviteWorksUntil(expiresAt)
 }

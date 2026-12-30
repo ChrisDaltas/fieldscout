@@ -49,17 +49,26 @@ describe('buildClaimUrl (§16.1 /join/[token])', () => {
 })
 
 describe('DevLogEmailSender (the Q5 interim — logs, never sends, never throws)', () => {
-  it('logs the message and reports ok with the dev-log sender name', async () => {
+  it('logs the message, and never reports it as sent', async () => {
     const spy = vi.spyOn(console, 'info').mockImplementation(() => undefined)
     const result = await new DevLogEmailSender().send({
       to: 'invitee@example.com',
       subject: 'subj',
       text: 'body',
     })
-    expect(result).toEqual({ ok: true, sender: 'dev-log' })
+    expect(result).toEqual({ ok: false, sender: 'dev-log', error: 'No email service is set up.' })
     expect(spy).toHaveBeenCalledOnce()
     expect(String(spy.mock.calls[0][0])).toContain('invitee@example.com')
     spy.mockRestore()
+  })
+
+  it('keeps the address and the claim link out of production logs', async () => {
+    vi.stubEnv('NODE_ENV', 'production')
+    const spy = vi.spyOn(console, 'info').mockImplementation(() => undefined)
+    await new DevLogEmailSender().send({ to: 'invitee@example.com', subject: 's', text: 'b' })
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+    vi.unstubAllEnvs()
   })
 
   it('getEmailSender returns the dev/log implementation until a vendor is chosen (F15)', () => {

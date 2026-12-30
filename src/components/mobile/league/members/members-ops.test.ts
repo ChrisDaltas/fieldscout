@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CREATOR_SEAT_NOTE, type Seat } from '@/components/leagues/invite-panel-ops'
 
-import { INVITE_MODES, INVITE_MODE_ORDER, inviteStatusLine, manageOptions, seatAction, seatActionLabel } from './members-ops'
+import { inviteStatusLine, manageOptions, seatAction, seatActionLabel } from './members-ops'
 
 function seat(over: Partial<Seat>): Seat {
   return {
@@ -80,7 +80,7 @@ describe('seatAction — what a seat row offers (desktop’s per-row rules)', ()
 
   it('the control is said for a screen reader, by team', () => {
     expect(seatActionLabel('manage', 'Bravo')).toBe('Manage Bravo')
-    expect(seatActionLabel('invite', 'Echo')).toBe('Invite a manager to Echo')
+    expect(seatActionLabel('invite', 'Echo')).toBe('Add a manager to Echo')
     expect(seatActionLabel('pending', 'Delta')).toBe('The invite to Delta')
   })
 })
@@ -104,17 +104,9 @@ describe('manageOptions — a seated manager’s sheet', () => {
   })
 })
 
-describe('the invite form', () => {
-  it('email first, then username, then assign — each says what it does', () => {
-    expect(INVITE_MODE_ORDER).toEqual(['email', 'username', 'assign'])
-    expect(INVITE_MODES.email).toMatchObject({ inputType: 'email', ariaLabel: 'Invite by email', button: 'Send invite' })
-    expect(INVITE_MODES.email.hint).toContain('no account needed first')
-    expect(INVITE_MODES.username).toMatchObject({ inputType: 'text', placeholder: '@username', button: 'Send invite' })
-    expect(INVITE_MODES.assign).toMatchObject({ inputType: 'text', placeholder: '@username', button: 'Assign' })
-    expect(INVITE_MODES.assign.hint).toContain('right away')
-  })
+describe('an invite that’s out', () => {
   it('an invite’s line: when it runs out, or why it no longer works', () => {
-    expect(inviteStatusLine('active', '2999-01-01T12:00:00.000Z')).toMatch(/^Expires /)
+    expect(inviteStatusLine('active', '2999-01-01T12:00:00.000Z')).toBe('Link works until Jan 1, 2999')
     expect(inviteStatusLine('expired', '2000-01-01T00:00:00.000Z')).toBe('Invite expired')
     expect(inviteStatusLine('revoked', '2999-01-01T00:00:00.000Z')).toBe('Invite revoked')
   })

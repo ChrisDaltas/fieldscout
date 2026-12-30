@@ -447,7 +447,7 @@ export function membersPhase(status: string): MembersPhase {
 
 export const LINK_CLOSED_NOTE = 'Joining by the league link closed when the draft started.'
 /** R1390: added only when a team below has no manager to invite someone to. */
-export const LINK_CLOSED_INVITE_HINT = 'To fill a team, invite someone to that team below.'
+export const LINK_CLOSED_INVITE_HINT = 'To fill a team, add someone to that team below.'
 
 export interface MemberControls {
   phase: MembersPhase
@@ -606,8 +606,24 @@ export function membersPageHref(leagueId: string): string {
   return `/app/leagues/${leagueId}/members`
 }
 
+/** Everyone who already runs a team here — the picker won't offer them again. */
+export function seatedUserIds(members: ReadonlyArray<{ user_id: string | null }>): Set<string> {
+  return new Set(members.flatMap((m) => (m.user_id ? [m.user_id] : [])))
+}
+
+/** Under the two ways to fill a team (both layouts). */
+export const ADD_MANAGER_HINT = 'They’re on the team right away, and can leave if it’s not for them.'
+export const TEAM_LINK_HINT = 'Not on FieldScout yet? Send them this team’s link: they sign up and claim it.'
+
+/** When an invite link stops working — the year said, since a link can now
+ *  outlive the season it was made in (234). */
+export function inviteWorksUntil(expiresAt: string): string {
+  const date = new Date(expiresAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+  return `Link works until ${date}`
+}
+
 export const MEMBERS_TITLE = 'Members'
 export const MEMBERS_NAV_LABEL = 'Members'
 export const MEMBERS_INTRO_COMMISH =
-  'Invite someone to a team that has no manager, hand a team to someone else, name co-commissioners, or remove a manager.'
+  'Add someone to a team that has no manager, hand a team to someone else, name co-commissioners, or remove a manager.'
 export const MEMBERS_INTRO_MEMBER = 'Everyone in the league and the team each one runs.'

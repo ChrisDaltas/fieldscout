@@ -19,8 +19,8 @@ import {
   type RemoveMode,
 } from '@/hooks/use-league-members'
 import { toast } from '@/hooks/use-toast'
+import type { FoundUser } from '@/hooks/use-user-search'
 import { LeagueActionError } from '@/lib/leagues/api/client-fetch'
-import { createBrowserClient } from '@/lib/supabase/client'
 
 import {
   buildJoinLink,
@@ -68,22 +68,6 @@ export async function copyWithToast(text: string, label: string): Promise<boolea
   const ok = await copyToClipboard(text)
   toast(ok ? { title: label } : copyByHandToast(text))
   return ok
-}
-
-/** Resolve a public @username to its profile id (§7.2 usernames are public;
- *  profiles are world-readable). Throws a friendly LeagueActionError. */
-export async function resolveUsername(raw: string): Promise<string> {
-  const handle = raw.trim().replace(/^@/, '').toLowerCase()
-  if (!handle) throw new LeagueActionError(400, 'Enter a username.')
-  const supabase = createBrowserClient()
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id')
-    .eq('username', handle)
-    .maybeSingle()
-  if (error) throw new LeagueActionError(500, 'Could not look up that username.')
-  if (!data) throw new LeagueActionError(404, `No FieldScout account @${handle}.`)
-  return data.id
 }
 
 export const ROLE_LABELS: Record<string, string> = {
@@ -228,10 +212,8 @@ export function fillAllLabel(fill: { done: number; target: number } | null, open
 }
 
 // ---------------------------------------------------------------------------
-// One seat with no manager: email-first invite, a username, or assign
+// One seat with no manager: add someone from the search, or copy its link
 // ---------------------------------------------------------------------------
-
-export type SeatInviteMode = 'email' | 'username' | 'assign'
 
 /** A seat link's outcome: copied; made but not copied (the clipboard
  *  refused — here is the link); or the invite wasn't made. */
@@ -240,35 +222,22 @@ export type SeatLinkResult =
   | { status: 'uncopied'; link: string }
   | { status: 'error'; message: string }
 
+/**
+ * Chris 2026-12-29: someone found in the search is on the team right away (the
+ * server tells them, and they may leave); anyone else gets the team's own link.
+ * Inviting by email isn't offered: no email service is set up (ledger F15), so
+ * nothing would arrive. The server still takes one.
+ */
 export function useSeatInvite(leagueId: string, teamId: string) {
   const createInvite = useCreateInvite(leagueId)
   const assignManager = useAssignManager(leagueId)
   const busy = createInvite.isPending || assignManager.isPending
 
-  /** Answers the form's error, or null when it went through. */
-  async function submit(mode: SeatInviteMode, raw: string): Promise<string | null> {
-    const entry = raw.trim()
-    if (!entry) return mode === 'email' ? 'Enter an email address.' : 'Enter a username.'
+  /** Put this person on the team now. Answers what went wrong, or null. */
+  async function add(user: FoundUser): Promise<string | null> {
     try {
-      if (mode === 'email') {
-        const result = await createInvite.mutateAsync({ target_team_id: teamId, invited_email: entry })
-        toast({
-          title: result.email_sent ? 'Invite emailed' : 'Invite created',
-          description: result.email_sent
-            ? `We sent ${entry} a claim link.`
-            : `Share the seat link with ${entry}.`,
-        })
-      } else if (mode === 'username') {
-        await createInvite.mutateAsync({
-          target_team_id: teamId,
-          invited_username: entry.replace(/^@/, ''),
-        })
-        toast({ title: 'Invite sent', description: `@${entry.replace(/^@/, '')} was notified.` })
-      } else {
-        const userId = await resolveUsername(entry)
-        await assignManager.mutateAsync({ teamId, userId })
-        toast({ title: 'Manager seated', description: `@${entry.replace(/^@/, '')} now runs this seat.` })
-      }
+      await assignManager.mutateAsync({ teamId, userId: user.id })
+      toast({ title: 'Manager added', description: `@${user.username} now runs this team.` })
       return null
     } catch (cause) {
       return messageOf(cause)
@@ -294,7 +263,7 @@ export function useSeatInvite(leagueId: string, teamId: string) {
     return { status: 'copied' }
   }
 
-  return { submit, copySeatLink, busy }
+  return { add, copySeatLink, busy }
 }
 
 /** A pending seat invite: revoke it. */
@@ -361,25 +330,21 @@ export function useTransferCommish(leagueId: string) {
   return { transfer, pending: setRole.isPending }
 }
 
-/** D42 remove — takeover (a successor by @username) or vacate. Answers the
+/** D42 remove — takeover (a successor from the search) or vacate. Answers the
  *  chooser's error, or null when it went through. The reason is optional. */
 export function useRemoveSeat(leagueId: string) {
   const remove = useRemoveManager(leagueId)
 
   async function run(
     seat: Seat,
-    choice: { mode: RemoveMode; successorHandle: string; reason: string },
+    choice: { mode: RemoveMode; successorUserId: string | null; reason: string },
   ): Promise<string | null> {
     if (!seat.memberId) return null
     try {
-      let successorUserId: string | undefined
-      if (choice.mode === 'takeover') {
-        successorUserId = await resolveUsername(choice.successorHandle)
-      }
       await remove.mutateAsync({
         memberId: seat.memberId,
         mode: choice.mode,
-        successorUserId,
+        successorUserId: choice.mode === 'takeover' ? (choice.successorUserId ?? undefined) : undefined,
         reason: choice.reason.trim() || undefined,
       })
       toast(removeToast(choice.mode, seat.teamName))

@@ -11,6 +11,7 @@ import {
   deriveSeats,
   memberControls,
   nextLeaveStep,
+  seatedUserIds,
   type LeaveStep,
   type Seat,
 } from '@/components/leagues/invite-panel-ops'
@@ -83,7 +84,7 @@ function MembersScreen({ leagueId, detail, header }: { leagueId: string; detail:
   // manager — so its invite / pending control waits (`seatAction`), and a
   // failed read is said, never an empty list.
   const invitesLoaded = invites.isSuccess
-  // A stable "now" for invite expiry (14-day invites need no ticking clock).
+  // A stable "now" for invite expiry (year-long invites need no ticking clock).
   const [nowMs] = useState(() => Date.now())
   const model = deriveSeats(
     {
@@ -214,7 +215,7 @@ function MembersScreen({ leagueId, detail, header }: { leagueId: string; detail:
           onOpenChange={(open) => setSheet((s) => (s ? { ...s, open } : s))}
           seat={sheetSeat}
           kind={sheet.kind}
-          ctx={{ leagueId, leagueName: detail.league.name, myRole: detail.my_role, phase: controls.phase, nowMs }}
+          ctx={{ leagueId, leagueName: detail.league.name, myRole: detail.my_role, phase: controls.phase, nowMs, takenUserIds: seatedUserIds(detail.members) }}
         />
       )}
       {canManage && linkSheet?.which === 'slug' && (

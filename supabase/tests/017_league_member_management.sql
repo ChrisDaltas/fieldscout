@@ -108,7 +108,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(163);
+select plan(165);
 
 -- ---------------------------------------------------------------------------
 -- A. Shape: the five RPCs + the two internals, SECURITY DEFINER, exact
@@ -1388,7 +1388,8 @@ select results_eq(
      from public.notifications n
      where n.user_id = '98000000-0000-4000-8000-000000000004'
        and n.type = 'league_member'
-       and (n.data ->> 'league_id')::uuid = (select l1 from _ids) $$,
+       and (n.data ->> 'league_id')::uuid = (select l1 from _ids)
+       and n.data ->> 'event' <> 'added' $$,
   $$ values ('league_member', 'You were removed from pgtap-mm-league-1', 'replaced') $$,
   'TAKEOVER notifies the REMOVED user with the outcome category (§7.2.1:190) — pinned on the ROW, because the guarded notifier turns a failed insert into silence');
 select results_eq(
@@ -1422,6 +1423,28 @@ select results_eq(
        and n.data ->> 'event' = 'left' $$,
   $$ values ('league_member', 'A manager left pgtap-mm-league-1', 'left') $$,
   'LEAVE also notifies the sitting COMMISSIONER (u1) — the Q11 ruling is BOTH recipients, not one');
+
+-- 234 — an added manager is told (Chris 2026-12-29: added right away, with a
+-- notification, free to leave). The replayed assign above must not tell him
+-- twice, so the row count is part of the pin.
+select results_eq(
+  $$ select n.type, n.title, n.body, (n.data ->> 'team_id')::uuid
+     from public.notifications n
+     where n.user_id = '98000000-0000-4000-8000-000000000004'
+       and n.data ->> 'event' = 'added'
+       and (n.data ->> 'team_id')::uuid = ((select r from _seat2) ->> 'team_id')::uuid $$,
+  $$ select 'league_member'::text, 'You''re in pgtap-mm-league-1'::text,
+            '@' || (select p.username from public.profiles p where p.id = '98000000-0000-4000-8000-000000000001')
+              || ' added you as the manager of Yardboats. If it''s not for you, you can leave the league.',
+            ((select r from _seat2) ->> 'team_id')::uuid $$,
+  'ASSIGN notifies the added manager exactly once — who added them, which team, and that they may leave (234)');
+select is(
+  (select count(*)::int from public.notifications n
+   where n.user_id = '98000000-0000-4000-8000-000000000005'
+     and n.type = 'league_member' and n.data ->> 'event' = 'added'
+     and (n.data ->> 'team_id')::uuid = ((select r from _seat2) ->> 'team_id')::uuid),
+  1,
+  'TAKEOVER notifies the SUCCESSOR that the team is now theirs (234)');
 
 select * from finish();
 rollback;

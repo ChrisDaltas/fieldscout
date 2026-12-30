@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Icon } from '@/components/ui/icon'
+import { withRedirect } from '@/utils/after-sign-up'
 
 import {
   cardCopy,
@@ -181,11 +182,10 @@ function ActionableSignedIn({
 
 function ActionableSignedOut({ kind, token }: { kind: CardKind; token: string }) {
   const seat = kind === 'claimable-seat'
-  // Return to THIS claim page after sign-in (login honors ?redirect). Sign-up
-  // is a plain handoff — a fresh account re-enters via the emailed invite link
-  // or the in-app notification (F30); we never thread the invited email
-  // through signup (F2), and never pre-fill it (F29/D80).
-  const signInHref = `/login?redirect=${encodeURIComponent(`/join/${token}`)}`
+  // Both ways in come back to THIS page: sign-in at once, sign-up after the
+  // email is confirmed and a username picked (`after-sign-up.ts`). We never
+  // thread the invited email through signup (F2) or pre-fill it (F29/D80).
+  const here = `/join/${encodeURIComponent(token)}`
   return (
     <div className="space-y-3">
       <p className="text-[12px] font-medium leading-snug text-n-3">
@@ -195,16 +195,16 @@ function ActionableSignedOut({ kind, token }: { kind: CardKind; token: string })
       </p>
       <div className="flex flex-col gap-2">
         <Button variant="blue" className="w-full" asChild>
-          <Link href={signInHref}>Sign in</Link>
+          <Link href={withRedirect('/login', here)}>Sign in</Link>
         </Button>
         <Button variant="stroke" className="w-full" asChild>
-          <Link href="/signup">Create account</Link>
+          <Link href={withRedirect('/signup', here)}>Create account</Link>
         </Button>
       </div>
       {seat && (
         <p className="text-[11px] font-medium leading-snug text-n-6">
-          Use the FieldScout account this invite was sent to. New here? Create your account with
-          that email, then open this invite link again to claim your seat.
+          New here? Create your account and we&apos;ll bring you back to claim your team. If this
+          invite was sent to your email address, sign up with that one.
         </p>
       )}
     </div>

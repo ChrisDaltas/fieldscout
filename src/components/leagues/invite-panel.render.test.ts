@@ -159,7 +159,7 @@ function controlsIn(html: string) {
     linkClosedNote: html.includes('data-link-closed'),
     addSeat: html.includes('Add an open seat'),
     fillAll: html.includes('Fill all'),
-    seatInvite: html.includes('aria-label="Invite by email"'),
+    seatInvite: html.includes('data-seat-form') && html.includes('aria-label="Find a manager for Echo"'),
     seatLinkCopy: html.includes('aria-label="Copy this seat&#x27;s invite link"'),
     revoke: html.includes('Revoke'),
     makeCo: html.includes('Make co-commish'),
@@ -221,7 +221,7 @@ describe('InvitePanel — each control only where its verb accepts it, per leagu
     expect(renderPanel(detailWith('setup'))).not.toContain(LINK_CLOSED_NOTE)
   })
 
-  it('R1390: "invite someone to that team below" is said only when a team below has no manager', () => {
+  it('R1390: "add someone to that team below" is said only when a team below has no manager', () => {
     const withOpen = renderPanel(detailWith('in_season'))
     expect(withOpen).toContain(`${LINK_CLOSED_NOTE} ${LINK_CLOSED_INVITE_HINT}`)
     // Every seat has a manager (the two open seats seated): the note stands alone.
@@ -241,11 +241,12 @@ describe('InvitePanel — each control only where its verb accepts it, per leagu
     }
   })
 
-  it('every state: a seat with no manager can be invited to or assigned; a pending invite can be copied or revoked', () => {
+  it('every state: a team with no manager offers the people search and its own link — never an email that wouldn’t arrive; a pending invite can be copied or revoked', () => {
     for (const status of STATES) {
       const html = renderPanel(detailWith(status))
-      expect(html, status).toContain('aria-label="Invite by email"')
-      expect(html, status).toContain('>Assign</button>')
+      expect(html, status).toContain('aria-label="Find a manager for Echo"')
+      expect(html, status).toContain('Copy link</button>')
+      expect(html, status).not.toContain('type="email"')
       expect(html, status).toContain('Invited new.manager@example.com')
     }
   })

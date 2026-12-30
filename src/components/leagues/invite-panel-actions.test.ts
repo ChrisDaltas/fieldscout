@@ -12,6 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
   createInvite: vi.fn(),
+  assign: vi.fn(),
+  remove: vi.fn(),
 }))
 
 vi.mock('@/hooks/use-toast', () => ({ toast: mocks.toast }))
@@ -23,12 +25,11 @@ vi.mock('@/hooks/use-league-invites', () => ({
 }))
 vi.mock('@/hooks/use-league-members', () => ({
   useAddPlaceholderSeat: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useAssignManager: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useAssignManager: () => ({ mutateAsync: mocks.assign, isPending: false }),
   useLeaveLeague: () => ({ mutateAsync: vi.fn(), isPending: false }),
-  useRemoveManager: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useRemoveManager: () => ({ mutateAsync: mocks.remove, isPending: false }),
   useSetMemberRole: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
-vi.mock('@/lib/supabase/client', () => ({ createBrowserClient: vi.fn() }))
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }))
 
 import { copyWithToast, useSeatInvite } from './invite-panel-actions'
@@ -52,6 +53,7 @@ function clipboard(write: () => Promise<void>) {
 beforeEach(() => {
   mocks.toast.mockReset()
   mocks.createInvite.mockReset()
+  mocks.assign.mockReset()
   mocks.createInvite.mockResolvedValue({ token: 'seat-token-9' })
 })
 afterEach(() => {
@@ -85,6 +87,22 @@ describe('useSeatInvite().copySeatLink — "copied" only when it was', () => {
     mocks.createInvite.mockRejectedValue(new Error('That team already has a manager.'))
     expect(await seatInvite().copySeatLink()).toEqual({ status: 'error', message: 'That team already has a manager.' })
     expect(writeText).not.toHaveBeenCalled()
+    expect(mocks.toast).not.toHaveBeenCalled()
+  })
+})
+
+describe('useSeatInvite().add — someone from the search, on the team now', () => {
+  const sam = { id: 'user-9', username: 'sam_i', avatar_url: null }
+  it('seats exactly the person picked, by id, and says so', async () => {
+    mocks.assign.mockResolvedValue({})
+    expect(await seatInvite().add(sam)).toBeNull()
+    expect(mocks.assign).toHaveBeenCalledWith({ teamId: 't5', userId: 'user-9' })
+    expect(mocks.createInvite).not.toHaveBeenCalled()
+    expect(mocks.toast).toHaveBeenCalledWith({ title: 'Manager added', description: '@sam_i now runs this team.' })
+  })
+  it('refused: the reason comes back and nothing says added', async () => {
+    mocks.assign.mockRejectedValue(new Error('That seat was just claimed.'))
+    expect(await seatInvite().add(sam)).toBe('That seat was just claimed.')
     expect(mocks.toast).not.toHaveBeenCalled()
   })
 })

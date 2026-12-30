@@ -35,6 +35,55 @@ set local search_path = public, extensions;
 
 select plan(100);   -- 99 until 212 (F716) split E14 into the refusal and its no-write check
 
+-- pg_temp.un234 — migration 234's hunks reversed for assign_manager and
+-- remove_manager (the person added is told). An identity on every body without
+-- the "234 —" marker. Applied INNERMOST.
+create function pg_temp.un234(s text) returns text language plpgsql as $un234$
+begin
+  if strpos(s, '-- 234 — ') = 0 then return s; end if;
+  s := replace(s, E'  v_actor_name TEXT;\n', '');
+  s := replace(s, 'SELECT l.id, l.name, l.faab_budget INTO v_league', 'SELECT l.id, l.faab_budget INTO v_league');
+  if strpos(s, '-- 234 — the added manager') > 0 then   -- assign_manager only: remove_manager always read the name
+    s := replace(s, 'SELECT t.id, t.name, t.status INTO v_team', 'SELECT t.id, t.status INTO v_team');
+  end if;
+  s := replace(s, $h234$
+  -- 234 — the added manager is TOLD (Chris 2026-12-29: added right away, with
+  -- a notification, free to leave). After the idempotent return above, so a
+  -- retry never tells them twice; guarded, so it can never undo the seating.
+  IF p_user_id <> v_uid THEN
+    SELECT p.username INTO v_actor_name FROM public.profiles p WHERE p.id = v_uid;
+    PERFORM public.notify_league_member_internal(
+      p_user_id,
+      'league_member',
+      'You''re in ' || v_league.name,
+      '@' || v_actor_name || ' added you as the manager of ' || v_team.name
+        || '. If it''s not for you, you can leave the league.',
+      jsonb_build_object(
+        'league_id', p_league_id,
+        'team_id', p_team_id,
+        'event', 'added'));
+  END IF;
+$h234$, '');
+  s := replace(s, $h234$
+  -- 234 — and so is the manager who takes the team over (as assign_manager).
+  IF p_mode = 'takeover' AND p_successor_user_id <> v_uid THEN
+    SELECT p.username INTO v_actor_name FROM public.profiles p WHERE p.id = v_uid;
+    PERFORM public.notify_league_member_internal(
+      p_successor_user_id,
+      'league_member',
+      'You''re in ' || v_league.name,
+      '@' || v_actor_name || ' added you as the manager of ' || v_team_name
+        || '. If it''s not for you, you can leave the league.',
+      jsonb_build_object(
+        'league_id', p_league_id,
+        'team_id', v_team.id,
+        'event', 'added'));
+  END IF;
+$h234$, '');
+  return s;
+end;
+$un234$;
+
 -- pg_temp.un201 — migration 201's pairs reversed (derive_201.py; pgTAP 151
 -- pins it). RE-PINNED BY D591 ("Allow illegal lineups" retired:
 -- set_lineup_internal, commish_edit_lineup_internal, lineup_autopilot_internal
@@ -1212,7 +1261,7 @@ select is(
 select is(
   -- RE-PINNED BY 212 (F716): soft_delete_league is RETIRED — replaced whole by a refusal for every caller (pgTAP 162 A2 / K7 / K8), so it is pinned here as 212's FILE body (8782805e…), not through 169.
   (select string_agg(p.proname || '=' || case when p.proname = 'soft_delete_league' then 'retired:' || md5(p.prosrc)
-                     else md5(pg_temp.un169(pg_temp.un173(pg_temp.un176(pg_temp.un196(pg_temp.un199(pg_temp.un201(p.prosrc))))))) end, ' ' order by p.proname)
+                     else md5(pg_temp.un169(pg_temp.un173(pg_temp.un176(pg_temp.un196(pg_temp.un199(pg_temp.un201(pg_temp.un234(p.prosrc)))))))) end, ' ' order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in (
      'add_placeholder_seat', 'set_member_role', 'assign_manager', 'remove_manager',
@@ -1231,7 +1280,7 @@ select is(
 select is(
   -- RE-PINNED BY 212 (F716): soft_delete_league is RETIRED — replaced whole by a refusal for every caller (pgTAP 162 A2 / K7 / K8), so it is pinned here as 212's FILE body (8782805e…), not through 169.
   (select string_agg(p.proname || '=' || case when p.proname = 'soft_delete_league' then 'retired:' || md5(p.prosrc)
-                     else md5(pg_temp.un173(pg_temp.un176(pg_temp.un196(pg_temp.un199(pg_temp.un201(p.prosrc)))))) end, ' ' order by p.proname)
+                     else md5(pg_temp.un173(pg_temp.un176(pg_temp.un196(pg_temp.un199(pg_temp.un201(pg_temp.un234(p.prosrc))))))) end, ' ' order by p.proname)
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.proname in (
      'add_placeholder_seat', 'set_member_role', 'assign_manager', 'remove_manager',

@@ -22,6 +22,7 @@ import type { LeagueDetail } from '@/hooks/use-league'
 import { useLeagueInvites } from '@/hooks/use-league-invites'
 import type { MemberRole, RemoveMode } from '@/hooks/use-league-members'
 import { toast } from '@/hooks/use-toast'
+import type { FoundUser } from '@/hooks/use-user-search'
 import { cn } from '@/lib/utils'
 
 import { InlineIssue } from './settings-form-controls'
@@ -40,22 +41,25 @@ import {
   useSeatInvite,
   useSlugActions,
   useTransferCommish,
-  type SeatInviteMode,
 } from './invite-panel-actions'
 import {
+  ADD_MANAGER_HINT,
   CREATOR_SEAT_NOTE,
   LEAVE_BLOCKED_NOTE,
+  TEAM_LINK_HINT,
   buildJoinLink,
   creatorSeatBlocked,
   defaultRemoveMode,
   deriveSeats,
   inviteState,
+  inviteWorksUntil,
   leaveConfirms,
   leaveLeagueCopy,
   nextLeaveStep,
   memberControls,
   preferredShareCode,
   removeOptionCopy,
+  seatedUserIds,
   type LeaveCopy,
   type LeaveStep,
   type MemberControls,
@@ -63,6 +67,7 @@ import {
   type PendingInviteInput,
   type Seat,
 } from './invite-panel-ops'
+import { PickedUser, UserPicker } from './user-picker'
 
 /**
  * Invite panel + seat list (M1 task L.A2.5; spec §7.2 email-first, §16.2
@@ -73,8 +78,8 @@ import {
  * added): the commissioner share link (always visible + copyable — the Q5 v1
  * minimum bar), the custom slug editor, the destructive "rotate link" affordance
  * (confirm dialog → `rotate_invite_code`), the seat list (open/invited/claimed/
- * placeholder) with email-first seat-targeted invites (username + copyable link
- * secondary) + revoke, placeholder-seat creation, the roles UI (promote/demote
+ * placeholder), each empty one filled by a people search (added right away —
+ * Chris 2026-12-29) or by its own copyable link, + revoke, placeholder-seat creation, the roles UI (promote/demote
  * + the atomic commissioner transfer), and the D42 remove chooser (takeover /
  * vacate — L.E1.42, Chris 2026-10-01: a team is never retired, "you can
  * change the manager but the Team lives"; PROGRESS D467).
@@ -117,7 +122,7 @@ export function InvitePanel({
   // query for a plain member (it would return an empty set anyway).
   const invitesQuery = useLeagueInvites(leagueId, canManage)
 
-  // A stable "now" for expiry classification — computed once on mount (14-day
+  // A stable "now" for expiry classification — computed once on mount (year-long
   // invites don't need a ticking clock). Never a wall-clock read in engine code
   // (this is UI), and passed into the pure ops so the tests stay deterministic.
   const [nowMs] = useState(() => Date.now())
@@ -503,7 +508,7 @@ function SeatRow({
         />
       )}
       {seat.status === 'placeholder' && canManage && seat.teamId && (
-        <SeatInviteForm leagueId={leagueId} teamId={seat.teamId} />
+        <SeatInviteForm leagueId={leagueId} teamId={seat.teamId} teamName={seat.teamName} takenUserIds={seatedUserIds(detail.members)} />
       )}
       {seat.isSelf && (
         <SelfSeatControls seat={seat} leagueId={leagueId} myRole={myRole} phase={controls.phase} leagueName={detail.league.name} />
@@ -689,6 +694,7 @@ function RemoveManagerButton({
           seat={seat}
           leagueId={leagueId}
           leagueName={detail.league.name}
+          takenUserIds={seatedUserIds(detail.members)}
           controls={controls}
           onClose={() => setOpen(false)}
         />
@@ -701,12 +707,14 @@ function RemoveManagerDialog({
   seat,
   leagueId,
   leagueName,
+  takenUserIds,
   controls,
   onClose,
 }: {
   seat: Seat
   leagueId: string
   leagueName: string
+  takenUserIds: ReadonlySet<string>
   controls: MemberControls
   onClose: () => void
 }) {
@@ -714,7 +722,7 @@ function RemoveManagerDialog({
   // R1385: §7.2.1(a) — takeover is the default once the draft has started
   // (a mistaken vacate cancels the team's waiver claims); before it, vacate.
   const [mode, setMode] = useState<RemoveMode>(defaultRemoveMode(controls.phase))
-  const [successorHandle, setSuccessorHandle] = useState('')
+  const [successor, setSuccessor] = useState<FoundUser | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const remove = useRemoveSeat(leagueId)
@@ -722,12 +730,12 @@ function RemoveManagerDialog({
   async function confirm() {
     if (!seat.memberId) return
     setError(null)
-    const problem = await remove.remove(seat, { mode, successorHandle, reason })
+    const problem = await remove.remove(seat, { mode, successorUserId: successor?.id ?? null, reason })
     if (problem) setError(problem)
     else onClose()
   }
 
-  const takeoverReady = mode !== 'takeover' || successorHandle.trim().length > 0
+  const takeoverReady = mode !== 'takeover' || successor !== null
 
   return (
     <Dialog open onOpenChange={(next) => !next && onClose()}>
@@ -752,24 +760,27 @@ function RemoveManagerDialog({
             onSelect={() => setMode('takeover')}
             title="Hand it to someone (takeover)"
             body={optionCopy.takeover}
-          >
-            {mode === 'takeover' && (
-              <div className="mt-2 space-y-1.5">
-                <Label htmlFor="successor" className="text-[11px] font-semibold">
-                  New manager&apos;s username
-                </Label>
-                <Input
-                  id="successor"
-                  value={successorHandle}
-                  placeholder="@username"
-                  onChange={(e) => {
-                    setSuccessorHandle(e.target.value)
+          />
+          {/* Beside the option, not inside it: the option is itself a button. */}
+          {mode === 'takeover' && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-semibold">New manager</div>
+              {successor ? (
+                <PickedUser look="desktop" user={successor} onClear={() => setSuccessor(null)} />
+              ) : (
+                <UserPicker
+                  look="desktop"
+                  label="Search for the new manager"
+                  action="Choose"
+                  takenUserIds={takenUserIds}
+                  onPick={(user) => {
+                    setSuccessor(user)
                     setError(null)
                   }}
                 />
-              </div>
-            )}
-          </ModeOption>
+              )}
+            </div>
+          )}
         </div>
 
         <div className="space-y-1.5">
@@ -811,14 +822,12 @@ function ModeOption({
   onSelect,
   title,
   body,
-  children,
 }: {
   active: boolean
   disabled?: boolean
   onSelect?: () => void
   title: string
   body: string
-  children?: React.ReactNode
 }) {
   return (
     <button
@@ -836,7 +845,6 @@ function ModeOption({
         {disabled && <Badge variant="stroke">Not available</Badge>}
       </div>
       <p className="mt-0.5 text-[10px] font-medium text-n-6">{body}</p>
-      {children}
     </button>
   )
 }
@@ -859,10 +867,6 @@ function InvitedSeatControls({
   const revoke = useRevokeSeatInvite(leagueId)
   const origin = typeof window !== 'undefined' ? window.location.origin : ''
   const state = inviteState(invite, nowMs)
-  const expires = new Date(invite.expires_at).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-  })
 
   async function doRevoke() {
     await revoke.revoke(invite.id)
@@ -871,7 +875,7 @@ function InvitedSeatControls({
   return (
     <div className="flex flex-wrap items-center gap-2">
       <span className="text-[10px] font-medium text-n-6">
-        {state === 'active' ? `Expires ${expires}` : `Invite ${state}`}
+        {state === 'active' ? inviteWorksUntil(invite.expires_at) : `Invite ${state}`}
       </span>
       {canManage && (
         <>
@@ -892,21 +896,26 @@ function InvitedSeatControls({
 }
 
 // ---------------------------------------------------------------------------
-// Placeholder seat — email-first invite (+ username / assign / copyable link)
+// Placeholder seat — add someone from the search, or copy the team's link
 // ---------------------------------------------------------------------------
 
-function SeatInviteForm({ leagueId, teamId }: { leagueId: string; teamId: string }) {
-  const [mode, setMode] = useState<SeatInviteMode>('email')
-  const [value, setValue] = useState('')
+function SeatInviteForm({
+  leagueId,
+  teamId,
+  teamName,
+  takenUserIds,
+}: {
+  leagueId: string
+  teamId: string
+  teamName: string
+  takenUserIds: ReadonlySet<string>
+}) {
   const [error, setError] = useState<string | null>(null)
   const invite = useSeatInvite(leagueId, teamId)
-  const busy = invite.busy
 
-  async function submit() {
+  async function add(user: FoundUser) {
     setError(null)
-    const problem = await invite.submit(mode, value)
-    if (problem) setError(problem)
-    else setValue('')
+    setError(await invite.add(user))
   }
 
   async function copySeatLink() {
@@ -919,70 +928,24 @@ function SeatInviteForm({ leagueId, teamId }: { leagueId: string; teamId: string
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-n-4 p-2.5">
-      <div className="flex flex-wrap items-center gap-1.5">
-        <ModeChip active={mode === 'email'} onClick={() => setMode('email')} icon="email" label="Email" />
-        <ModeChip active={mode === 'username'} onClick={() => setMode('username')} icon="profile" label="Username" />
-        <ModeChip active={mode === 'assign'} onClick={() => setMode('assign')} icon="team" label="Assign" />
-      </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={value}
-          type={mode === 'email' ? 'email' : 'text'}
-          placeholder={mode === 'email' ? 'manager@email.com' : '@username'}
-          aria-label={
-            mode === 'email' ? 'Invite by email' : mode === 'username' ? 'Invite by username' : 'Assign by username'
-          }
-          onChange={(e) => {
-            setValue(e.target.value)
-            setError(null)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void submit()
-          }}
-          className="min-w-0 flex-1"
-        />
-        <Button type="button" variant="blue" size="sm" disabled={busy} onClick={submit}>
-          <Icon name="send" size={13} />
-          {mode === 'assign' ? 'Assign' : 'Invite'}
-        </Button>
-        <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={copySeatLink}>
+    <div className="flex flex-col gap-2 rounded-xl border border-n-4 p-2.5" data-seat-form>
+      <UserPicker
+        look="desktop"
+        label={`Find a manager for ${teamName}`}
+        action="Add"
+        takenUserIds={takenUserIds}
+        busy={invite.busy}
+        onPick={(user) => void add(user)}
+      />
+      <p className="text-[10px] font-medium text-n-6">{ADD_MANAGER_HINT}</p>
+      {error && <InlineIssue tone="error" message={error} />}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-n-4 pt-2">
+        <p className="text-[10px] font-medium text-n-6">{TEAM_LINK_HINT}</p>
+        <Button type="button" variant="stroke" size="sm" disabled={invite.busy} onClick={copySeatLink}>
           <Icon name="document" size={13} /> Copy link
         </Button>
       </div>
-      {mode === 'email' && (
-        <p className="text-[10px] font-medium text-n-6">
-          New to FieldScout? Their signup pre-fills this email — no account needed first.
-        </p>
-      )}
-      {error && <InlineIssue tone="error" message={error} />}
     </div>
-  )
-}
-
-function ModeChip({
-  active,
-  onClick,
-  icon,
-  label,
-}: {
-  active: boolean
-  onClick: () => void
-  icon: 'email' | 'profile' | 'team'
-  label: string
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={cn(
-        'inline-flex h-btn-sm items-center gap-1 rounded-pill px-[9px] text-[10px] font-semibold transition-colors',
-        active ? 'bg-accent-soft text-accent-deep' : 'bg-surface-control text-n-2 hover:bg-surface-pressed',
-      )}
-    >
-      <Icon name={icon} size={12} />
-      {label}
-    </button>
   )
 }
 
