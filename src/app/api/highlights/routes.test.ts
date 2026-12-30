@@ -44,18 +44,21 @@ beforeEach(() => {
 })
 
 describe('GET /api/highlights/clips', () => {
-  it('400 without exactly one target, with an unknown parameter, or a bad cursor', async () => {
-    for (const q of ['', '?player=', '?player=p1&team=DEN', '?player=p1&page=2', '?team=DEN&cursor=junk']) await expectRefusal(await clips(q), 400)
+  it('400 without a side and exactly one target, with an unknown parameter, or a bad cursor', async () => {
+    for (const q of [
+      '', '?player=p1', '?side=both&player=p1', '?side=videos', '?side=videos&player=', '?side=videos&player=p1&team=DEN',
+      '?side=videos&player=p1&page=2', '?side=videos&team=DEN&cursor=junk',
+    ]) await expectRefusal(await clips(q), 400)
   })
 
   it('404 for an unknown player or team', async () => {
-    expect(await expectRefusal(await clips('?player=nobody'), 404)).toBe('Player not found.')
-    expect(await expectRefusal(await clips('?team=XYZ'), 404)).toBe('Team not found.')
+    expect(await expectRefusal(await clips('?side=videos&player=nobody'), 404)).toBe('Player not found.')
+    expect(await expectRefusal(await clips('?side=videos&team=XYZ'), 404)).toBe('Team not found.')
   })
 
   it('a player with no clips is still returned, and the answer is shared for an hour', async () => {
     db.tables = { players: player }
-    const response = await clips('?player=p1')
+    const response = await clips('?side=videos&player=p1')
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toContain('s-maxage=3600')
     expect(await response.json()).toEqual({
@@ -67,7 +70,7 @@ describe('GET /api/highlights/clips', () => {
   })
 
   it('accepts a team code in any case', async () => {
-    expect(await (await clips('?team=den')).json()).toMatchObject({ team: 'DEN', clips: [] })
+    expect(await (await clips('?side=videos&team=den')).json()).toMatchObject({ team: 'DEN', clips: [] })
   })
 })
 
@@ -76,7 +79,7 @@ describe('failed reads', () => {
     const missing = { data: null, error: { code: 'PGRST205', message: "Could not find the table 'public.videos' in the schema cache" } }
     db.tables = { players: player, videos: missing }
     db.user = { id: 'u1' }
-    for (const response of [await getPage(), await getMine(), await clips('?player=p1'), await clips('?team=DEN')]) {
+    for (const response of [await getPage(), await getMine(), await clips('?side=videos&player=p1'), await clips('?side=videos&team=DEN')]) {
       expect(await expectRefusal(response, 503)).toBe('Highlights aren’t set up yet. Check back soon.')
     }
   })
@@ -84,21 +87,21 @@ describe('failed reads', () => {
   it('any other failure is a 500 that keeps the database’s words to itself', async () => {
     const secret = { data: null, error: { code: '57014', message: 'canceling statement due to timeout' } }
     db.tables = { videos: secret }
-    for (const response of [await getPage(), await clips('?team=DEN')]) expect(await expectRefusal(response, 500)).not.toContain('statement')
+    for (const response of [await getPage(), await clips('?side=videos&team=DEN')]) expect(await expectRefusal(response, 500)).not.toContain('statement')
     db.tables = { players: secret }
-    await expectRefusal(await clips('?player=p1'), 500)
+    await expectRefusal(await clips('?side=videos&player=p1'), 500)
     db.tables = { nfl_games: secret }
     await expectRefusal(await getPage(), 500)
   })
 
   it('a failed stat read is a 500, never clips without points', async () => {
     const row = {
-      youtube_id: 'aaaaaaaaaaa', title: 't', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: false,
+      youtube_id: 'aaaaaaaaaaa', title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: false,
       published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null,
       source: { key: 'nfl', label: 'NFL', kind: 'nfl' }, players: [{ focus: 'featured', player: player.data[0] }],
     }
     db.tables = { videos: { data: [row], error: null }, player_stats: { data: null, error: { message: 'boom' } } }
-    await expectRefusal(await clips('?team=DEN'), 500)
+    await expectRefusal(await clips('?side=videos&team=DEN'), 500)
   })
 
   it('missing settings are a 500', async () => {
@@ -110,13 +113,13 @@ describe('failed reads', () => {
     db.tables = { nfl_games: { data: [{ season: 2026 }], error: null } }
     const response = await getPage()
     expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ season: 2026, week: null, quickClips: [], newest: [] })
+    expect(await response.json()).toMatchObject({ season: 2026, week: null, videos: { bestPlays: [], newest: [] }, reels: { quickClips: [], newest: [] } })
   })
 })
 
 describe('waiver adds', () => {
   const week = {
-    videos: { data: [{ youtube_id: 'aaaaaaaaaaa', title: 't', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: true, published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, source: { key: 'den', label: 'D', kind: 'team' }, players: [] }], error: null },
+    videos: { data: [{ youtube_id: 'aaaaaaaaaaa', title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: true, published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, source: { key: 'den', label: 'D', kind: 'team' }, players: [] }], error: null },
     nfl_games: { data: [{ id: 'g', season: 2026, week: 15, home_team: 'DEN', away_team: 'KC', home_score: 0, away_score: 0, kickoff_at: '2026-12-20T18:00:00Z', status: 'final', operator_hold: null }], error: null },
   }
 
@@ -128,7 +131,7 @@ describe('waiver adds', () => {
       db.tables = { ...week, highlight_waiver_adds: { data: null, error } }
       const response = await getPage()
       expect(response.status).toBe(200)
-      expect(await response.json()).toMatchObject({ week: 15, waiver: [], quickClips: [{ youtubeId: 'aaaaaaaaaaa' }] })
+      expect(await response.json()).toMatchObject({ week: 15, videos: { waiver: [] }, reels: { waiver: [], quickClips: [{ youtubeId: 'aaaaaaaaaaa' }] } })
     }
   })
 
@@ -148,7 +151,7 @@ describe('GET /api/highlights/mine', () => {
     const response = await getMine()
     expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('private, no-store')
-    expect(await response.json()).toEqual({ week: null, hasTeam: false, players: [] })
+    expect(await response.json()).toEqual({ week: null, hasTeam: false, videos: [], reels: [] })
   })
 
   it('a failed seat or roster read is a 500, never "no team"', async () => {

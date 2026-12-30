@@ -1,35 +1,37 @@
 'use client'
 
+import { useId } from 'react'
+
 import { useGoBack } from '@/components/mobile/ui/back-nav'
 import { PlayerFace, PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Skeleton } from '@/components/ui/skeleton'
-import { useHighlightClips, type HighlightsTarget } from '@/hooks/use-highlights'
+import { type HighlightClipsRead, type HighlightsTarget, useHighlightClips } from '@/hooks/use-highlights'
 import type { HighlightPlayer } from '@/lib/highlights/types'
 import { getNflTeam } from '@/lib/nfl-teams'
 
 import { ClipCard } from './clip-card'
-import { useOpenViewer } from './clip-viewer-context'
-import { EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, pagedClips, playableClips, teamFullName } from './highlights-ops'
-import { ReelSkeletons } from './highlights-hub'
+import { useRowOpener } from './clip-viewer-context'
+import { clipGroups, clipsState, EMPTY_COPY, ERROR_COPY, errorMessage, HIGHLIGHTS_HREF, type SideKey, teamFullName } from './highlights-ops'
+import { ClipSkeletons } from './highlights-hub'
 import { HighlightsError } from './highlights-notice'
-import { ClipReelCard } from './reel-card'
 import { TeamLogo } from './team-logo'
 
-/** 200px is YouTube's smallest player, which a card holds while a mouse rests
- *  on it. A touch phone never plays one in the card, so two fit in a row. */
-const REELS =
-  'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5 max-sm:[@media(hover:none)]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]'
-const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3'
+/** 200px is YouTube's smallest player, which a reel's card holds while a mouse
+ *  rests on it. A touch phone never plays one in the card, so two fit in a row. */
+const GRID: Record<SideKey, string> = {
+  reels: 'grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-2.5 max-sm:[@media(hover:none)]:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]',
+  videos: 'grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3',
+}
 
-/** Every clip of one player or one team on desktop, a page at a time: those
- *  that play here, which the viewer rolls through, then "More on YouTube". */
+/** Every clip of one player or one team on desktop: Videos, then Reels, each
+ *  a page at a time. */
 export function HighlightsListView({ target }: { target: HighlightsTarget }) {
   const goBack = useGoBack()
   const read = useHighlightClips(target)
-  const player = read.data?.pages[0]?.player ?? null
+  const player = (read.videos.data ?? read.reels.data)?.pages[0]?.player ?? null
 
   return (
     <div>
@@ -41,7 +43,7 @@ export function HighlightsListView({ target }: { target: HighlightsTarget }) {
           <TeamHeading abbr={target.abbr} />
         ) : player ? (
           <PlayerHeading player={player} />
-        ) : read.isPending ? (
+        ) : clipsState(read) === 'loading' ? (
           <>
             <Skeleton className="size-14 rounded-pill bg-surface-control" />
             <Skeleton className="h-6 w-48 rounded-md bg-surface-control" />
@@ -57,79 +59,80 @@ export function HighlightsListView({ target }: { target: HighlightsTarget }) {
 
 /** The clips themselves, for a page that already says whose they are. Needs a
  *  `ClipViewerProvider` above it. */
-export function HighlightClips({ read, linkPlayer }: { read: ReturnType<typeof useHighlightClips>; linkPlayer: boolean }) {
-  const clips = read.data ? pagedClips(read.data.pages) : []
-  const reels = playableClips(clips)
-  const onYouTube = clips.filter((c) => !c.playsHere)
-  const openViewer = useOpenViewer()
-
+export function HighlightClips({ read, linkPlayer }: { read: HighlightClipsRead; linkPlayer: boolean }) {
+  const state = clipsState(read)
+  if (state === 'loading') {
+    return (
+      <div className={GRID.videos} aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
+        <ClipSkeletons side="videos" count={8} />
+      </div>
+    )
+  }
+  if (state === 'failed') {
+    return (
+      <HighlightsError
+        title={ERROR_COPY}
+        detail={errorMessage(read.videos.error)}
+        retrying={read.videos.isFetching || read.reels.isFetching}
+        onRetry={() => void Promise.all([read.videos.refetch(), read.reels.refetch()])}
+      />
+    )
+  }
+  const groups = clipGroups(read)
+  if (groups.length === 0) {
+    return (
+      <p className="py-10 text-center text-[13px] font-medium text-n-3" data-highlights-empty>
+        No highlights yet. {EMPTY_COPY}
+      </p>
+    )
+  }
   return (
-    <div>
+    <div className="flex flex-col gap-8">
+      {groups.map((group) => (
+        <Group key={group.side} {...group} linkPlayer={linkPlayer} />
+      ))}
+    </div>
+  )
+}
+
+function Group({ side, title, read, clips, linkPlayer }: ReturnType<typeof clipGroups<HighlightClipsRead[SideKey]>>[number] & { linkPlayer: boolean }) {
+  const headingId = useId()
+  const opener = useRowOpener(clips)
+  return (
+    <section aria-labelledby={headingId} data-highlights-group={side}>
+      <h3 id={headingId} className="mb-2.5 text-h5 text-ink">
+        {title}
+      </h3>
+      {clips.length > 0 && (
+        <ul className={GRID[side]}>
+          {clips.map((clip) => (
+            <li key={clip.youtubeId}>
+              <ClipCard clip={clip} onOpen={opener(clip)} linkPlayer={linkPlayer} />
+            </li>
+          ))}
+        </ul>
+      )}
       {!read.data ? (
-        read.isError ? (
+        <HighlightsError title={`Couldn’t load ${side}.`} detail={errorMessage(read.error)} retrying={read.isFetching} onRetry={() => void read.refetch()} />
+      ) : read.isFetchNextPageError ? (
+        <div className="mt-5">
           <HighlightsError
-            title={ERROR_COPY}
+            title={`Couldn’t load more ${side}.`}
             detail={errorMessage(read.error)}
-            retrying={read.isFetching}
-            onRetry={() => void read.refetch()}
+            retrying={read.isFetchingNextPage}
+            onRetry={() => void read.fetchNextPage()}
           />
-        ) : (
-          <div className={REELS} aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
-            <ReelSkeletons count={5} />
+        </div>
+      ) : (
+        read.hasNextPage && (
+          <div className="mt-5 flex justify-center">
+            <Button size="md" onClick={() => void read.fetchNextPage()} disabled={read.isFetchingNextPage}>
+              {read.isFetchingNextPage ? 'Loading…' : `Load more ${side}`}
+            </Button>
           </div>
         )
-      ) : (
-        <>
-          {clips.length === 0 && !read.hasNextPage ? (
-            <p className="py-10 text-center text-[13px] font-medium text-n-3" data-highlights-empty>
-              No highlights yet. {EMPTY_COPY}
-            </p>
-          ) : (
-            <>
-              {reels.length > 0 && (
-                <ul className={REELS} data-highlights-reels>
-                  {reels.map((clip, i) => (
-                    <li key={clip.youtubeId}>
-                      <ClipReelCard clip={clip} onOpen={() => openViewer(reels, i)} linkPlayer={linkPlayer} />
-                    </li>
-                  ))}
-                </ul>
-              )}
-              {onYouTube.length > 0 && (
-                <section className={reels.length > 0 ? 'mt-8' : undefined} data-highlights-youtube>
-                  <h3 className="mb-2.5 text-h5 text-ink">More on YouTube</h3>
-                  <ul className={GRID}>
-                    {onYouTube.map((clip) => (
-                      <li key={clip.youtubeId}>
-                        <ClipCard clip={clip} linkPlayer={linkPlayer} />
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-            </>
-          )}
-          {read.isFetchNextPageError ? (
-            <div className="mt-5">
-              <HighlightsError
-                title="Couldn’t load more highlights."
-                detail={errorMessage(read.error)}
-                retrying={read.isFetchingNextPage}
-                onRetry={() => void read.fetchNextPage()}
-              />
-            </div>
-          ) : (
-            read.hasNextPage && (
-              <div className="mt-5 flex justify-center">
-                <Button size="md" onClick={() => void read.fetchNextPage()} disabled={read.isFetchingNextPage}>
-                  {read.isFetchingNextPage ? 'Loading…' : 'Load more'}
-                </Button>
-              </div>
-            )
-          )}
-        </>
       )}
-    </div>
+    </section>
   )
 }
 

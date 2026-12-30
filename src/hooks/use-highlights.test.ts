@@ -21,7 +21,9 @@ describe('the page read', () => {
   it('an answer without its rows is a failure, not a page with rows missing', async () => {
     answer(200, {})
     await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
-    answer(200, { ...PAGE, playersOfTheWeek: { QB: [], RB: [] } })
+    answer(200, { ...PAGE, reels: { ...PAGE.reels, playersOfTheWeek: { QB: [], RB: [] } } })
+    await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
+    answer(200, { ...PAGE, videos: undefined })
     await expect(readHighlightsPage()).rejects.toThrow('unexpected answer')
   })
   it('throws the server’s own message', async () => {
@@ -35,7 +37,8 @@ describe('the page read', () => {
 describe('your players', () => {
   it('returns them, or throws', async () => {
     const fetchMock = answer(200, MINE)
-    expect((await readMyHighlights()).players).toHaveLength(1)
+    const mine = await readMyHighlights()
+    expect([mine.videos.length, mine.reels.length]).toEqual([1, 1])
     expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/highlights/mine')
     answer(200, {})
     await expect(readMyHighlights()).rejects.toThrow('unexpected answer')
@@ -46,15 +49,15 @@ describe('your players', () => {
 
 describe('the clips read', () => {
   it('asks for a player or a team, and passes the cursor on', async () => {
-    expect(highlightClipsUrl({ kind: 'player', id: 'p-1' }, null)).toBe('/api/highlights/clips?player=p-1')
+    expect(highlightClipsUrl({ kind: 'player', id: 'p-1' }, 'videos', null)).toBe('/api/highlights/clips?side=videos&player=p-1')
     const fetchMock = answer(200, PATRIOTS_LIST)
-    await readHighlightClips({ kind: 'team', abbr: 'NE' }, 'a=b')
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/highlights/clips?team=NE&cursor=a%3Db')
+    await readHighlightClips({ kind: 'team', abbr: 'NE' }, 'reels', 'a=b')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('/api/highlights/clips?side=reels&team=NE&cursor=a%3Db')
   })
   it('throws on a failure and on a wrong shape', async () => {
     answer(400, { error: 'Unknown player' })
-    await expect(readHighlightClips({ kind: 'player', id: 'x' }, null)).rejects.toThrow('Unknown player')
+    await expect(readHighlightClips({ kind: 'player', id: 'x' }, 'videos', null)).rejects.toThrow('Unknown player')
     answer(200, { clips: null })
-    await expect(readHighlightClips({ kind: 'player', id: 'x' }, null)).rejects.toThrow('unexpected answer')
+    await expect(readHighlightClips({ kind: 'player', id: 'x' }, 'videos', null)).rejects.toThrow('unexpected answer')
   })
 })

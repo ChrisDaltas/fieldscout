@@ -4,19 +4,19 @@ import Link from 'next/link'
 import { useEffect } from 'react'
 
 import { ClipCard } from '@/components/highlights/clip-card'
-import { ClipViewerProvider, useOpenViewer } from '@/components/highlights/clip-viewer-context'
-import { pagedClips, playableClips, playerHighlightsHref } from '@/components/highlights/highlights-ops'
+import { ClipViewerProvider, useRowOpener } from '@/components/highlights/clip-viewer-context'
+import { HighlightsError } from '@/components/highlights/highlights-notice'
+import { clipGroups, errorMessage, playerHighlightsHref, type SideKey } from '@/components/highlights/highlights-ops'
 import { ClipViewer, loadClipViewer } from '@/components/highlights/lazy-clip-viewers'
-import { ClipReelCard } from '@/components/highlights/reel-card'
 import { ScrollRow } from '@/components/highlights/scroll-row'
-import type { usePlayerClips } from '@/hooks/use-highlights'
+import type { HighlightClipsRead } from '@/hooks/use-highlights'
+import { cn } from '@/lib/utils'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 const TITLE = 'text-[14px] font-bold tracking-[-0.015em]'
 
-/** His clips in the desktop player view: those that play here in one row,
- *  then the ones that open YouTube. Drawn only when he has some. */
-export function PlayerHighlightsSection({ playerId, read }: { playerId: string; read: ReturnType<typeof usePlayerClips>['read'] }) {
+/** His clips in the desktop player view: a row of videos, then one of reels. Drawn only when he has some. */
+export function PlayerHighlightsSection({ playerId, read }: { playerId: string; read: HighlightClipsRead }) {
   useEffect(() => void loadClipViewer().catch(() => {}), [])
   return (
     <ClipViewerProvider viewer={(list, close) => <ClipViewer list={list} onClose={close} />}>
@@ -25,32 +25,13 @@ export function PlayerHighlightsSection({ playerId, read }: { playerId: string; 
   )
 }
 
-function Rows({ playerId, read }: { playerId: string; read: ReturnType<typeof usePlayerClips>['read'] }) {
-  const openViewer = useOpenViewer()
-  const clips = pagedClips(read.data?.pages ?? [])
-  const reels = playableClips(clips)
-  const onYouTube = clips.filter((c) => !c.playsHere)
+function Rows({ playerId, read }: { playerId: string; read: HighlightClipsRead }) {
   return (
     <div className="flex flex-col gap-5">
-      {reels.length > 0 && (
-        <ScrollRow rowKey="player" title="Highlights" titleClassName={TITLE}>
-          {reels.map((clip, i) => (
-            <li key={clip.youtubeId} className="w-[200px] shrink-0 snap-start">
-              <ClipReelCard clip={clip} onOpen={() => openViewer(reels, i)} linkPlayer={false} />
-            </li>
-          ))}
-        </ScrollRow>
-      )}
-      {onYouTube.length > 0 && (
-        <ScrollRow rowKey="player-youtube" title={reels.length > 0 ? 'More on YouTube' : 'Highlights on YouTube'} titleClassName={TITLE}>
-          {onYouTube.map((clip) => (
-            <li key={clip.youtubeId} className="w-[230px] shrink-0 snap-start">
-              <ClipCard clip={clip} linkPlayer={false} />
-            </li>
-          ))}
-        </ScrollRow>
-      )}
-      {read.hasNextPage && (
+      {clipGroups(read).map((group) => (
+        <GroupRow key={group.side} {...group} />
+      ))}
+      {(read.videos.hasNextPage || read.reels.hasNextPage) && (
         <Link
           href={playerHighlightsHref(playerId)}
           onClick={() => usePlayerModalStore.getState().leavePlayerView()}
@@ -60,5 +41,23 @@ function Rows({ playerId, read }: { playerId: string; read: ReturnType<typeof us
         </Link>
       )}
     </div>
+  )
+}
+
+function GroupRow({ side, title, read, clips }: ReturnType<typeof clipGroups<HighlightClipsRead[SideKey]>>[number]) {
+  const opener = useRowOpener(clips)
+  if (!read.data) {
+    return (
+      <HighlightsError title={`Couldn’t load his ${side}.`} detail={errorMessage(read.error)} retrying={read.isFetching} onRetry={() => void read.refetch()} />
+    )
+  }
+  return (
+    <ScrollRow rowKey={`player-${side}`} title={title} titleClassName={TITLE}>
+      {clips.map((clip) => (
+        <li key={clip.youtubeId} className={cn('shrink-0 snap-start', side === 'reels' ? 'w-[200px]' : 'w-[230px]')}>
+          <ClipCard clip={clip} onOpen={opener(clip)} linkPlayer={false} />
+        </li>
+      ))}
+    </ScrollRow>
   )
 }

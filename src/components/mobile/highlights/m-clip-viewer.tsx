@@ -114,7 +114,7 @@ export function Viewer({
         >
           <div
             ref={roll.hostRef}
-            className={cn('aspect-[9/16] h-full max-w-full [&>iframe]:block [&>iframe]:size-full', moving && '[&>iframe]:pointer-events-none')}
+            className={cn(clip.isShort ? 'aspect-[9/16] h-full max-w-full' : 'aspect-video min-h-[200px] w-full self-center landscape:w-[54vw]', '[&>iframe]:block [&>iframe]:size-full', moving && '[&>iframe]:pointer-events-none')}
             data-viewer-player
           />
         </div>

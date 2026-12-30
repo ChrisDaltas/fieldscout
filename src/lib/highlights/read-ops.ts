@@ -1,16 +1,15 @@
 /**
- * Highlights — turning database rows into the page, one person's
- * players and the list views
- * (docs/specs/tasks-highlights.md §3). Pure: no reads, no clock.
+ * Highlights — turning database rows into the page and one person's players
+ * (docs/specs/tasks-highlights.md §3a). Pure: no reads, no clock. The lists
+ * are in `list-ops.ts`.
  */
-import { z } from 'zod'
-
 import { normalizePosition } from '@/lib/leagues/scoring/score-week-worker'
 import { getPlayerImageUrl } from '@/lib/player-image'
 import { roundOneDecimal } from '@/lib/players/preset-scoring'
 
-import { clipPlaysHere, HIGHLIGHT_CHANNELS } from './channels'
-import { namesAPlay } from './classify'
+import { clipPlaysHere } from './channels'
+import { BEST_PLAYS } from './classify'
+import { type HighlightKind, highlightKind } from './literal'
 import type {
   HighlightClip,
   HighlightGame,
@@ -18,6 +17,7 @@ import type {
   HighlightPlayerCard,
   HighlightRankedPlayer,
   HighlightsPage,
+  HighlightsSide,
   HighlightType,
   HighlightWaiverPlayer,
 } from './types'
@@ -30,7 +30,6 @@ export const QUICK_MAX_SECONDS = 60
 /** Clips one card's viewer rolls through. */
 export const MORE_CAP = 12
 export const TOP_PLAYERS = 5
-export const LIST_PAGE_SIZE = 24
 
 export interface PlayerRow {
   id: string
@@ -82,12 +81,8 @@ export function pointsKey(season: number, week: number, playerId: string): strin
 
 const time = (iso: string) => Date.parse(iso)
 
-const newestFirst = (a: ClipRow, b: ClipRow) =>
+export const newestFirst = (a: Pick<ClipRow, 'published_at' | 'youtube_id'>, b: Pick<ClipRow, 'published_at' | 'youtube_id'>) =>
   time(b.published_at) - time(a.published_at) || (a.youtube_id < b.youtube_id ? 1 : a.youtube_id > b.youtube_id ? -1 : 0)
-
-/** The channels whose Shorts play here: `clipPlaysHere` as a filter the
- *  database can run. */
-export const PLAYS_HERE_SOURCES: readonly string[] = HIGHLIGHT_CHANNELS.map((c) => c.key).filter((key) => clipPlaysHere(key, true))
 
 const playsHere = (clip: ClipRow) => clipPlaysHere(clip.source.key, clip.is_short)
 
@@ -179,7 +174,10 @@ export function toClip(row: ClipRow, points: PointsMap): HighlightClip {
  *  is about nobody. */
 export function subjectsOf(clip: ClipRow): PlayerRow[] {
   const featured = featuredOf(clip)
-  return featured ? [featured] : clip.players.flatMap((p) => (p.player ? [p.player] : []))
+  if (featured) return [featured]
+  // A longer video of a whole game is nobody's own, whoever its title lists.
+  if (!clip.is_short && clip.type !== 'player_highlights') return []
+  return clip.players.flatMap((p) => (p.player ? [p.player] : []))
 }
 
 /** Whether a title names the clip's own week ("… | Week 15", "Week15"). */
@@ -187,13 +185,35 @@ function namesItsWeek(clip: ClipRow): boolean {
   return clip.week !== null && new RegExp(`\\bweek ?${clip.week}\\b`, 'i').test(clip.title)
 }
 
-/** How much a title says it is this week's play: names the week, then names a
- *  play, then neither. */
-function titleRank(clip: ClipRow): number {
-  return namesItsWeek(clip) ? 0 : namesAPlay(clip.title) ? 1 : 2
+const kinds = new WeakMap<ClipRow, HighlightKind>()
+export function kindOf(clip: ClipRow): HighlightKind {
+  const kind = kinds.get(clip) ?? highlightKind(clip.title)
+  kinds.set(clip, kind)
+  return kind
 }
 
-const byTitle = (a: ClipRow, b: ClipRow) => titleRank(a) - titleRank(b) || newestFirst(a, b)
+export type Side = 'videos' | 'reels'
+
+/** A title that says nothing ("Jahmyr Gibbs are you kidding???") is still his
+ *  play: the index only takes such a reel when it names him during his game. */
+const isHisPlay = (clip: ClipRow) => kindOf(clip) === 'unclear' && clip.week !== null && featuredOf(clip) !== null
+
+/** The clips one side's rows may use (§3a): videos that say they are
+ *  highlights; reels that say so, name a play, or are one player's. */
+export function sideClips(clips: readonly ClipRow[], side: Side): ClipRow[] {
+  return clips.filter((c) =>
+    side === 'videos'
+      ? !c.is_short && kindOf(c) === 'highlights'
+      : c.is_short && (kindOf(c) === 'highlights' || kindOf(c) === 'play' || isHisPlay(c)),
+  )
+}
+
+const KIND_ORDER: readonly HighlightKind[] = ['highlights', 'play', 'unclear', 'talk']
+const byKind = (a: ClipRow, b: ClipRow) => KIND_ORDER.indexOf(kindOf(a)) - KIND_ORDER.indexOf(kindOf(b))
+
+/** Highlights, then named plays, then the rest; a title that names its own week, then newest. */
+const byTitle = (a: ClipRow, b: ClipRow) =>
+  byKind(a, b) || Number(namesItsWeek(b)) - Number(namesItsWeek(a)) || newestFirst(a, b)
 
 const byName = (a: PlayerRow, b: PlayerRow) => a.full_name.localeCompare(b.full_name) || a.id.localeCompare(b.id)
 
@@ -208,41 +228,37 @@ function weeksAgo(clip: ClipRow, at: SeasonWeek): number {
 // ---------------------------------------------------------------------------
 
 /**
- * His clip: the best that plays here from the last `weeks` weeks, newest week
- * first; else this week's that opens YouTube; else none. An older clip that
- * plays here comes before a newer one that sends people away (Chris,
- * 2026-12-23: "we're trying to keep people here"); the card says its week.
- * The points are always the page's week's.
+ * His clip from one side's clips: this week's, else his latest earlier one this
+ * season (the card says its week), else none. In a week, one that plays here
+ * comes first (Chris, 2026-12-23: "we're trying to keep people here"). The
+ * points are always the page's week's.
  */
-export function playerCard(
-  player: PlayerRow,
-  clips: readonly ClipRow[],
-  points: PointsMap,
-  at: SeasonWeek,
-  weeks = 1,
-): HighlightPlayerCard {
-  const his = clips.filter((c) => subjectsOf(c).some((p) => p.id === player.id)).sort(byTitle)
-  const age = new Map(his.map((c) => [c, weeksAgo(c, at)]))
+export function playerCard(player: PlayerRow, clips: readonly ClipRow[], points: PointsMap, at: SeasonWeek): HighlightPlayerCard {
+  const age = new Map(clips.filter((c) => subjectsOf(c).some((p) => p.id === player.id)).map((c) => [c, weeksAgo(c, at)]))
   const ago = (c: ClipRow) => age.get(c) ?? Infinity
-  const here = his.filter(playsHere).sort((a, b) => (ago(a) === ago(b) ? 0 : ago(a) - ago(b)))
-  const best = here[0]
-  const clip = best && ago(best) < weeks ? best : (his.find((c) => !playsHere(c) && ago(c) === 0) ?? null)
+  const his = [...age.keys()].sort(
+    (a, b) => (ago(a) === ago(b) ? 0 : ago(a) - ago(b)) || Number(playsHere(b)) - Number(playsHere(a)) || byTitle(a, b),
+  )
+  const best = his[0]
   return {
     player: toPlayer(player, points.get(pointsKey(at.season, at.week, player.id)) ?? null),
-    clip: clip && toClip(clip, points),
-    more: here.slice(0, MORE_CAP).map((c) => toClip(c, points)),
+    clip: best && ago(best) < Infinity ? toClip(best, points) : null,
+    more: his
+      .filter(playsHere)
+      .slice(0, MORE_CAP)
+      .map((c) => toClip(c, points)),
   }
 }
 
-/** One card per player who has a clip that plays here from the last two
- *  weeks, most points in the page's week first. */
+/** One card per player who has a clip on this side, most points in the page's
+ *  week first. */
 export function myPlayers(clips: readonly ClipRow[], mine: ReadonlySet<string>, points: PointsMap, at: SeasonWeek): HighlightPlayerCard[] {
   const players = new Map(clips.flatMap((c) => subjectsOf(c).filter((p) => mine.has(p.id)).map((p) => [p.id, p])))
   const thisWeek = (p: PlayerRow) => points.get(pointsKey(at.season, at.week, p.id)) ?? null
   return [...players.values()]
     .sort((a, b) => byPoints(thisWeek(a), thisWeek(b)) || byName(a, b))
-    .map((p) => playerCard(p, clips, points, at, 2))
-    .filter((card) => card.clip?.playsHere)
+    .map((p) => playerCard(p, clips, points, at))
+    .filter((card) => card.clip !== null)
 }
 
 // ---------------------------------------------------------------------------
@@ -274,13 +290,13 @@ const COUNTDOWN = /\btop \d+ plays\b/i
 /** The NFL's own first, its countdown before its other round-ups, then newest. */
 function topPlays(clips: readonly ClipRow[]): ClipRow[] {
   const rank = (c: ClipRow) => (c.source.kind === 'nfl' ? 0 : 2) + (COUNTDOWN.test(c.title) ? 0 : 1)
-  return clips.filter((c) => c.type === 'top_plays' && !c.is_short).sort((a, b) => rank(a) - rank(b) || newestFirst(a, b))
+  return clips.filter((c) => c.type === 'top_plays').sort((a, b) => rank(a) - rank(b) || newestFirst(a, b))
 }
 
-/** One longer video per featured player, most points first. */
+/** One video per featured player, most points first. */
 function playerPlays(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
   const byPlayer = new Map<string, { clip: ClipRow; points: number | null }>()
-  for (const clip of clips.filter((c) => c.type === 'player_highlights' && !c.is_short).sort(byTitle)) {
+  for (const clip of clips.filter((c) => c.type === 'player_highlights').sort(byTitle)) {
     const player = featuredOf(clip)
     if (player && !byPlayer.has(player.id)) byPlayer.set(player.id, { clip, points: pointsFor(clip, player.id, points) })
   }
@@ -290,14 +306,14 @@ function playerPlays(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
 }
 
 /**
- * Clips that play here, best first: every player's best clip by his points,
- * then every player's second, and so on; clips about nobody last. A clip with
- * several players counts as the one with the most points.
+ * Highlights before single plays (§3a). In each: every player's best clip by
+ * his points, then every player's second, and so on; clips about nobody last. A
+ * clip with several players counts as the one with the most points.
  */
 function inTurn(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
   const taken = new Map<string, number>()
   return clips
-    .filter(playsHere)
+    .slice()
     .sort(byTitle)
     .map((clip) => {
       const [who] = subjectsOf(clip)
@@ -308,6 +324,8 @@ function inTurn(clips: readonly ClipRow[], points: PointsMap): ClipRow[] {
       return { clip, who, turn }
     })
     .sort((a, b) => {
+      const kind = byKind(a.clip, b.clip)
+      if (kind !== 0) return kind
       if (!a.who || !b.who) return a.who ? -1 : b.who ? 1 : 0
       return a.turn - b.turn || byPoints(a.who.points, b.who.points) || byName(a.who.player, b.who.player)
     })
@@ -320,22 +338,23 @@ function scoreKnown(g: GameRow): boolean {
   return g.away_score !== null && g.home_score !== null && (g.away_score !== 0 || g.home_score !== 0)
 }
 
-/** The full game's highlights, the NFL's before a team's. An ending or a
- *  winning drive is not the full game. */
+/** The full game's highlights, the NFL's before a team's. A winning
+ *  drive or a team's best plays are not the full game. */
 function fullGameOf(clips: readonly ClipRow[]): ClipRow | null {
   const nflFirst = (c: ClipRow) => (c.source.kind === 'nfl' ? 0 : 1)
   const [full] = clips
-    .filter((c) => c.type === 'game_highlights' && !c.is_short && /\bhighlights\b/i.test(c.title))
+    .filter((c) => c.type === 'game_highlights' && /\bhighlights\b/i.test(c.title) && !BEST_PLAYS.test(c.title.toLowerCase()))
     .sort((a, b) => nflFirst(a) - nflFirst(b) || newestFirst(a, b))
   return full ?? null
 }
 
-function gameRows(games: readonly GameRow[], clips: readonly ClipRow[], points: PointsMap): HighlightGame[] {
+function gameRows(side: Side, games: readonly GameRow[], clips: readonly ClipRow[], points: PointsMap): HighlightGame[] {
   return [...games]
     .sort((a, b) => time(a.kickoff_at) - time(b.kickoff_at) || a.id.localeCompare(b.id))
     .map((g) => {
       const its = clips.filter((c) => c.game_id === g.id)
-      const full = fullGameOf(its)
+      const full = side === 'videos' ? fullGameOf(its) : null
+      const rest = inTurn(side === 'videos' ? its.filter((c) => c !== full) : its.filter(playsHere), points)
       return {
         gameId: g.id,
         awayTeam: g.away_team,
@@ -343,24 +362,21 @@ function gameRows(games: readonly GameRow[], clips: readonly ClipRow[], points: 
         awayScore: scoreKnown(g) ? g.away_score : null,
         homeScore: scoreKnown(g) ? g.home_score : null,
         kickoffAt: g.kickoff_at,
-        clips: inTurn(its, points)
-          .slice(0, ROW_CAP)
-          .map((c) => toClip(c, points)),
-        fullGame: full && toClip(full, points),
+        clips: [...(full ? [full] : []), ...rest].slice(0, ROW_CAP).map((c) => toClip(c, points)),
       }
     })
 }
 
-/** The most-added players who have a clip that plays here from the last three weeks. */
+/** The most-added players who have a clip on this side. */
 function waiverRow(adds: readonly WaiverRow[], clips: readonly ClipRow[], points: PointsMap, at: SeasonWeek): HighlightWaiverPlayer[] {
   const players = new Map(clips.flatMap((c) => subjectsOf(c).map((p) => [p.id, p])))
   return [...adds]
     .sort((a, b) => a.rank - b.rank || b.adds - a.adds || a.player_id.localeCompare(b.player_id))
     .flatMap(({ player_id, adds: count }) => {
       const player = players.get(player_id)
-      return player ? [{ ...playerCard(player, clips, points, at, 3), adds: count }] : []
+      return player ? [{ ...playerCard(player, clips, points, at), adds: count }] : []
     })
-    .filter((card) => card.clip?.playsHere)
+    .filter((card) => card.clip !== null)
     .slice(0, ROW_CAP)
 }
 
@@ -373,9 +389,9 @@ export interface PageRows {
   clips: readonly ClipRow[]
   scored: readonly ScoredPlayer[]
   adds: readonly WaiverRow[]
-  /** Every clip that plays here of the top fives and the most added. */
+  /** That season's clips of the top fives and the most added. */
   playerClips: readonly ClipRow[]
-  /** The newest live clips of any week. */
+  /** The newest live clips of any week, enough of each side to fill a row. */
   newest: readonly ClipRow[]
   points: PointsMap
 }
@@ -383,54 +399,24 @@ export interface PageRows {
 export function buildPage({ season, week, games, clips, scored, adds, playerClips, newest, points }: PageRows): HighlightsPage {
   const at: SeasonWeek = { season, week: week ?? 0 }
   const cardClips = [...new Map([...clips, ...playerClips].map((c) => [c.youtube_id, c])).values()]
-  const top = (position: 'QB' | 'RB' | 'WR'): HighlightRankedPlayer[] =>
-    topFive(scored, position).map(({ player }, i) => ({ ...playerCard(player, cardClips, points, at, at.week), rank: i + 1 }))
+  const show = (rows: readonly ClipRow[], cap: number) => rows.slice(0, cap).map((c) => toClip(c, points))
+  const rowsOf = (side: Side): HighlightsSide => {
+    const his = sideClips(cardClips, side)
+    const top = (position: 'QB' | 'RB' | 'WR'): HighlightRankedPlayer[] =>
+      topFive(scored, position).map(({ player }, i) => ({ ...playerCard(player, his, points, at), rank: i + 1 }))
+    return {
+      playersOfTheWeek: { QB: top('QB'), RB: top('RB'), WR: top('WR') },
+      waiver: waiverRow(adds, his, points, at),
+      games: gameRows(side, games, sideClips(clips, side), points),
+      newest: show(sideClips(newest, side).sort(newestFirst), ROW_CAP),
+    }
+  }
+  const videos = sideClips(clips, 'videos')
+  const quick = sideClips(clips, 'reels').filter((c) => playsHere(c) && (c.duration_s ?? 0) <= QUICK_MAX_SECONDS)
   return {
     season,
     week,
-    playersOfTheWeek: { QB: top('QB'), RB: top('RB'), WR: top('WR') },
-    waiver: waiverRow(adds, cardClips, points, at),
-    quickClips: inTurn(clips.filter((c) => (c.duration_s ?? 0) <= QUICK_MAX_SECONDS), points).slice(0, QUICK_CAP).map((c) => toClip(c, points)),
-    games: gameRows(games, clips, points),
-    bestPlays: [...topPlays(clips), ...playerPlays(clips, points)].slice(0, ROW_CAP).map((c) => toClip(c, points)),
-    newest: [...newest].sort(newestFirst).slice(0, ROW_CAP).map((c) => toClip(c, points)),
+    videos: { ...rowsOf('videos'), bestPlays: show([...topPlays(videos), ...playerPlays(videos, points)], ROW_CAP) },
+    reels: { ...rowsOf('reels'), quickClips: show(inTurn(quick, points), QUICK_CAP) },
   }
-}
-
-// ---------------------------------------------------------------------------
-// The list's cursor
-// ---------------------------------------------------------------------------
-
-/** A list's parts, in order: clips that play here, then the rest. A player's
- *  are his featured clips, then the ones he appears in, each time. */
-export const LIST_PARTS = {
-  player: ['here-featured', 'here-appears', 'rest-featured', 'rest-appears'],
-  team: ['here-team', 'rest-team'],
-} as const
-export type ListPart = (typeof LIST_PARTS)[keyof typeof LIST_PARTS][number]
-
-/** The clip a page ended on, and which part of the list it was in. */
-const cursorSchema = z.strictObject({
-  part: z.enum([...LIST_PARTS.player, ...LIST_PARTS.team]),
-  // Exactly what PostgREST prints. It goes into a filter, so nothing looser.
-  at: z.string().regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?(Z|[+-]\d{2}:\d{2})$/).refine((s) => !Number.isNaN(Date.parse(s))),
-  id: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
-})
-export type ClipCursor = z.infer<typeof cursorSchema>
-
-export function encodeCursor(part: ListPart, last: Pick<ClipRow, 'published_at' | 'youtube_id'>): string {
-  const cursor: ClipCursor = { part, at: last.published_at, id: last.youtube_id }
-  return Buffer.from(JSON.stringify(cursor)).toString('base64url')
-}
-
-/** null = not a cursor this list handed out. */
-export function decodeCursor(raw: string, kind: 'player' | 'team'): ClipCursor | null {
-  let body: unknown
-  try {
-    body = JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))
-  } catch {
-    return null
-  }
-  const parsed = cursorSchema.safeParse(body)
-  return parsed.success && LIST_PARTS[kind].some((part) => part === parsed.data.part) ? parsed.data : null
 }

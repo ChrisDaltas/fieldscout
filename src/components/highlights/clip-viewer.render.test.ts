@@ -10,7 +10,7 @@ vi.mock('@/components/ui/dialog', () => {
 })
 
 import { ClipViewer } from './clip-viewer'
-import { CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from './highlights.fixtures'
+import { CARDS_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from './highlights.fixtures'
 
 const html = (start: number, clips = [NABERS_SHORT, DEVITO_SHORT, CROWD_SHORT]) =>
   renderToStaticMarkup(createElement(ClipViewer, { list: { clips, start }, onClose: () => {} }))
@@ -38,4 +38,13 @@ it('a clip about nobody still says what it is; one clip has no list', () => {
 
 it('never links to YouTube', () => {
   expect(html(1)).not.toContain('youtube.com')
+})
+
+it('a video is in a 16:9 box, never under YouTube’s 200px, a reel in a 9:16 one', () => {
+  const box = (at: string) => at.match(/<div class="([^"]*)" data-viewer-player/)?.[1]
+  const wide = box(html(0, [CARDS_CLIP]))
+  expect(wide).toContain('aspect-video')
+  expect(wide).toContain('min-w-[356px]')
+  expect(wide).not.toContain('aspect-[9/16]')
+  expect(box(html(0))).toContain('aspect-[9/16]')
 })

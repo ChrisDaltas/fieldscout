@@ -3,10 +3,10 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import type { HighlightPlayer } from '@/lib/highlights/types'
 import { cn } from '@/lib/utils'
 
-/** The 9:16 card of a player with no clip: his photo, no play mark. Both layouts. */
-export function PlayerPhoto({ player, className }: { player: HighlightPlayer; className?: string }) {
+/** The picture on the card of a player with no clip: his photo, no play mark. Both layouts. */
+export function PlayerPhoto({ player, shape = 'tall', className }: { player: HighlightPlayer; shape?: 'wide' | 'tall'; className?: string }) {
   return (
-    <Avatar className={cn('aspect-[9/16] h-auto w-full rounded-none bg-surface-control', className)}>
+    <Avatar className={cn('h-auto w-full rounded-none bg-surface-control', shape === 'tall' ? 'aspect-[9/16]' : 'aspect-video', className)}>
       <PlayerAvatarImage
         player={{ id: player.id, position: player.position, team: player.team, headshot_url: player.headshotUrl }}
         className="object-contain object-bottom"

@@ -105,46 +105,79 @@ export const NABERS_SHORT_2 = short('fixture-s2', 'Nabers goes deep', { featured
 export const DEVITO_SHORT = short('fixture-s3', 'DeVito finds the corner', { featured: DEVITO, gameId: 'g-ne-kc', sourceLabel: 'New England Patriots' })
 export const CROWD_SHORT = short('fixture-s4', 'Arrowhead goes quiet', { gameId: 'g-ne-kc' })
 
-/** Every kind of card: plays here, opens YouTube, photo only. Jaguars at
- *  Texans has no clip at all, so it has no row. */
+/** A longer video that plays here. None does today (channels.ts). */
+export const CARDS_CLIP = clip('fixture-v1', 'Trey McBride Highlights vs. Jets | Week 15', {
+  playsHere: true,
+  sourceLabel: 'Arizona Cardinals',
+  featured: player('p-mcbride', 'Trey McBride', 'TE', 'ARI', 18.2),
+})
+/** A Short that opens YouTube. */
+export const NINERS_SHORT = short('fixture-s6', 'Brock Purdy TD to Kittle', { playsHere: false, featured: PURDY, sourceLabel: 'San Francisco 49ers' })
+
+const GAMES = {
+  jaxHou: { gameId: 'g-jax-hou', awayTeam: 'JAX', homeTeam: 'HOU', awayScore: null, homeScore: null, kickoffAt: '2026-12-20T18:00:00Z' },
+  neKc: { gameId: 'g-ne-kc', awayTeam: 'NE', homeTeam: 'KC', awayScore: 31, homeScore: 28, kickoffAt: '2026-12-22T01:15:00Z' },
+}
+
+/** Both sides with every kind of card: plays here, opens YouTube, photo only.
+ *  Jaguars at Texans has no clip at all, so it has no row. */
 export const PAGE: HighlightsPage = {
   season: 2026,
   week: 15,
-  playersOfTheWeek: {
-    QB: [
-      { rank: 1, player: PURDY, clip: PURDY_CLIP, more: [] },
-      { rank: 2, player: DALTON, clip: null, more: [] },
-      { rank: 3, player: DEVITO, clip: DEVITO_SHORT, more: [DEVITO_SHORT] },
+  videos: {
+    playersOfTheWeek: {
+      QB: [
+        { rank: 1, player: PURDY, clip: PURDY_CLIP, more: [] },
+        { rank: 2, player: DALTON, clip: null, more: [] },
+      ],
+      RB: [],
+      WR: [{ rank: 1, player: NABERS, clip: { ...NABERS_CLIP, week: 13 }, more: [] }],
+    },
+    waiver: [{ player: CARDS_CLIP.featured!, clip: CARDS_CLIP, more: [CARDS_CLIP], adds: 41250 }],
+    games: [
+      { ...GAMES.jaxHou, clips: [] },
+      { ...GAMES.neKc, clips: [GAME_CLIP, DEVITO_CLIP] },
     ],
-    RB: [],
-    WR: [{ rank: 1, player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT_2, NABERS_SHORT] }],
+    bestPlays: [HERO, TEAM_BEST, EVERY_TD],
+    newest: [CMC_CLIP, CARDS_CLIP],
   },
-  waiver: [{ player: SKATTEBO, clip: short('fixture-s5', 'Skattebo truck stick', { featured: SKATTEBO }), more: [], adds: 41250 }],
-  quickClips: [NABERS_SHORT, DEVITO_SHORT, CROWD_SHORT],
-  games: [
-    { gameId: 'g-jax-hou', awayTeam: 'JAX', homeTeam: 'HOU', awayScore: null, homeScore: null, kickoffAt: '2026-12-20T18:00:00Z', clips: [], fullGame: null },
-    { gameId: 'g-ne-kc', awayTeam: 'NE', homeTeam: 'KC', awayScore: 31, homeScore: 28, kickoffAt: '2026-12-22T01:15:00Z', clips: [DEVITO_SHORT, CROWD_SHORT], fullGame: GAME_CLIP },
-  ],
-  bestPlays: [HERO, TEAM_BEST, EVERY_TD, NABERS_SHORT],
-  newest: [CROWD_SHORT],
+  reels: {
+    playersOfTheWeek: {
+      QB: [
+        { rank: 1, player: PURDY, clip: NINERS_SHORT, more: [] },
+        { rank: 2, player: DALTON, clip: null, more: [] },
+        { rank: 3, player: DEVITO, clip: DEVITO_SHORT, more: [DEVITO_SHORT] },
+      ],
+      RB: [],
+      WR: [{ rank: 1, player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT_2, NABERS_SHORT] }],
+    },
+    waiver: [{ player: SKATTEBO, clip: short('fixture-s5', 'Skattebo truck stick', { featured: SKATTEBO }), more: [], adds: 41250 }],
+    quickClips: [NABERS_SHORT, DEVITO_SHORT, CROWD_SHORT],
+    games: [
+      { ...GAMES.jaxHou, clips: [] },
+      { ...GAMES.neKc, clips: [DEVITO_SHORT, CROWD_SHORT] },
+    ],
+    newest: [CROWD_SHORT, NINERS_SHORT],
+  },
 }
 
+const NO_ROWS = { playersOfTheWeek: { QB: [], RB: [], WR: [] }, waiver: [], games: [], newest: [] }
 export const EMPTY_PAGE: HighlightsPage = {
   season: 2026,
   week: null,
-  playersOfTheWeek: { QB: [], RB: [], WR: [] },
-  waiver: [],
-  quickClips: [],
-  games: [],
-  bestPlays: [],
-  newest: [],
+  videos: { ...NO_ROWS, bestPlays: [] },
+  reels: { ...NO_ROWS, quickClips: [] },
 }
 
-export const MINE: MyHighlights = { week: 15, hasTeam: true, players: [{ player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT] }] }
+export const MINE: MyHighlights = {
+  week: 15,
+  hasTeam: true,
+  videos: [{ player: NABERS, clip: NABERS_CLIP, more: [] }],
+  reels: [{ player: NABERS, clip: NABERS_SHORT, more: [NABERS_SHORT] }],
+}
 
-export const MIXED_LIST: HighlightsList = {
-  player: NABERS,
-  team: null,
-  clips: [NABERS_SHORT, NABERS_CLIP, NABERS_SHORT_2],
-  nextCursor: null,
+/** Two videos, one that plays here, and two reels, as the list route sends them. */
+export const MIXED_LIST: Record<'videos' | 'reels', HighlightsList> = {
+  videos: { player: NABERS, team: null, clips: [NABERS_CLIP, CARDS_CLIP], nextCursor: null },
+  reels: { player: NABERS, team: null, clips: [NABERS_SHORT, NABERS_SHORT_2], nextCursor: null },
 }
