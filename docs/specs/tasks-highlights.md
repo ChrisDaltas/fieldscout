@@ -26,7 +26,7 @@ Chris, 2026-12-22, in chat: "start building the highlights". This file is the ta
 | 2026-12-29 | "one thing i'm noticing, the highlights are all reels and not highlight videos... we want to index on videos (or reels) that are literally highlight videos but i also want to separate reels from real videos." | §3a: a Videos side and a Reels side; only titles that say they are highlights lead |
 | 2026-12-30 | Asked whether the page should open on Videos or Reels: "yes we should start with newest first, but lets say there is a rookie, we want college highlight videos." | Opens on Videos, as recommended to him. Player and team lists are newest first. Rookies get college highlight videos: §3b |
 
-**Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); no college videos yet; this season only on day one.
+**Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); NFL clips are this season's only.
 
 ## 2. What plays inside FieldScout (measured 2026-12-22 and 2026-12-23)
 
@@ -91,6 +91,25 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 - **The player and team lists, the player page's Highlights tab and the phone profile's** get the same two groups, in this order, with the headings **Videos** and **Reels**, each newest first. "More on YouTube" goes: the arrow on the card already says it.
 - The empty side says so in one line and offers the other side.
 
+## 3b. College highlight videos for rookies (2026-12-30)
+
+Chris: "lets say there is a rookie, we want college highlight videos." A **rookie** is a player with `players.experience_years = 0`, asked when the page is read, so his college videos leave by themselves when his second season starts.
+
+**What counts.** A longer video (never a Short) on an official channel whose title says it is a highlight video and names exactly him, published from August 15 of his last college season to July 31 of his rookie year. Never a fan channel, an interview, a podcast, a practice, or another sport.
+
+**Where they come from** (`college-channels.ts`; every id opened and checked on 2026-12-30): the Big Ten, ACC, Big 12 and SEC channels; CBS Sports, NBC Sports, NBC Sports Boston, SNY, FOX, Bleacher Report; Notre Dame, Alabama, USC, Texas Tech, Baylor, Nebraska, Washington, SMU, BYU; and the 32 NFL teams' own uploads from April 20 to May 20, when they post their draft picks' college tape.
+
+**Whose video it is.** His full name (a missing Jr./II/III is fine), and one sign that it is him and not a namesake: his college in the title; the word football; the NFL, the draft or his NFL team; a football-only channel; his own college's channel; his own NFL team's channel. A title that names another college and not his is refused, unless that college is the opponent ("vs. UCLA"). Real trap: "ONE HOUR of Jaden Bradley Highlights" on the Big 12 channel is a basketball player with a rookie's name. One rookie named = he is featured; two or more = each appears.
+
+**What plays here** (measured on fieldscout.gg, 2026-12-30): college, conference and broadcaster videos, 109 of 109. NFL teams' college videos played for ATL, CHI, HOU, IND, JAX, LAR, NE, NYJ, TB, TEN and were refused for LAC, MIN, NO, NYG, SEA. So a college video plays here unless it is from an NFL team outside that list of ten; the rest open on YouTube.
+
+**Stored** as `videos.college = true` with no season, week or game, no team link, and `type = 'player_highlights'`. Loaded once per draft class by hand (`npm run ingest:college`), not by the Tuesday uploads read. Tuesday's re-check keeps them fresh and drops the ones YouTube takes down. The Tuesday run and `--rematch` never change a stored college video.
+
+**Where they show**
+- **His own lists** (highlights list, player page tab, phone profile, pop-up): a group headed **College** between Videos and Reels, newest first, up to 24. It comes with the first page of the Videos side.
+- **Cards on the Videos side** (Players of the week, Your players, Waiver wire pickups): this week's video, else his latest earlier one this season, else his college video, labelled **College** where an older clip shows its week. For the card a video about him alone beats one he shares, then one that plays here, then a season or career video over a single game, then the newest. Your players and Waiver wire pickups now also list a rookie who has only a college video.
+- **Nowhere else:** not in game rows, Best plays, New this week, Teams, team lists, or anything on Reels.
+
 ## 4. Tasks
 
 | ID | Task | Owns | Rigour | Status |
@@ -107,7 +126,12 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | built |
 | HL.8a | **Videos and Reels, data:** the literal-highlight rule, both sides in `/api/highlights` and `/mine`, lists grouped | `src/lib/highlights/**`, `src/app/api/highlights/**` | ONE PASS | built |
 | HL.8b | **Videos and Reels, screens:** the switch, the rows, the lists, the player tabs, both layouts | `src/components/highlights/**`, `src/components/mobile/{highlights,player}/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
+| HL.8 | Together | — | — | done: live since 2026-12-30 (Chris: "yes we should start with newest first") |
+| HL.9a | **College, data:** migration 235 + pgTAP 181, the channels, the title rule, `npm run ingest:college`, the read service | `supabase/**`, `src/types/database.ts`, `src/lib/highlights/**`, `scripts/ingest-college.ts`, `package.json` | FULL (production writes) | building |
+| HL.9b | **College, screens:** the College group and the card label, both layouts | `src/components/highlights/**`, `src/components/mobile/{highlights,player}/**`, `src/components/players/player-highlights-section.tsx`, `src/hooks/use-highlights.ts` | ONE PASS | building |
 | HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | done: live since 2026-12-29 (Chris, 2026-12-29: "go, start the player detail page") |
+
+**HL.9 goes live in this order:** push migration 235 (it only adds), then merge, then load the videos.
 
 **Older schema (merge deploys before the database push):** with migration 232 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
 
