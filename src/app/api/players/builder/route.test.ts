@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
  * The Stats Center's numbers (K0): a kicker reads ESPN's table, and a refused
  * game adds no points, no count and no season totals. No database.
  */
-import { BASS_2026_WK1, BOSWELL_2026_WK8, cowboysThroughKickoff, storedGame } from '@/lib/players/preset-scoring.fixtures'
+import { BASS_2026_WK1, BOSWELL_2026_WK8, cowboysThroughKickoff, storedGame, teamSchedule, weeksThrough } from '@/lib/players/preset-scoring.fixtures'
 
 const tables = vi.hoisted(() => ({ current: {} as Record<string, readonly Record<string, unknown>[]> }))
 
@@ -30,6 +30,7 @@ interface PoolPlayer {
   last_pts: number
   last_games: number
   projected_pts: number | null
+  games_left: number | null
   stats_current: Record<string, number>
 }
 
@@ -45,6 +46,8 @@ beforeEach(() => {
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_ANON_KEY', 'test')
   tables.current = {
     players: pool,
+    // Only the weeks these players have finished games in are over.
+    nfl_games: [...teamSchedule('BUF', { final: [1, 8] }), ...teamSchedule('DAL', { final: [5, 6] }), ...teamSchedule('SEA', { final: [] })],
     player_stats: [
       storedGame('K1', 2026, 1, BASS_2026_WK1),
       storedGame('K1', 2026, 8, BOSWELL_2026_WK8),
@@ -70,6 +73,22 @@ describe('/api/players/builder', () => {
     const sea = (await read()).get('SEA')
     expect(sea).toMatchObject({ current_pts: 0, current_games: 0, projected_pts: 106 })
     expect(sea?.stats_current.def_sacks).toBeUndefined()
+  })
+
+  it('projects over the games left: none on IR, none added back, and a preseason number cut to what is left', async () => {
+    const wr = (id: string, status: string) => ({ id, full_name: id, position: 'WR', team: 'LAR', status, projected_pts_ppr: 170 })
+    const games = (id: string, weeks: number[]) => weeks.map((week) => storedGame(id, 2026, week, { rec: 10, rec_yd: 100 }))
+    tables.current = {
+      players: [wr('IR7', 'IR'), wr('BACK', 'Questionable'), wr('IR0', 'IR'), wr('NEW', 'Active'), { ...wr('LOST', 'Active'), team: 'XXX' }],
+      nfl_games: teamSchedule('LAR', { final: weeksThrough(16, 10) }),
+      player_stats: [...games('IR7', weeksThrough(7)), ...games('BACK', weeksThrough(11, 10))],
+    }
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const out = await read()
+    const shown = Object.fromEntries([...out].map(([id, p]) => [id, [p.projected_pts, p.games_left]]))
+    expect(shown).toEqual({ IR7: [140, 0], BACK: [240, 2], IR0: [0, 0], NEW: [20, 2], LOST: [null, null] })
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('XXX'))
+    log.mockRestore()
   })
 
   it('cuts the shared pool to the positions, teams and limit asked for', async () => {

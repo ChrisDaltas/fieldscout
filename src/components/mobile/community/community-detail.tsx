@@ -13,12 +13,14 @@ import {
   SCORING_FORMAT_LABEL,
   scoringFormatOf,
   type CommunityScoring,
+  type ScoringFormat,
 } from '@/components/mobile/community/community-ops'
 import { ListActions } from '@/components/mobile/community/list-actions'
 import { ReportRow, ReportSheet } from '@/components/mobile/community/report-sheet'
 import { ListAiAttribution } from '@/components/mobile/lists/list-ai-attribution'
 import { tierChipClass, viewSections, youTubeId, youTubeThumb } from '@/components/mobile/lists/lists-model'
-import { LIcon, SlimBar, YouTubeBadge } from '@/components/mobile/lists/lists-parts'
+import { InlineError, LIcon, SlimBar, YouTubeBadge } from '@/components/mobile/lists/lists-parts'
+import { projectionIn } from '@/components/mobile/lists/lists-stats'
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
 import { MIcon } from '@/components/mobile/ui/m-icon'
 import { MobileSheet } from '@/components/mobile/ui/mobile-sheet'
@@ -31,6 +33,7 @@ import { useListPersona } from '@/hooks/use-list-persona'
 import { useList, type ListPlayerWithPlayer, type ListWithDetails } from '@/hooks/use-lists'
 import { useMobileCommunityListMeta } from '@/hooks/use-mobile-community-detail'
 import { useMobileListsCoverPassed } from '@/hooks/use-mobile-lists-cover-passed'
+import { useMobileListsTimeframeStats, type PlayerFrames } from '@/hooks/use-mobile-lists-timeframe-stats'
 import type { CommunityPlayer, CommunityVideo } from '@/hooks/use-mobile-community-feed'
 import { hasTiers, isNumbered } from '@/lib/lists/ranking-mode'
 import { cn } from '@/lib/utils'
@@ -249,28 +252,22 @@ function asCommunityPlayer(row: ListPlayerWithPlayer): CommunityPlayer {
 
 /**
  * What the rows' projection is. The design draws this week's ("6.8"); the
- * app has only the season-long one for a whole list (`projected_pts_*`), so
+ * app has only the season-long one for a whole list, so
  * the column says so (gap list §3 #29) — the same label as the phone Lists
  * column (`SEASON_PROJ_LABEL`).
  */
 const PROJ_LABEL = SEASON_PROJ_LABEL
 
-function projectionFor(row: ListPlayerWithPlayer, scoring: CommunityScoring | null): number | null {
-  if (!scoring) return null
-  const p = row.player
-  // 0.25 PPR has no stored projection: halfway between Standard and Half
-  // PPR, the app's rule (`projectionIn`, mobile lists).
-  const v =
-    scoring === 'Standard'
-      ? p.projected_pts_standard
-      : scoring === 'Half PPR'
-        ? p.projected_pts_half_ppr
-        : scoring === '0.25 PPR'
-          ? p.projected_pts_standard != null && p.projected_pts_half_ppr != null
-            ? (p.projected_pts_standard + p.projected_pts_half_ppr) / 2
-            : null
-          : p.projected_pts_ppr
-  return typeof v === 'number' ? v : null
+/** The number the phone's Lists column shows for him in that scoring; null
+ *  (nothing drawn) until its reads are in. */
+function projectionFor(
+  row: ListPlayerWithPlayer,
+  format: ScoringFormat | null,
+  frames: ReadonlyMap<string, PlayerFrames> | undefined,
+): number | null {
+  if (format === null) return null
+  if (format === 'ppr') return row.stats?.projected_pts ?? null
+  return frames ? projectionIn(row, frames.get(row.player_id)?.season, format) : null
 }
 
 function DetailBody({
@@ -312,10 +309,11 @@ function DetailBody({
   // reads it, when the pill says just "Ranking" — else Half PPR. The meta's
   // label ("PPR", "Half PPR", "Standard") is in the persona vocabulary.
   const savedScoring = scoringFormatOf(list as { scoring_format?: unknown })
-  const scoring: CommunityScoring | null =
+  const format: ScoringFormat | null =
     savedScoring === null && list.ai_persona_id && !meta.data
       ? null
-      : SCORING_FORMAT_LABEL[effectiveScoringFormat(savedScoring, meta.data?.scoring)]
+      : effectiveScoringFormat(savedScoring, meta.data?.scoring)
+  const scoring: CommunityScoring | null = format && SCORING_FORMAT_LABEL[format]
   const numbered = isNumbered(list.ranking_mode)
   // A plain list is in no order worth announcing: a bulleted list to a screen reader.
   const ListTag = numbered ? 'ol' : 'ul'
@@ -324,8 +322,15 @@ function DetailBody({
   // numbers run on through the tiers, as on the List view.
   const sections = viewSections(players, hasTiers(list.ranking_mode))
   const sectionStart = sections.map((_, i) => sections.slice(0, i).reduce((sum, s) => sum + s.entries.length, 0))
+  // The list's own projections are PPR; any other scoring needs his season in
+  // it. Only the season frame is used, so no latest week is asked for (null).
+  const frames = useMobileListsTimeframeStats(
+    players.map((r) => ({ id: r.player_id, position: r.player.position })),
+    null,
+    format !== null && format !== 'ppr',
+  )
   // The column's label shows only over a column that has a number in it.
-  const anyProj = players.some((r) => projectionFor(r, scoring) !== null)
+  const anyProj = players.some((r) => projectionFor(r, format, frames.data) !== null)
   const heads = players.slice(0, 4).map(asCommunityPlayer)
   const videos = list.links
     .filter((l) => l.kind === 'video')
@@ -428,6 +433,13 @@ function DetailBody({
           </span>
         )}
       </div>
+      {frames.isError && (
+        <InlineError
+          className="mx-4 mb-2"
+          message="Projections could not be loaded."
+          onRetry={() => void frames.refetch()}
+        />
+      )}
       {/* A list with nobody on it says so — never a count of 0 over blank
           space (desktop's share page and list page say the same). */}
       {players.length === 0 && (
@@ -446,7 +458,7 @@ function DetailBody({
           <ListTag className="px-4">
             {section.entries.map((row, i) => {
               const p = asCommunityPlayer(row)
-              const proj = projectionFor(row, scoring)
+              const proj = projectionFor(row, format, frames.data)
               return (
                 <li key={row.id}>
                   <button

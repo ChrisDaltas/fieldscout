@@ -20,6 +20,7 @@ const player = (id: string, full_name: string, over: Partial<PoolPlayerRow> = {}
   last_pts: 0,
   last_games: 0,
   projected_pts: null,
+  games_left: null,
   stats_last: {},
   stats_current: {},
   ...over,

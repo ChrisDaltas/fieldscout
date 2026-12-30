@@ -11,6 +11,7 @@ const p = (id: string, position: string, current_pts: number, current_games = 4)
   headshot_url: null,
   status: null,
   projected_pts: null,
+  games_left: null,
   current_pts,
   current_games,
 })

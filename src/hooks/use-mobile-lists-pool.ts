@@ -26,6 +26,7 @@ export interface PoolPlayer {
   headshot_url: string | null
   status: string | null
   projected_pts: number | null
+  games_left: number | null
   current_pts: number
   current_games: number
 }

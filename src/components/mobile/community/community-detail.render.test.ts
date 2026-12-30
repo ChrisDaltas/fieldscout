@@ -40,6 +40,9 @@ const h = vi.hoisted(() => ({
   coverWatchReady: [] as boolean[],
   community: false,
   reported: false,
+  /** The weekly read behind every scoring but PPR. */
+  frames: { data: new Map(), isError: false } as { data?: Map<string, unknown>; isError: boolean },
+  framesOn: [] as boolean[],
 }))
 
 // The detail is a Radix dialog in a portal, which renders nothing on the
@@ -111,6 +114,13 @@ vi.mock('@/hooks/use-mobile-community-detail', () => ({
     return h.meta
   },
 }))
+vi.mock('@/hooks/use-mobile-lists-timeframe-stats', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/hooks/use-mobile-lists-timeframe-stats')>()),
+  useMobileListsTimeframeStats: (_players: unknown, _week: unknown, enabled: boolean) => {
+    h.framesOn.push(enabled)
+    return enabled ? { ...h.frames, refetch: () => {} } : { data: undefined, isError: false, refetch: () => {} }
+  },
+}))
 vi.mock('@/hooks/use-list-persona', () => ({ useListPersona: () => ({ data: h.persona }) }))
 // Whether the cover has scrolled off (plan C7). Scrolling can't happen under
 // `renderToStaticMarkup`, so the tests say; the watcher itself is covered in
@@ -152,6 +162,8 @@ function entry(n: number, tier: string | null = null): ListPlayerWithPlayer {
       projected_pts_half_ppr: 16,
       projected_pts_standard: 12,
     },
+    // Preseason: every game still to come.
+    stats: { current_pts: null, current_games: 0, last_pts: null, last_games: 0, projected_pts: 20, games_left: 17 },
   } as unknown as ListPlayerWithPlayer
 }
 
@@ -188,6 +200,7 @@ const numbers = (out: string) => [...out.matchAll(/tabular-nums text-m-t3">(\d+)
 const projections = (out: string) => [...out.matchAll(/tabular-nums[^"]*">(\d+\.\d)<\/span>/g)].map((m) => m[1])
 
 beforeEach(() => {
+  h.frames = { data: new Map(), isError: false }
   h.list = list()
   h.meta = { data: { ownerUsername: 'kelly', author: PERSON, scoring: null }, isError: false }
   h.metaArg = undefined
@@ -304,6 +317,47 @@ describe('the Community detail — scoring', () => {
     expect(out).toMatch(/>Ranking<\/span>/)
     expect(out).not.toContain('Ranking ·')
     expect(projections(out)).toEqual([])
+  })
+
+  describe('the numbers are the season projection the Lists column shows, not the stored forecast', () => {
+    const ppr = { scoring_format: 'ppr' }
+    const stats = (over: Record<string, unknown>) => ({ ...entry(1), stats: { ...entry(1).stats, ...over } }) as ListPlayerWithPlayer
+
+    it('on IR all year: nothing left to project, in PPR and in Half PPR', () => {
+      const players = [stats({ projected_pts: 0, games_left: 0 })]
+      h.list = list({ ...ppr, players })
+      expect(projections(render())).toEqual(['0.0'])
+      h.list = list({ players })
+      expect(projections(render())).toEqual(['0.0'])
+    })
+
+    it('on IR after 7 games: exactly the points he has', () => {
+      const players = [stats({ projected_pts: 173.6, games_left: 0 })]
+      h.list = list({ ...ppr, players })
+      expect(projections(render())).toEqual(['173.6'])
+      h.frames = { data: new Map([['p-1', { season: { games: 7, pts: { ppr: 173.6, half: 145.1, quarter: 130.9, standard: 116.6 } } }]]), isError: false }
+      h.list = list({ players })
+      expect(projections(render())).toEqual(['145.1'])
+    })
+
+    it('healthy with 2 left: his pace over them', () => {
+      h.frames = { data: new Map([['p-1', { season: { games: 15, pts: { ppr: 300, half: 270, quarter: 255, standard: 240 } } }]]), isError: false }
+      h.list = list({ players: [stats({ games_left: 2 })] })
+      expect(projections(render())).toEqual(['306.0'])
+    })
+
+    it('only a scoring other than PPR reads the weekly rows; no number until they land, and a failure says so', () => {
+      h.framesOn = []
+      h.list = list(ppr)
+      render()
+      expect(h.framesOn).toEqual([false])
+      h.list = list()
+      h.frames = { data: undefined, isError: false }
+      expect(projections(render())).toEqual([])
+      expect(render()).not.toContain('Projections could not be loaded.')
+      h.frames = { data: undefined, isError: true }
+      expect(render()).toContain('Projections could not be loaded.')
+    })
   })
 
   it('never asks for a scoring system (190 doesn’t read one)', () => {

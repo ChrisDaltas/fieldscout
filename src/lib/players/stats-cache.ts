@@ -15,8 +15,8 @@ import type { Database } from '@/types/database'
  *
  * Scoring the whole player pool takes over a second, and every stats table
  * and player card used to do it again. The answer depends only on public
- * tables (`players`, `player_stats`) and the scoring rules, so one copy serves
- * everybody.
+ * tables (`players`, `player_stats`, `nfl_games`) and the scoring rules, so
+ * one copy serves everybody.
  *
  * WHEN A COPY IS REPLACED: each is stored under the stats' own version — when
  * a player and a stat line last changed (`statsVersion`). New stats
@@ -24,6 +24,18 @@ import type { Database } from '@/types/database'
  * changes and the copy keeps serving. So EVERY write to a column read here
  * must move the row's `updated_at` — a write that doesn't stays unseen until
  * the copy runs out (`KEEP_SECONDS`).
+ *
+ * ONE TABLE IS READ BUT NOT IN THE VERSION: the pool's projections count the
+ * games left in `nfl_games`. The live poll writes a week's stat lines and then,
+ * in the same run, marks the finished game final, so the copy made once those
+ * writes settle (`WRITING_MS`) sees both. Only a game that turns final with no
+ * stat line written is seen late: until the next stat or player write, at the
+ * latest the daily roster sync, which stamps every player. Until then a player
+ * of those teams with no line that week keeps one game too many; anyone with a
+ * line is right already. The season's first final does more: it switches every
+ * player from the preseason number to the in-season rule, so seen late, injured
+ * players keep their full forecast until that next write. Both are short enough
+ * not to pay for a third check on every request. An injury status is a `players` write, seen at once.
  *
  * WHAT MUST STAY TRUE: everything here is read with the public key and no
  * sign-in, never the viewer's client and never the service role, so a shared

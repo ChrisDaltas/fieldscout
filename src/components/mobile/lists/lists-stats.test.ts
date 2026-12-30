@@ -79,7 +79,7 @@ describe('Add stats catalogue', () => {
     // columns) and the same season number, whatever the time frame.
     const entry = {
       ...player('WR'),
-      stats: { current_pts: 0, current_games: 0, last_pts: 0, last_games: 0, projected_pts: 331.4 },
+      stats: { current_pts: 0, current_games: 0, last_pts: 0, last_games: 0, projected_pts: 331.4, games_left: 17 },
     } as unknown as ListPlayerWithPlayer
     for (const tf of ['week', 'last3', 'season'] as const) {
       expect(proj.value(entry, ctx({ tf, scoring: 'ppr' }))).toBe('331.4')
@@ -161,7 +161,7 @@ describe('scoring (gap list #19)', () => {
       projected_pts_half_ppr: 220,
       projected_pts_ppr: 260,
     },
-    stats: { current_pts: 88.8, current_games: 4, last_pts: 300, last_games: 17, projected_pts: 377.4 },
+    stats: { current_pts: 88.8, current_games: 4, last_pts: 300, last_games: 17, projected_pts: 377.4, games_left: 13 },
   } as unknown as ListPlayerWithPlayer
   const frames = {
     week: frame(1, 25, 22, 20.5, 19),
@@ -169,6 +169,17 @@ describe('scoring (gap list #19)', () => {
     season: frame(4, 88.8, 76, 69.6, 63.2),
     lastSeason: frame(17, 300, 260, 240, 220),
   }
+
+  const withLeft = (games_left: number | null | undefined) => ({ ...wr, stats: { ...wr.stats, games_left } }) as ListPlayerWithPlayer
+
+  it('the projection adds only the games the server says are left; without that it is a dash', () => {
+    const proj = (entry: ListPlayerWithPlayer) => stat('proj').value(entry, ctx({ frames, scoring: 'half' }))
+    expect(proj(withLeft(0))).toBe('76.0')
+    expect(proj(withLeft(2))).toBe('114.0')
+    expect(proj(withLeft(null))).toBe(DASH)
+    expect(proj(withLeft(undefined))).toBe(DASH)
+    expect(proj({ ...wr, stats: null })).toBe(DASH)
+  })
 
   it('PPR keeps the payload’s own figures', () => {
     expect(stat('proj').value(wr, ctx({ frames, scoring: 'ppr' }))).toBe('377.4')
@@ -183,7 +194,7 @@ describe('scoring (gap list #19)', () => {
     expect(stat('avg').value(wr, half)).toBe('19.0')
     expect(stat('current').value(wr, half)).toBe('76.0')
     expect(stat('last').value(wr, half)).toBe('260.0')
-    // In season: the pace over 17 games (76 / 4 × 17).
+    // In season: 76 so far, and 19 a game over the 13 he has left.
     expect(stat('proj').value(wr, half)).toBe('323.0')
     expect(stat('pts').value(wr, ctx({ frames, scoring: 'quarter' }))).toBe('20.5')
     expect(stat('last').value(wr, ctx({ frames, scoring: 'standard' }))).toBe('220.0')
@@ -191,9 +202,12 @@ describe('scoring (gap list #19)', () => {
 
   it('before his first game, the stored projection for the scoring (Quarter = midpoint)', () => {
     const preseason = { week: null, last3: null, season: null, lastSeason: null }
-    expect(stat('proj').value(wr, ctx({ frames: preseason, scoring: 'standard' }))).toBe('180.0')
-    expect(stat('proj').value(wr, ctx({ frames: preseason, scoring: 'half' }))).toBe('220.0')
-    expect(stat('proj').value(wr, ctx({ frames: preseason, scoring: 'quarter' }))).toBe('200.0')
+    const waiting = withLeft(17)
+    expect(stat('proj').value(waiting, ctx({ frames: preseason, scoring: 'standard' }))).toBe('180.0')
+    expect(stat('proj').value(waiting, ctx({ frames: preseason, scoring: 'half' }))).toBe('220.0')
+    expect(stat('proj').value(waiting, ctx({ frames: preseason, scoring: 'quarter' }))).toBe('200.0')
+    // Two games left and still none played: 2 of the 17.
+    expect(stat('proj').value(withLeft(2), ctx({ frames: preseason, scoring: 'half' }))).toBe('25.9')
     expect(stat('current').value(wr, ctx({ frames: preseason, scoring: 'half' }))).toBe('0.0')
   })
 

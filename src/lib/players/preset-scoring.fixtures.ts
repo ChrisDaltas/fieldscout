@@ -89,6 +89,29 @@ export function cowboysThroughKickoff(playerId = 'DAL'): StoredGame[] {
   ]
 }
 
+/**
+ * One team's 2026 schedule as `nfl_games` holds it: 17 games over weeks 1 to
+ * 18 with one bye. The `final` weeks are over; the rest are still to finish.
+ */
+export function teamSchedule(team: string, { final, bye = 10 }: { final: readonly number[]; bye?: number }): Record<string, unknown>[] {
+  if (final.includes(bye)) throw new Error(`teamSchedule: ${team} can't have played its bye, week ${bye}`)
+  return weeksThrough(18)
+    .filter((week) => week !== bye)
+    .map((week) => ({
+      id: `2026-${week}-${team}`,
+      season: 2026,
+      week,
+      home_team: week % 2 ? team : `${team}-opponent`,
+      away_team: week % 2 ? `${team}-opponent` : team,
+      status: final.includes(week) ? 'final' : 'scheduled',
+    }))
+}
+
+/** Weeks 1 to `last`, without the bye when one is given. */
+export function weeksThrough(last: number, bye?: number): number[] {
+  return Array.from({ length: last }, (_, i) => i + 1).filter((week) => week !== bye)
+}
+
 type Row = Record<string, unknown>
 
 /** A stand-in for the Supabase client's read chain. A read gets back only the
@@ -179,4 +202,11 @@ export function fakeSupabase(tables: Record<string, readonly Row[]>): SupabaseCl
       return query
     },
   } as unknown as SupabaseClient
+}
+
+/** The same client with every read of one table failing. */
+export function failingTable(client: SupabaseClient, table: string): SupabaseClient {
+  const failed = Promise.resolve({ data: null, error: { message: 'down' }, count: null })
+  const chain: object = new Proxy({}, { get: (_, key) => (key === 'then' ? failed.then.bind(failed) : () => chain) })
+  return { ...client, from: (name: string) => (name === table ? chain : client.from(name)) } as unknown as SupabaseClient
 }
