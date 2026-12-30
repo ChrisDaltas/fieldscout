@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
 import { PlayerAvatarImage } from '@/components/players/player-image'
@@ -63,6 +64,7 @@ export function DraftQueueCard({ queue, onRemove }: DraftQueueCardProps) {
                   size="sm"
                   className="shrink-0"
                 />
+                <HealthTag status={player.status} />
                 <button
                   type="button"
                   onClick={() => openPlayer(player.id)}

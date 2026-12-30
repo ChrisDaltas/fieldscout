@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { AddToListPopover } from '@/components/players/add-to-list-popover'
 import {
   PositionBadge,
@@ -766,6 +767,7 @@ function PlayerTableRow({
             </button>
             <div className="mt-0.5 flex items-center gap-1.5">
               <PositionBadge position={row.position} />
+              <HealthTag status={row.status} />
               {row.team && (
                 <span className="text-meta font-medium text-n-6">
                   {row.team}

@@ -2,9 +2,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import {
   Command,
   CommandEmpty,
@@ -32,29 +32,6 @@ interface PlayerSearchProps {
   limit?: number
   placeholder?: string
   onSelect?: (player: PlayerSearchResult) => void
-}
-
-const INJURY_STATUSES = new Set([
-  'Questionable',
-  'Doubtful',
-  'Out',
-  'IR',
-  'Injured Reserve',
-  'PUP',
-  'NFI',
-  'Sus',
-  'Suspended',
-])
-
-function isInjuryStatus(status: string | null | undefined): boolean {
-  if (!status) return false
-  return INJURY_STATUSES.has(status) || status.toLowerCase().includes('injur')
-}
-
-function injuryBadgeVariant(status: string): 'pink' | 'stroke-pink' {
-  const s = status.toLowerCase()
-  if (s.includes('out') || s.includes('ir') || s.includes('doubt')) return 'pink'
-  return 'stroke-pink'
 }
 
 export function PlayerSearch({
@@ -159,14 +136,7 @@ export function PlayerSearch({
                     <span className="truncate text-[12px] font-semibold">
                       {player.full_name}
                     </span>
-                    {isInjuryStatus(player.status) && (
-                      <Badge
-                        variant={injuryBadgeVariant(player.status as string)}
-                        className="h-[15px] px-1 text-[9px]"
-                      >
-                        {player.status}
-                      </Badge>
-                    )}
+                    <HealthTag status={player.status} />
                   </div>
                   <div className="mt-[3px] flex items-center gap-1.5">
                     <PositionBadge position={player.position} size="sm" />

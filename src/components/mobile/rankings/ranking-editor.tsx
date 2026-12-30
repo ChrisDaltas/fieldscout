@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import {
@@ -132,6 +133,7 @@ interface EditorPlayer {
   team: string | null
   headshot_url: string | null
   bye_week: number | null
+  status?: string | null
 }
 
 interface BoardEntryLike {
@@ -143,6 +145,7 @@ interface BoardEntryLike {
     team: string | null
     headshot_url: string | null
     bye_week?: number | null
+    status?: string | null
   }
 }
 
@@ -153,6 +156,7 @@ function asEditorPlayer(p: {
   team: string | null
   headshot_url: string | null
   bye_week?: number | null
+  status?: string | null
 }): EditorPlayer {
   return {
     id: p.id,
@@ -161,6 +165,7 @@ function asEditorPlayer(p: {
     team: p.team,
     headshot_url: p.headshot_url,
     bye_week: p.bye_week ?? null,
+    status: p.status,
   }
 }
 
@@ -854,6 +859,7 @@ function PlayerLine({
         <span className="flex min-w-0 items-center gap-[5px] overflow-hidden whitespace-nowrap text-[11px] font-medium text-m-t3">
           <MPosChip pos={player.position} className="h-4 min-w-0 rounded-sm px-[5px] text-[9.5px]" />
           {sub}
+          <HealthTag status={player.status} />
         </span>
       </span>
       <StatCells cells={statCells(stat, player.position)} />
@@ -869,7 +875,7 @@ function PlayerLine({
     grab && 'cursor-grab',
   )
   return onOpen ? (
-    <button type="button" onClick={onOpen} className={cls}>
+    <button type="button" onClick={onOpen} className={cls} data-flat>
       {content}
     </button>
   ) : (
@@ -936,7 +942,7 @@ export function AddPlayersSheet({
   return (
     <MobileSheet open={open} onOpenChange={onOpenChange} title="Add players" subtitle={`${count} in your ranking`} action={{ label: 'Done' }}>
       <div className="sticky top-0 z-[1] flex flex-col gap-2 bg-m-b0 px-4 pb-2">
-        <label className="flex h-10 items-center gap-2 rounded-xl bg-m-b2 px-3">
+        <label className="flex h-10 items-center gap-2 rounded-xl bg-m-b2 px-3 shadow-well">
           <svg viewBox="0 0 16 16" width={15} height={15} fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" aria-hidden="true" className="flex-none text-m-t4">
             <circle cx="7" cy="7" r="4.8" />
             <path d="M10.6 10.6L14 14" />

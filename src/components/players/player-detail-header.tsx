@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { identityParts } from '@/components/players/player-page-ops'
@@ -23,19 +24,6 @@ interface PlayerDetailHeaderProps {
    *  public one the team is not a link: it would ask a visitor to sign in. */
   page?: 'app' | 'public'
 }
-
-/** Status designation chip (Q / D / O / IR …) after the name, kit-style. */
-const STATUS_CHIPS: Record<string, { label: string; tone: 'caution' | 'negative' }> = {
-  Questionable: { label: 'Q', tone: 'caution' },
-  Doubtful: { label: 'D', tone: 'caution' },
-  Out: { label: 'O', tone: 'negative' },
-  IR: { label: 'IR', tone: 'negative' },
-  PUP: { label: 'PUP', tone: 'negative' },
-  Suspended: { label: 'SUS', tone: 'negative' },
-  injured: { label: 'IR', tone: 'negative' },
-}
-/** Undefined: the header says nothing about this status. */
-export const statusChip = (status: string | null) => (status ? STATUS_CHIPS[status] : undefined)
 
 /**
  * Identity block for the full player page (D486(12)), v7 look: a round
@@ -59,7 +47,6 @@ export function PlayerDetailHeader({
 
   const teamInfo = getNflTeam(player.team)
   const expanded = size === 'expanded'
-  const status = statusChip(player.status)
 
   // Identity line — only fields that exist in the payload.
   const parts = page ? { primary: [], secondary: [] } : identityParts(player, new Date())
@@ -105,24 +92,7 @@ export function PlayerDetailHeader({
             )}
           >
             <span className="min-w-0 break-words">{player.full_name}</span>
-            {status && (
-              <span
-                title={player.injury_notes ?? undefined}
-                className={cn(
-                  'inline-flex h-[18px] shrink-0 items-center rounded-pill px-[7px] text-[10px] font-semibold leading-none tracking-normal',
-                  status.tone === 'caution'
-                    ? 'bg-caution-soft text-caution-strong'
-                    : 'bg-negative-soft text-negative-strong',
-                )}
-              >
-                {status.label}
-                {injuryDetail && (
-                  <span className="ml-1 font-medium normal-case opacity-80">
-                    — {injuryDetail}
-                  </span>
-                )}
-              </span>
-            )}
+            <HealthTag status={player.status} size="md" detail={injuryDetail} title={player.injury_notes ?? undefined} />
           </Heading>
 
           <div className="mt-[5px] flex flex-wrap items-center gap-x-[7px] gap-y-1 text-[11px] font-semibold text-n-3" data-player-identity>

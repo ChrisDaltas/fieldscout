@@ -128,7 +128,7 @@ export function MobileNotifications() {
 function NotificationRow({ n, read, time, onOpen }: { n: NotificationItem; read: boolean; time: string; onOpen: () => void }) {
   const href = mobileNotificationHref(n)
   const visual = notificationVisual(n)
-  const cls = cn('flex w-full gap-3 px-4 py-3 text-left', read ? 'bg-m-b0' : 'bg-m-gb2', 'active:bg-m-b1')
+  const cls = cn('flex w-full gap-3 px-4 py-3 text-left', !read && 'bg-m-gb2', 'active:bg-m-b2')
   const body = (
     <>
       <span className={cn('flex size-10 flex-none items-center justify-center rounded-full', NOTIF_TONE_CLASS[visual.tone])} aria-hidden>

@@ -448,7 +448,7 @@ function MessageRow({ item }: { item: Extract<ThreadItem, { kind: 'msg' }> }) {
           className={cn(
             'whitespace-pre-wrap break-words px-[13px] py-[9px] text-[15px] font-medium leading-[1.35] text-pretty',
             bubbleRadius(m.fromMe, item.lastOfRun),
-            m.fromMe ? 'bg-accent text-white' : 'bg-m-b2 text-m-t1',
+            m.fromMe ? 'bg-accent text-white' : 'bg-m-b1 text-m-t1',
           )}
         >
           {m.fromMe ? <span className="sr-only">You: </span> : !item.showName ? <span className="sr-only">{m.senderName}: </span> : null}
@@ -489,7 +489,7 @@ function Composer({
       className="sticky bottom-[var(--m-dockpad)] z-[1] mt-auto flex flex-none items-center gap-2 border-t border-m-b3 bg-m-b0 px-3 pb-2.5 pt-2"
       data-composer
     >
-      <div className="flex h-10 min-w-0 flex-1 items-center rounded-pill pl-3.5 pr-1.5 ring-1 ring-inset ring-m-b3s">
+      <div className="flex h-10 min-w-0 flex-1 items-center rounded-pill bg-m-b2 pl-3.5 pr-1.5 shadow-well">
         <input
           type="text"
           value={value}

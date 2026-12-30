@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
@@ -712,6 +713,7 @@ function AuctionPlayerRows({
             >
               {row.full_name}
             </button>
+            <HealthTag status={row.status} />
             {row.dnd && (
               <span className="shrink-0 rounded-sm bg-surface-control px-1 text-[9px] font-bold leading-[15px] text-n-2">
                 DND

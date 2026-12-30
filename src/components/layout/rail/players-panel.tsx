@@ -9,6 +9,7 @@ import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { Crest } from '@/components/leagues/league-cells'
 import { moveReadout, poolRows, valueCells, valueWeekOf, type PoolPlayerRow } from '@/components/leagues/players-page-ops'
 import { RailPanelShell } from '@/components/layout/rail/rail-panel-shell'
+import { HealthTag } from '@/components/players/health-tag'
 import { RailPickup } from '@/components/players/player-card-actions'
 import { GLOBAL_CARD_CONTEXT, leagueCardContext, type PlayerCardContext } from '@/components/players/player-card-context'
 import { PlayerFace, PlayerLink } from '@/components/players/player-link'
@@ -124,6 +125,7 @@ function RowIdentity({ player, meta, context }: { player: PoolPlayer; meta: stri
         <PlayerLink playerId={player.id} name={player.full_name} context={context} className="block truncate text-[11px] font-semibold leading-tight" />
         <span className="mt-0.5 flex items-center gap-1.5">
           <PositionBadge position={player.position} />
+          <HealthTag status={player.status} />
           <span className="fs-num truncate text-[10px] font-medium text-n-6" data-rail-meta>
             {meta}
           </span>

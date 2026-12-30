@@ -15,6 +15,7 @@ import {
 import Link from 'next/link'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { leagueCardContext, type PlayerCardContext } from '@/components/players/player-card-context'
 import { PlayerFace, PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
@@ -89,7 +90,6 @@ import {
   projectedTotal,
   readColumns,
   STAT_COLUMNS,
-  statusTag,
   toggleColumn,
   wholeProjectedTotal,
   writeColumns,
@@ -812,16 +812,6 @@ function StatCell({ column, player, ctx }: { column: StatColumnId; player: Roste
   }
 }
 
-function StatusTag({ status }: { status: string | null }) {
-  const tag = statusTag(status)
-  if (!tag) return null
-  return (
-    <Badge variant={tag === 'Q' ? 'yellow' : 'pink'} className="h-4 px-1 text-[9px]" title={status ?? undefined}>
-      {tag}
-    </Badge>
-  )
-}
-
 /** The player cell's identity: headshot, name (opens the card), status, position, team. */
 function PlayerIdentity({ player, ctx, frozen }: { player: RosterPlayer; ctx: RowContext; frozen: boolean }) {
   const draggable = useDraggable({ id: player.player_id, disabled: ctx.readOnly || frozen })
@@ -846,7 +836,7 @@ function PlayerIdentity({ player, ctx, frozen }: { player: RosterPlayer; ctx: Ro
       <div className="flex min-w-0 flex-col">
         <span className="flex min-w-0 items-center gap-1">
           <PlayerLink playerId={player.player_id} name={player.full_name} context={ctx.context} className="min-w-0 text-[11px] font-semibold" />
-          <StatusTag status={player.status} />
+          <HealthTag status={player.status} />
           {lock.locked && (
             <LockTag title={lock.until ? `Locked until ${formatKickoff(lock.until, ctx.leagueTimeZone).local}` : lock.copy} data-locked />
           )}

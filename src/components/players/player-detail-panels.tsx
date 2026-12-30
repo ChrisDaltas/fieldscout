@@ -19,7 +19,6 @@ import type {
   ProjectedSeason,
   StatTotals,
 } from '@/hooks/use-player-stats'
-import { statusChip } from '@/components/players/player-detail-header'
 import { formatAge, formatHeight } from '@/components/players/player-page-ops'
 import { PROJ_TEXT } from '@/components/players/projected-points'
 import { cn } from '@/lib/utils'
@@ -222,9 +221,9 @@ export function BioPanel({
   ]
   const isDefense = player.position === 'DEF' || player.position === 'DST'
   if (onPage && forty !== undefined) facts.push({ label: '40 time', value: `${forty.toFixed(2)}s` })
-  const inHeader = player.status === 'Active' || statusChip(player.status) !== undefined
+  // The page's header already carries his status (`HealthTag`).
   const shown = onPage
-    ? facts.filter((f) => f.value !== null && !(f.label === 'Status' && inHeader) && !(isDefense && f.label === 'Experience'))
+    ? facts.filter((f) => f.value !== null && f.label !== 'Status' && !(isDefense && f.label === 'Experience'))
     : facts
   if (shown.length === 0) return <p className="text-[11px] font-medium text-n-6">Nothing on file yet.</p>
   return (

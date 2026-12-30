@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import * as React from 'react'
 
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
@@ -87,7 +88,7 @@ export function AddPlayersSheet({
   return (
     <MobileSheet bodyClassName="leading-[normal] tabular-nums" open={open} onOpenChange={onOpenChange} title="Add players" subtitle={`${count} in your list`} action={{ label: 'Done' }}>
       <div className="sticky top-0 z-[1] flex flex-col gap-2 bg-m-b0 px-4 pb-2">
-        <label className="flex h-10 items-center gap-2 rounded-xl bg-m-b2 px-3">
+        <label className="flex h-10 items-center gap-2 rounded-xl bg-m-b2 px-3 shadow-well">
           <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
           <input
             value={q}
@@ -153,7 +154,7 @@ export function AddPlayersSheet({
                   <span className="flex min-w-0 flex-1 flex-col gap-px">
                     <span className="truncate text-[14px] font-semibold text-m-t1">{player.full_name}</span>
                     <span className={cn('text-[11px] font-semibold', posTextClass(player.position))}>
-                      {posLabel(player.position)} <span className="font-medium text-m-t3">{player.team ?? 'FA'}</span>
+                      {posLabel(player.position)} <span className="font-medium text-m-t3">{player.team ?? 'FA'}</span> <HealthTag status={player.status} className="align-[1px]" />
                     </span>
                   </span>
                   <span

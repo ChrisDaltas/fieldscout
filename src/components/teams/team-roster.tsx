@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -25,15 +26,6 @@ export interface RosterPlayer {
   adp: number | null
   bye_week: number | null
 }
-
-const INJURY_STATUSES = new Set([
-  'Questionable',
-  'Doubtful',
-  'Out',
-  'IR',
-  'PUP',
-  'Suspended',
-])
 
 interface TeamRosterProps {
   players: RosterPlayer[]
@@ -80,11 +72,6 @@ export function TeamRoster({ players }: TeamRosterProps) {
               .filter(Boolean)
               .slice(0, 2)
               .join('')
-            const injured =
-              player.status != null &&
-              (INJURY_STATUSES.has(player.status) ||
-                player.status.toLowerCase().includes('injur'))
-
             return (
               <TableRow key={player.id}>
                 <TableCell className="fs-num text-right text-[11px] font-semibold text-n-6">
@@ -117,14 +104,10 @@ export function TeamRoster({ players }: TeamRosterProps) {
                   {player.bye_week ?? '—'}
                 </TableCell>
                 <TableCell>
-                  {injured ? (
-                    <span className="inline-flex h-[17px] items-center rounded-sm bg-negative-soft px-1 text-[9px] font-bold text-negative-strong">
-                      {player.status}
-                    </span>
+                  {player.status ? (
+                    <HealthTag status={player.status} size="md" full />
                   ) : (
-                    <span className="text-[10px] font-semibold text-n-6">
-                      {player.status ?? '—'}
-                    </span>
+                    <span className="text-[10px] font-semibold text-n-6">—</span>
                   )}
                 </TableCell>
               </TableRow>

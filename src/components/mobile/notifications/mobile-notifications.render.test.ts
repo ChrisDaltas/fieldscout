@@ -48,7 +48,8 @@ describe('mobile Notifications', () => {
     expect(row('n1')).toContain('bg-m-gb2')
     expect(row('n1')).toContain('font-semibold')
     expect(row('n1')).toContain('size-[9px]')
-    expect(out).toMatch(/class="[^"]*bg-m-b0[^"]*"[^>]*data-notif-row="n2"/)
+    // A plain row has no fill, so it isn't drawn as a raised key.
+    expect(out).toMatch(/class="(?![^"]*(?<!:)bg-m)[^"]*"[^>]*data-notif-row="n2"/)
   })
 
   it('each row opens what it is about', () => {

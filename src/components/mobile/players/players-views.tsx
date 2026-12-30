@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
 import { posLabel, posTextClass } from '@/components/mobile/ui/m-pos-chip'
 import { cn } from '@/lib/utils'
@@ -20,7 +21,7 @@ export interface ViewRow {
   id: string
   player: { id: string; full_name: string; position: string; team: string | null; headshot_url: string | null }
   short: string
-  /** Q / D / O / IR — 10px/700 red beside the team. */
+  /** The feed's status; `HealthTag` beside the team gives it its colour. */
   status: string | null
   /** List view line 2 and line 3 (null = no line). */
   line2: React.ReactNode
@@ -89,7 +90,7 @@ function NameLine({ row, onOpen, nameClass }: { row: ViewRow; onOpen: () => void
       </button>
       <span className={cn('flex-none text-[10px] font-semibold', posTextClass(row.player.position))}>{posLabel(row.player.position)}</span>
       {row.player.team && <span className="flex-none text-[10px] font-medium text-m-t3">{row.player.team}</span>}
-      {row.status && <span className="flex-none text-[10px] font-bold text-m-red">{row.status}</span>}
+      <HealthTag status={row.status} />
     </span>
   )
 }

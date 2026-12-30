@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import * as React from 'react'
 
 import { ListThumbnail } from '@/components/lists/list-thumbnail'
@@ -302,7 +303,7 @@ function CompareRow({
           {name}
         </span>
         <span className={cn('whitespace-nowrap text-[10px] font-semibold', posTextClass(player.position ?? ''), drafted && 'opacity-60')}>
-          {posLabel(player.position ?? '')} <span className="font-medium text-m-t3">{player.team ?? 'FA'}</span>
+          {posLabel(player.position ?? '')} <span className="font-medium text-m-t3">{player.team ?? 'FA'}</span> <HealthTag status={player.status} className="align-[1px]" />
         </span>
       </button>
     </div>
