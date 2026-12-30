@@ -12,7 +12,7 @@ export const viewport: Viewport = {
 }
 
 /**
- * Every `/app` route that wears the app chrome — sidebar, header, draft bar,
+ * Every `/app` route that wears the app chrome — top bar, league sidebar, header, draft bar,
  * research rail, bottom tabs (DR.1 / D147).
  *
  * This layout holds NO auth guard on purpose: `src/app/app/layout.tsx` sits

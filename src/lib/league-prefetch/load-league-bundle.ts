@@ -163,9 +163,9 @@ async function withinBudget<T>(part: string, load: Promise<T>, onExpiry: () => T
 }
 
 /**
- * What the league header reads on every league page: the league itself, the
+ * What the league sidebar reads on every league page: the league itself, the
  * standings (the viewer's record and rank) and the scoring rules. Memoised
- * for the request. Loaded as part of a page's own load below — the header
+ * for the request. Loaded as part of a page's own load below — the sidebar
  * mounts before the page's data arrives, so on a first visit it still makes
  * these three reads itself; they are handed over for every part of the page
  * that reads them too.

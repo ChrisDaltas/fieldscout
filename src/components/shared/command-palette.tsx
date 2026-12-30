@@ -62,7 +62,7 @@ interface NavTarget {
   keywords?: string
 }
 
-// Quick-nav targets mirror the sidebar IA (routes stay as-is during the
+// Quick-nav targets mirror the main menu (routes stay as-is during the
 // reskin — docs/redesign-plan.md D1/D2). Release-gated surfaces drop out so
 // the palette never offers a route that 404s.
 const NAV_TARGETS: NavTarget[] = [
@@ -120,8 +120,8 @@ const SEARCH_FAILED = 'Couldn’t search players. Try again.'
 /**
  * The search overlay — one surface for players, lists, users, and quick nav
  * on the v7 Command primitives (white menu panel, 31px rows, sunken active
- * row, 9px grey group headings). Opens via Cmd+K (here), "/" (sidebar), and the search
- * triggers in the sidebar, top bar, and bottom tabs.
+ * row, 9px grey group headings). Opens via Cmd+K (here), "/" (main menu), and the search
+ * triggers in the top bar and bottom tabs.
  */
 export function CommandPalette() {
   const router = useRouter()

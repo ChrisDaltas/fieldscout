@@ -117,7 +117,7 @@ function LeagueHomeContent({ leagueId, data }: { leagueId: string; data: LeagueD
   return (
     <div className="flex flex-col gap-4">
       {/* The league's name, crest, team count and status live in the league
-          header (league-shell.tsx) — this page renders no header of its own. */}
+          sidebar (league-sidebar.tsx) — this page renders no header of its own. */}
       {/* Gap list #13 (Chris 2026-10-15): the commissioner note, pinned at
           the top of the league home in every status. */}
       <LeagueNoteCard leagueId={leagueId} canEdit={isCommish} />

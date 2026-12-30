@@ -244,10 +244,10 @@ export function LockTag({ className, label, ...props }: React.HTMLAttributes<HTM
 }
 
 /**
- * A league page's own title, in the page body. The app header on league
- * pages belongs to the league layout (`league-shell.tsx`) — identity row +
- * sub-nav — so pages title themselves here instead of claiming the header
- * (one header bar; League UX batch 1). `actions` sit on the right.
+ * A league page's own title, in the page body. There is no page-title band on
+ * league pages: the league's name and its pages are in the left sidebar
+ * (`league-sidebar.tsx`), so pages title themselves here instead of claiming
+ * the header. `actions` sit on the right.
  */
 export function LeaguePageTitle({ title, actions }: { title: React.ReactNode; actions?: React.ReactNode }) {
   // Mobile layout: only league pages with no mobile screen of their own

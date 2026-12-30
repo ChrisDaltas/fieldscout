@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 
-import { PageHeader } from '@/components/layout/app-header'
+import { LeaguePageTitle } from '@/components/leagues/league-cells'
 import { PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Badge } from '@/components/ui/badge'
@@ -88,7 +88,7 @@ export function DraftRecap({ leagueId, draftIdParam }: DraftRecapProps) {
   ) {
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Draft recap" />
+        <LeaguePageTitle title="Draft recap" />
         <Skeleton className="h-9 rounded-md" />
         <Skeleton className="h-64 rounded-2xl" />
       </div>
@@ -132,7 +132,7 @@ export function DraftRecap({ leagueId, draftIdParam }: DraftRecapProps) {
     // an id RLS won't show us, a cross-league id, or a draft still running.
     return (
       <div className="flex flex-col gap-4">
-        <PageHeader title="Draft recap" />
+        <LeaguePageTitle title="Draft recap" />
         <Card>
           <CardContent className="flex flex-col items-center gap-2 px-4 py-8 text-center">
             <p className="text-[15px] font-bold tracking-[-0.02em]">No recap here yet</p>
@@ -225,7 +225,7 @@ function DraftRecapBody({
 
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
+      <LeaguePageTitle
         title="Draft recap"
         actions={
           <div className="flex items-center gap-1.5">
@@ -552,7 +552,7 @@ function RecapProblem({
 }) {
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader title="Draft recap" />
+      <LeaguePageTitle title="Draft recap" />
       <Card className="border-negative bg-negative-soft">
         <CardContent className="flex flex-col items-start gap-2 p-4">
           <p className="text-[15px] font-bold tracking-[-0.02em]" role="alert">

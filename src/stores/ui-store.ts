@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 
-// v7 left rail — 156px expanded, 41px minimised; still drag-resizable.
-const SIDEBAR_DEFAULT = 156
-const SIDEBAR_MIN = 140
+// The league sidebar — 188px expanded, 41px minimised; drag-resizable.
+const SIDEBAR_DEFAULT = 188
+const SIDEBAR_MIN = 160
 const SIDEBAR_MAX = 280
 const SIDEBAR_COLLAPSED = 41
 
@@ -66,12 +66,12 @@ export const useUIStore = create<UIStore>()(
     {
       name: 'fieldscout.ui',
       storage: createJSONStorage(() => localStorage),
-      // v1 (v7 redesign): widths saved against the old 243px sidebar reset
-      // to the v7 default once.
-      version: 1,
+      // v2 (2026-12-30): the sidebar became the league's own menu. A width or
+      // a minimised state saved for the old main menu resets once.
+      version: 2,
       migrate: (persisted, version) => {
         const state = (persisted ?? {}) as Partial<UIStore>
-        return version < 1 ? { ...state, sidebarWidth: SIDEBAR_DEFAULT } : state
+        return version < 2 ? { ...state, sidebarWidth: SIDEBAR_DEFAULT, isSidebarCollapsed: false } : state
       },
       partialize: (state) => ({
         sidebarWidth: state.sidebarWidth,
