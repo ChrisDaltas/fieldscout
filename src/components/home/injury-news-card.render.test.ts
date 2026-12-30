@@ -71,10 +71,10 @@ describe('desktop Home — Injury report card', () => {
     expect(out.indexOf('On your roster')).toBeLessThan(out.indexOf('Puka Nacua'))
   })
 
-  it('carries the feed’s designation as a v7 status badge and its injury note', () => {
-    expect(out).toMatch(/bg-caution-soft[^"]*">Questionable</)
-    expect(out).toMatch(/bg-negative-soft[^"]*">Out</)
-    expect(out).toMatch(/bg-ink[^"]*">IR</)
+  it('carries the feed’s designation in its health colour and its injury note', () => {
+    expect(out).toMatch(/data-health="watch">Questionable</)
+    expect(out).toMatch(/data-health="out">Out</)
+    expect(out).toMatch(/data-health="out">IR</)
     expect(out).toContain('Ankle · limited practice')
     expect(out).toContain('Knee')
   })

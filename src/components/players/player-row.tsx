@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Icon } from '@/components/ui/icon'
@@ -51,12 +52,6 @@ interface PlayerRowProps {
   trailing?: React.ReactNode
   stats?: PlayerRowStat[]
   className?: string
-}
-
-const INJURY_STATUSES = new Set(['Questionable', 'Doubtful', 'Out', 'IR', 'PUP', 'Suspended'])
-
-function isInjuryStatus(status?: string | null): boolean {
-  return Boolean(status) && (INJURY_STATUSES.has(status!) || status!.toLowerCase().includes('injur'))
 }
 
 /**
@@ -159,11 +154,7 @@ export function PlayerRow({
             </p>
           )}
           {nameBadge}
-          {isInjuryStatus(player.status) && (
-            <span className="inline-flex h-[14px] shrink-0 items-center rounded-sm bg-negative-soft px-1 text-[9px] font-semibold leading-none text-negative-strong">
-              {player.status}
-            </span>
-          )}
+          <HealthTag status={player.status} />
         </div>
         <div className="mt-0.5 flex items-center gap-1.5">
           <PositionBadge position={player.position} size="sm" className="shrink-0" />

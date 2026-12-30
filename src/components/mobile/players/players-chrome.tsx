@@ -195,7 +195,7 @@ function SearchField({ search }: { search: BarSearch }) {
         inputRef.current?.blur()
       }}
     >
-      <label className="flex h-[38px] min-w-0 items-center gap-2 rounded-xl bg-m-b2 px-3">
+      <label className="flex h-[38px] min-w-0 items-center gap-2 rounded-xl bg-m-b2 px-3 shadow-well">
         <MIcon name="search" size={15} stroke={1.8} className="text-m-t4" />
         <input
           ref={inputRef}

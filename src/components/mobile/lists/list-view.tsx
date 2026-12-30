@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { useSearchParams } from 'next/navigation'
 import * as React from 'react'
 
@@ -705,6 +706,7 @@ function PlayerRow({
                 >
                   {shortPlayerName(player.full_name, player.position)}
                 </span>
+                <HealthTag status={player.status} />
                 {note && !noteShown ? (
                   <span className="flex flex-none text-accent">
                     <LIcon name="note" size={11} stroke={1.8} />
@@ -731,8 +733,7 @@ function PlayerRow({
             <div key={stat.id} className={cn('w-[58px] flex-none px-[3px]', drafted && 'opacity-45')}>
               <div
                 className={cn(
-                  'flex h-[26px] items-center justify-center rounded text-[12px] font-semibold tabular-nums',
-                  drafted ? 'bg-m-b2' : 'bg-m-b1',
+                  'flex h-[26px] items-center justify-center rounded bg-m-b2 text-[12px] font-semibold tabular-nums shadow-well',
                   cellTextClass(value),
                 )}
               >

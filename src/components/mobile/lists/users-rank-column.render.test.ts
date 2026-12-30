@@ -129,7 +129,7 @@ const columnNames = (out: string) => {
 }
 const header = (label: string) => new RegExp(`w-\\[58px\\][^"]*">${label}</div>`)
 /** A stat cell (`PlayerRow`), holding `value`. */
-const cell = (value: string) => new RegExp(`rounded text-\\[12px\\][^"]*">${value}</div>`, 'g')
+const cell = (value: string) => new RegExp(`rounded bg-m-b2 text-\\[12px\\][^"]*">${value}</div>`, 'g')
 
 afterEach(() => {
   flags.consensus = false

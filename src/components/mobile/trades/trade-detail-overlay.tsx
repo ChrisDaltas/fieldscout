@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 
@@ -355,7 +356,7 @@ function DetailBody({
                       className={cn('flex min-w-0 flex-col gap-px rounded-xl px-[10px] py-2 text-left', on ? 'bg-m-gr ring-[1.5px] ring-inset ring-m-tr' : 'bg-m-b1')}
                     >
                       <span className={cn('text-[10px] font-semibold', posTextClass(p.position))}>
-                        {posCode(p.position)} · {p.nfl_team ?? 'FA'}
+                        {posCode(p.position)} · {p.nfl_team ?? 'FA'} <HealthTag status={p.status} className="align-[1px]" />
                       </span>
                       <span className="truncate text-[14px] font-semibold">{shortPlayerName(p.full_name, p.position)}</span>
                     </button>

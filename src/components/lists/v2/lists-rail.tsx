@@ -50,7 +50,7 @@ export function ListsRail({
     <div
       className={cn(
         'flex flex-col gap-px overflow-y-auto rounded-2xl border border-n-4 bg-white p-[5px] [scrollbar-width:none]',
-        'lg:sticky lg:top-3 lg:max-h-[calc(100vh-120px)] lg:rounded-none lg:border-0 lg:border-r lg:py-0 lg:pl-0 lg:pr-2.5',
+        'lg:sticky lg:top-3 lg:max-h-[calc(100vh-120px)]',
         className,
       )}
     >

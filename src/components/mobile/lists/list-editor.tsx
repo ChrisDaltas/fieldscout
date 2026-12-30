@@ -14,6 +14,7 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from '@dnd-kit/core'
+import { HealthTag } from '@/components/players/health-tag'
 import * as React from 'react'
 
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
@@ -1049,6 +1050,7 @@ function PlayerRowBody({
         if (event.key === 'Enter') onOpen(entry.player_id)
       }}
       aria-label={`${player.full_name}: tap for player details, long press to drag.`}
+      data-flat
       className="flex min-h-[46px] items-center gap-[9px] border-b border-m-b2 bg-m-b0 py-1 pl-1 pr-2"
     >
       {number !== null && <span className="w-[22px] flex-none text-center text-[14px] font-bold tabular-nums">{number}</span>}
@@ -1058,6 +1060,7 @@ function PlayerRowBody({
         <span className="flex min-w-0 items-center gap-[5px] overflow-hidden whitespace-nowrap text-[11px] font-medium text-m-t3">
           <MPosChip pos={player.position ?? ''} className="h-4 min-w-0 flex-none rounded-sm px-[5px] text-[9.5px]" />
           {sub}
+          <HealthTag status={player.status} />
         </span>
       </span>
       <span className="flex flex-none gap-0.5">

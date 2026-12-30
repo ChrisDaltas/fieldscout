@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
@@ -454,6 +455,7 @@ function Nomination({
                 <span className="flex items-center gap-1.5 text-[10px] font-medium text-n-3">
                   {player?.position && <PositionBadge position={player.position} />}
                   {player?.team && <span>{player.team}</span>}
+                  <HealthTag status={player?.status} />
                 </span>
               )}
             </div>

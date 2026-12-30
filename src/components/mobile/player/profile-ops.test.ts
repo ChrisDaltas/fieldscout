@@ -39,7 +39,6 @@ import {
   scoringChipLabel,
   scoringChipName,
   statLine,
-  statusPill,
   stripCells,
   teamLine,
   TREND_BETTER,
@@ -153,16 +152,7 @@ describe('header', () => {
     expect(experienceLabel(1)).toBe('2nd season')
   })
 
-  it('injury pill: full word, orange for Q/D, red for Out and the lists', () => {
-    expect(statusPill('Questionable')).toEqual({ label: 'Questionable', tone: 'warn' })
-    expect(statusPill('Doubtful')?.tone).toBe('warn')
-    expect(statusPill('Out')).toEqual({ label: 'Out', tone: 'negative' })
-    expect(statusPill('IR')?.label).toBe('IR')
-    expect(statusPill('Active')).toBeNull()
-    expect(statusPill(null)).toBeNull()
-  })
-
-  it("injury detail (pprofile-1): what is wrong, in Home's words, only while the pill shows", () => {
+  it("injury detail (pprofile-1): what is wrong, in Home's words, only while he is hurt", () => {
     // Desktop's header and phone Home's injury row say it the same way.
     expect(
       injuryDetail(player({ status: 'Questionable', injury_body_part: 'Hamstring', practice_participation: 'Limited' })),
@@ -171,9 +161,9 @@ describe('header', () => {
       injuryDetail(player({ status: 'Out', injury_body_part: 'Ankle', injury_notes: 'Sprain', practice_participation: 'Full' })),
     ).toBe('Ankle · Sprain · full practice')
     expect(injuryDetail(player({ status: 'IR', injury_body_part: 'Knee - ACL', injury_notes: 'Surgery' }))).toBe('Knee - ACL · Surgery')
-    // A status with nothing on file says nothing (the pill still shows).
+    // A status with nothing on file says nothing (the tag still shows).
     expect(injuryDetail(player({ status: 'Questionable' }))).toBeNull()
-    // No pill, no detail: healthy, or a feed status that is not an injury.
+    // No tag, no detail: healthy, or a feed status that is not an injury.
     expect(injuryDetail(player({ status: null, injury_body_part: 'Ankle' }))).toBeNull()
     expect(injuryDetail(player({ status: 'Active', injury_body_part: 'Ankle', practice_participation: 'Full' }))).toBeNull()
   })

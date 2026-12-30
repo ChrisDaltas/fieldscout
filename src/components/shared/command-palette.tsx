@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -271,6 +272,7 @@ export function CommandPalette() {
                   {player.full_name}
                 </span>
                 <PositionBadge position={player.position} size="sm" />
+                <HealthTag status={player.status} />
                 {player.team && (
                   <span className="text-[10px] font-medium text-n-6">
                     {player.team}

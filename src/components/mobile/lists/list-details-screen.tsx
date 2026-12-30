@@ -842,7 +842,7 @@ function DetailsForm({
           <span className="text-[13px] font-semibold text-m-t3">Videos</span>
           {videos.length < videoMax ? (
             <div className="flex gap-2">
-              <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3">
+              <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3 shadow-well">
                 <YouTubeBadge />
                 <input
                   value={link}

@@ -25,6 +25,10 @@
   background-image: linear-gradient(rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.13));
   box-shadow: var(--key-fill-shadow);
 }
+.bg-m-gr:where(button, a):where(:not([data-flat])) {
+  background-image: linear-gradient(rgb(255 255 255 / 0.3), rgb(0 0 0 / 0.03));
+  box-shadow: var(--key-shadow);
+}
 .bg-m-b1:where([class*='rounded']):where(:not([data-flat], [aria-busy] *)),
 .bg-white:where(.border[class*='rounded']):where(:not([data-flat])) {
   box-shadow: var(--panel-shadow);
@@ -541,7 +545,7 @@
 
 /* A key moves when you press it. After the utilities, so a `transition-colors`
    on the element doesn't switch the movement off. */
-:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
+:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink, .bg-m-gr):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])) {
   transition:
     transform var(--spring-ms) var(--spring),
     background-color 150ms linear,
@@ -554,7 +558,7 @@
     filter: brightness(0.975);
   }
 }
-:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])):active:where(:not(:disabled, select)) {
+:is(.bg-surface-control, .bg-m-b2, .bg-m-b0, .bg-accent, .bg-ink, .bg-confirm, .bg-warn, .bg-m-ink, .bg-m-gold, .bg-fs-blue, .bg-fs-ink, .bg-m-gr):where(button, a, summary, select, [role='button']):where(:not([role='switch'], [role='checkbox'], [role='radio'], [data-flat])):active:where(:not(:disabled, select)) {
   box-shadow: var(--key-down-shadow);
   transform: translateY(0.5px) scale(0.97);
   transition-duration: 70ms;

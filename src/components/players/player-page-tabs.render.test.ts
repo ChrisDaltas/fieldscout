@@ -307,11 +307,10 @@ describe('Overview', () => {
     expect([...guest().matchAll(/data-core-tile="([^"]+)"/g)].map((m) => m[1])).toEqual(['pos-rank', 'overall-rank', 'avg', 'total'])
   })
 
-  it('a status the header has no chip for is in his profile', () => {
+  it('his status is in the header, never a second time in his profile', () => {
     const status = (s: string) => page({}, client({ who: player({ status: s }) }))
-    expect(status('Practice Squad')).toMatch(/Status.*?>Practice Squad</)
-    expect(status('Active')).not.toContain('>Active<')
-    expect(status('Questionable')).not.toContain('>Questionable<')
+    for (const s of ['Practice Squad', 'Active', 'Questionable']) expect(status(s)).toMatch(/data-health=/)
+    for (const s of ['Practice Squad', 'Active', 'Questionable']) expect(status(s)).not.toMatch(/>Status</)
   })
 
   it('numbers that failed to load say so, with Retry', () => {

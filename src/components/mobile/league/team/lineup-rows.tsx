@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import Link from 'next/link'
 
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
@@ -102,14 +103,6 @@ function GameAndRank({ player, stats, locked }: { player: RosterPlayer; stats: R
   )
 }
 
-/** A status tag beside a name ("Q", "O", "IR") — the feed's own words. */
-function StatusTag({ status }: { status: string | null }) {
-  const s = (status ?? '').trim().toLowerCase()
-  const tag = s === 'questionable' ? 'Q' : s === 'doubtful' ? 'D' : s === 'out' ? 'O' : s === 'ir' ? 'IR' : null
-  if (!tag) return null
-  return <span className="ml-1 text-[11px] font-semibold text-m-red">{tag}</span>
-}
-
 /**
  * A Team tab row (handoff §2.1 C): 44×30 slot chip · 38px headshot · name
  * with "RB · ATL (5)" · game + opponent rank · points over projection.
@@ -157,7 +150,7 @@ export function TabRow({
         >
           <span className={cn('w-full truncate text-[14px] font-semibold', player || keptName ? 'text-m-t1' : 'text-m-t5')}>
             {player ? player.full_name : keptName ? keptName : 'Empty'}
-            {player && <StatusTag status={player.status} />}
+            {player && <HealthTag status={player.status} className="ml-1.5 align-[1px]" />}
             {player && <span className="text-[11px] font-medium text-m-t3"> {metaText(player)}</span>}
           </span>
           {player && !gameHref && (
@@ -268,7 +261,7 @@ export function ViewRow({
       <button type="button" onClick={onText} disabled={!onText} className="flex min-w-0 flex-1 flex-col gap-px text-left disabled:cursor-default" aria-label={player || keptName ? undefined : chipLabel}>
         <span className={cn('truncate text-[14px] font-semibold', player || keptName ? 'text-m-t1' : 'text-m-t5')}>
           {player ? player.full_name : (keptName ?? 'Empty')}
-          {player && <StatusTag status={player.status} />}
+          {player && <HealthTag status={player.status} className="ml-1.5 align-[1px]" />}
         </span>
         {(player || keptName) && (
           <span className="truncate text-[11px] font-medium text-m-t3">

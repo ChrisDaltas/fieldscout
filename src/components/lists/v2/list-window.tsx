@@ -3,6 +3,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import * as React from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -1545,6 +1546,7 @@ function ListWindowRow({
           className="min-w-0 truncate text-[10.5px] font-normal"
         />
         <PositionBadge position={entry.player.position ?? 'FLEX'} />
+        <HealthTag status={entry.player.status} />
       </span>
       {stats.map((stat) => (
         <span

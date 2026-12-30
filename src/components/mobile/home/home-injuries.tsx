@@ -1,13 +1,13 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { MHeadshot } from '@/components/mobile/ui/m-headshot'
 import { posLabel } from '@/components/mobile/ui/m-pos-chip'
 import type { MyLeagueRow } from '@/hooks/use-leagues'
 import { useMobileHomeInjuries, type HomeInjury } from '@/hooks/use-mobile-home-injuries'
-import { cn } from '@/lib/utils'
 import { usePlayerModalStore } from '@/stores/player-modal-store'
 
-import { injuryNote, injuryPillClass } from './home-ops'
+import { injuryNote } from './home-ops'
 import { HomeNote, HomeRowSkeletons, HomeSectionTitle } from './home-section'
 
 /**
@@ -56,9 +56,7 @@ function InjuryRow({ p, onOpen }: { p: HomeInjury; onOpen: () => void }) {
         )}
       </span>
       <span className="flex flex-none flex-col items-end gap-1">
-        <span className={cn('flex h-[22px] items-center whitespace-nowrap rounded-pill px-2 text-[11px] font-semibold', injuryPillClass(p.status))}>
-          {p.status}
-        </span>
+        <HealthTag status={p.status} size="lg" full />
       </span>
     </button>
   )

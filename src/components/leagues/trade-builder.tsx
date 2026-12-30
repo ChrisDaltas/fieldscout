@@ -3,6 +3,7 @@
 import { userFacingMessage } from '@/lib/leagues/api/client-fetch'
 import { useMemo, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { leagueCardContext } from '@/components/players/player-card-context'
 import { PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
@@ -455,6 +456,7 @@ export function PlayerPickRow({
         {/* The name opens his card; the rest of the row still picks him. */}
         <PlayerLink playerId={player.player_id} name={player.full_name} context={leagueCardContext(leagueId)} className="text-[11px] font-semibold text-ink" />
         <span className="shrink-0 text-[10px] font-medium text-n-6">{player.nfl_team ?? '—'}</span>
+        <HealthTag status={player.status} />
         {lock.locked && checked && (
           <span className="basis-full text-[10px] font-medium text-n-6" data-lock-note={lockBehavior}>
             {lockedAssetTitle(lockBehavior)}

@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -98,6 +99,7 @@ export function MyRosterTracker({
                 >
                   {player && <PositionBadge position={player.position} size="sm" />}
                   <PlayerLink playerId={playerId} name={player ? abbreviateName(player.full_name) : playerId} className="max-w-[110px]" />
+                  <HealthTag status={player?.status} />
                 </span>
               )
             })}

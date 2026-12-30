@@ -16,6 +16,7 @@ export interface BoardSourcePlayer {
   team: string | null
   headshot_url: string | null
   bye_week: number | null
+  status?: string | null
   adp: number | null
   projected_pts_standard: number | null
   projected_pts_half_ppr: number | null
@@ -25,7 +26,7 @@ export interface BoardSourcePlayer {
 }
 
 const PLAYER_COLS =
-  'id, full_name, position, team, headshot_url, bye_week, adp, projected_pts_standard, projected_pts_half_ppr, projected_pts_ppr, sos, auction_value'
+  'id, full_name, position, team, headshot_url, bye_week, status, adp, projected_pts_standard, projected_pts_half_ppr, projected_pts_ppr, sos, auction_value'
 
 const BOARD_LIMIT = 200
 const STALE_TIME = 5 * 60 * 1000

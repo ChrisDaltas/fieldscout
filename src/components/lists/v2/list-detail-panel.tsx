@@ -597,7 +597,7 @@ export function ListDetailPanel({
         onValueChange={(next) => setTab(next as DetailTab)}
         className="flex flex-col gap-3"
       >
-        <div className="flex flex-wrap items-stretch gap-1 border-b border-n-4">
+        <div className="flex flex-wrap items-center gap-1">
           <TabsList aria-label="List sections" className="flex-wrap">
             <TabsTrigger value="list">List</TabsTrigger>
             <TabsTrigger value="details">Details</TabsTrigger>
@@ -605,7 +605,7 @@ export function ListDetailPanel({
               Comments
             </TabsTrigger>
           </TabsList>
-          <span className="ml-auto flex items-center gap-1 pb-1.5 text-[10px] font-semibold text-n-6">
+          <span className="ml-auto flex items-center gap-1 text-[10px] font-semibold text-n-6">
             <Icon name="eye" size={12} />
             <span className="fs-num">{formatCount(list.view_count)}</span>
           </span>

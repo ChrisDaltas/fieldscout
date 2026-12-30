@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import Link from 'next/link'
 
 import { useGoBack } from '@/components/mobile/ui/back-nav'
@@ -20,9 +21,8 @@ import {
   NFL_TEAMS_PARENT,
   adpText,
   fantasyPlayersLabel,
-  rosterRowMeta,
+  rosterNumber,
   teamMetaLine,
-  type RosterStatusTone,
 } from './nfl-ops'
 
 /**
@@ -201,14 +201,8 @@ function TeamBand({ team, byeWeek }: { team: NflTeamInfo; byeWeek: number | null
   )
 }
 
-const STATUS_TEXT: Record<RosterStatusTone, string> = {
-  warn: 'font-semibold text-m-to',
-  negative: 'font-semibold text-m-red',
-  quiet: 'text-m-t3',
-}
-
 function RosterRow({ player, onOpen }: { player: RosterPlayer; onOpen: () => void }) {
-  const meta = rosterRowMeta(player)
+  const number = rosterNumber(player)
   return (
     <li className="border-b border-m-b2 last:border-b-0" data-nfl-player={player.id}>
       <button type="button" onClick={onOpen} className="flex min-h-[56px] w-full items-center gap-3 py-2 text-left active:opacity-60">
@@ -219,12 +213,11 @@ function RosterRow({ player, onOpen }: { player: RosterPlayer; onOpen: () => voi
             <span className={cn('flex-none text-[10px] font-semibold', posTextClass(player.position))}>
               {posLabel(player.position)}
             </span>
+            <HealthTag status={player.status} />
           </span>
-          {(meta.number || meta.status) && (
+          {number && (
             <span className="truncate text-[12px] font-medium text-m-t3" data-nfl-player-meta>
-              {meta.number}
-              {meta.number && meta.status && ' · '}
-              {meta.status && <span className={STATUS_TEXT[meta.status.tone]}>{meta.status.label}</span>}
+              {number}
             </span>
           )}
         </span>

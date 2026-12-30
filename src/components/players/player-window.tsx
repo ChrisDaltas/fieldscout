@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useCallback, useEffect } from 'react'
 
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
+import { HealthTag } from '@/components/players/health-tag'
 import { DraftCardActions, GlobalLeaguesExpander, LeagueCardActions } from '@/components/players/player-card-actions'
 import { GLOBAL_CARD_CONTEXT, type PlayerCardContext } from '@/components/players/player-card-context'
 import { PlayerDetailActions } from '@/components/players/player-detail-actions'
@@ -31,7 +32,6 @@ import {
 } from '@/hooks/use-player-stats'
 import { featureFlags } from '@/lib/feature-flags'
 import { NFL_TEAM_COLORS } from '@/lib/nfl-team-colors'
-import { cn } from '@/lib/utils'
 import {
   usePlayerWindowsStore,
   type PlayerWindowState,
@@ -169,17 +169,6 @@ export function PlayerWindow({
 // team · bye in grey
 // ---------------------------------------------------------------------------
 
-/** Status designation chip (Q / D / O / IR …) after the name, kit-style. */
-const STATUS_CHIPS: Record<string, { label: string; tone: 'caution' | 'negative' }> = {
-  Questionable: { label: 'Q', tone: 'caution' },
-  Doubtful: { label: 'D', tone: 'caution' },
-  Out: { label: 'O', tone: 'negative' },
-  IR: { label: 'IR', tone: 'negative' },
-  PUP: { label: 'PUP', tone: 'negative' },
-  Suspended: { label: 'SUS', tone: 'negative' },
-  injured: { label: 'IR', tone: 'negative' },
-}
-
 /** What the card's header shows: the read's own row, or the player list's
  *  (which has no injury detail yet). */
 type PlayerIdentity = Pick<PlayerStatsPlayer, 'id' | 'full_name' | 'position' | 'team' | 'headshot_url' | 'status' | 'bye_week'> &
@@ -193,7 +182,6 @@ function MiniCardHeader({ player }: { player: PlayerIdentity }) {
     .slice(0, 2)
     .join('')
     .toUpperCase()
-  const status = player.status ? STATUS_CHIPS[player.status] : undefined
   // v7 headshot ring: white gap, then the team colour (data, not a token).
   const teamColor = player.team ? NFL_TEAM_COLORS[player.team]?.primary : undefined
 
@@ -209,28 +197,12 @@ function MiniCardHeader({ player }: { player: PlayerIdentity }) {
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-[15px] font-bold leading-tight tracking-[-0.02em]">
           <span className="truncate">{player.full_name}</span>
-          {status && (
-            <span
-              title={
-                [player.injury_body_part, player.injury_notes]
-                  .filter(Boolean)
-                  .join(' — ') || undefined
-              }
-              className={cn(
-                'inline-flex h-4 shrink-0 items-center rounded-pill px-1.5 text-[9px] font-semibold leading-none tracking-normal',
-                status.tone === 'caution'
-                  ? 'bg-caution-soft text-caution-strong'
-                  : 'bg-negative-soft text-negative-strong',
-              )}
-            >
-              {status.label}
-              {player.injury_body_part && (
-                <span className="ml-1 font-medium opacity-80">
-                  — {player.injury_body_part}
-                </span>
-              )}
-            </span>
-          )}
+          <HealthTag
+            status={player.status}
+            size="md"
+            detail={player.injury_body_part}
+            title={[player.injury_body_part, player.injury_notes].filter(Boolean).join(' — ') || undefined}
+          />
         </p>
         <p className="mt-1 flex items-center gap-1.5">
           <PositionBadge position={player.position} />

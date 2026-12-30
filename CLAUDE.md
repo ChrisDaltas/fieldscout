@@ -66,6 +66,14 @@ A whole-app visual overhaul is underway. The **Claude Design prototype "FieldSco
 - **Motion is soft and explains the action**: a press gives, a tab or switch slides (`ease-spring duration-spring`, `useSlidingPill`). No sparks or flourishes. The device's reduced-motion setting does not switch it off (Chris: "It has nothing to do with websites").
 - Shadows come from the tokens in `tailwind.config.ts`, never a literal. `src/components/ui/depth-rule.test.ts` and `elevation-rule.test.ts` pin this.
 
+#### Health status: red, orange, green
+
+*(Ruled by Chris 2026-12-29: "in player tables, health status is not easy to see. IR should be Red, Questionable should be Orange, Probable or better Green.")*
+
+- **Every player table shows it, with `HealthTag`** (`src/components/players/health-tag.tsx`). The colour comes from `healthOf` (`player-health.ts`), the one place that decides it; never style a status by hand.
+- Red = he isn't playing (IR, Out, PUP, NFI, Suspended). Orange = he might not (Questionable, Doubtful). Green = Probable or Active. Anything else the feed sends (Inactive, NA) is grey.
+- In a tight row a healthy player is a green dot and an injured one a lettered tag, so the injured stand out; `full` spells the word where there's a Status column or a header. The red is the tint, never a bright-red fill.
+
 #### Bright red is ink, never paint — and system messages are rounded rectangles
 
 *(Ruled by Chris 2026-10-18, looking at the phone's error toast — a bright-red pill: "we don't want the ends of a system message like this being rounded on the ends … or this bright of a red. That red is for text and small icons not backgrounds." Overrides the phone handoff's pill-shaped toast.)*

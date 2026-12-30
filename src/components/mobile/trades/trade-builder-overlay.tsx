@@ -1,5 +1,6 @@
 'use client'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { useMemo, useState } from 'react'
 
 import { formatInstantWithDate, lockBadgeFor } from '@/components/leagues/lineup-editor-ops'
@@ -526,7 +527,10 @@ function Tile({ p, on, age, onToggle, compact = false }: { p: RosterPlayer; on: 
         {p.bye_week !== null ? ` (${p.bye_week})` : ''}
         {lock.locked ? ' · Locked' : ''}
       </span>
-      <span className="truncate pr-[22px] text-[14px] font-semibold">{shortPlayerName(p.full_name, p.position)}</span>
+      <span className="flex min-w-0 items-center gap-1.5 pr-[22px]">
+        <span className="truncate text-[14px] font-semibold">{shortPlayerName(p.full_name, p.position)}</span>
+        <HealthTag status={p.status} />
+      </span>
       {!compact && (isDef || age !== null) && <span className="text-[10px] font-medium text-m-t3">{isDef ? 'Defense' : `Age ${age}`}</span>}
       <span
         aria-hidden

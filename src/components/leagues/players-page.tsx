@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { leagueCardContext } from '@/components/players/player-card-context'
 import { PlayerLink } from '@/components/players/player-link'
 import { PositionBadge } from '@/components/players/position-badge'
@@ -538,7 +539,7 @@ export function MovePanel({
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           <div className="flex flex-col gap-1 text-[10px] font-semibold text-n-6">
             Add
-            <div className="flex h-input items-center gap-2 rounded-md bg-surface-control px-2.5 text-[11px] font-medium text-ink" data-move-add={intent.add?.player.id ?? ''}>
+            <div className="flex h-input items-center gap-2 rounded-md bg-surface-sunken px-2.5 text-[11px] font-medium text-ink" data-move-add={intent.add?.player.id ?? ''}>
               {intent.add ? (
                 <>
                   <PositionBadge position={intent.add.player.position} size="sm" />
@@ -689,9 +690,9 @@ export function PoolTable({
                     <PositionBadge position={row.player.position} size="sm" />
                     <span className="flex min-w-0 flex-col">
                       <PlayerLink playerId={row.player.id} name={row.player.full_name} context={leagueCardContext(leagueId)} className="text-[11px] font-semibold text-ink" />
-                      <span className="text-[10px] font-medium text-n-6">
+                      <span className="flex items-center gap-1.5 text-[10px] font-medium text-n-6">
                         {row.player.team ?? '—'}
-                        {row.player.status && row.player.status !== 'Active' ? ` · ${row.player.status}` : ''}
+                        <HealthTag status={row.player.status} />
                       </span>
                     </span>
                   </span>

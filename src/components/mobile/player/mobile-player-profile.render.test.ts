@@ -148,7 +148,7 @@ describe('mobile player profile — leagues gated off', () => {
     expect(out).toContain('data-profile-close')
     expect(out).toContain('>List</button>')
     expect(out).not.toContain('data-profile-action')
-    expect(out).toMatch(/data-profile-status[^>]*>Questionable</)
+    expect(out).toMatch(/data-health="watch"[^>]*>Questionable</)
     expect(out).toContain('Bijan Robinson')
     expect(out).toMatch(/>ATL<span class="sr-only">[^<]*<\/span><svg[\s\S]*?<\/svg><\/a><span>#7<\/span>/)
     expect(out).toMatch(/Age \d+ · 6'0" · 220 lb · 4th season/)
@@ -223,9 +223,7 @@ describe('mobile player profile — leagues gated off', () => {
     const hurt = { ...player, injury_body_part: 'Hamstring', practice_participation: 'Limited' }
     const out = html(createElement(ProfileLoaded, { data: { ...data, player: hurt }, target, onClose: () => {} }), seeded())
     // The pill keeps its look and its one word; the detail closes the name block, after the bio.
-    const pill = out.match(/<span[^>]*data-profile-status[^>]*>Questionable</)?.[0] ?? ''
-    expect(pill).toContain('bg-warn text-white')
-    expect(pill).not.toContain('title=')
+    expect(out).toMatch(/<span[^>]*bg-m-go text-m-to[^>]*data-health="watch"[^>]*>Questionable</)
     expect(out).toMatch(/4th season<\/span><span[^>]*data-profile-injury[^>]*>Hamstring · limited practice<\/span><\/div>/)
     // Nothing hides it: no tooltip anywhere carries the injury.
     expect(out).not.toMatch(/title="[^"]*Hamstring/)
@@ -240,15 +238,15 @@ describe('mobile player profile — leagues gated off', () => {
       }),
       seeded(),
     )
-    expect(out).toMatch(/<span[^>]*bg-m-gr text-m-tr[^>]*data-profile-status[^>]*>Out</)
+    expect(out).toMatch(/<span[^>]*bg-m-gr text-m-tr[^>]*data-health="out"[^>]*>Out</)
     expect(out).toMatch(/data-profile-injury[^>]*>Ankle · Sprain</)
 
-    // Healthy again but the feed left the body part behind: no pill, no detail.
+    // Healthy again but the feed left the body part behind: a green tag, no detail.
     const healthy = html(
       createElement(ProfileLoaded, { data: { ...data, player: { ...player, status: 'Active' } }, target, onClose: () => {} }),
       seeded(),
     )
-    expect(healthy).not.toContain('data-profile-status')
+    expect(healthy).toMatch(/data-health="good"[^>]*>Active</)
     expect(healthy).not.toContain('data-profile-injury')
     expect(healthy).not.toContain('Ankle')
   })
@@ -258,7 +256,7 @@ describe('mobile player profile — leagues gated off', () => {
       createElement(ProfileLoaded, { data: { ...data, player: { ...player, status: 'Out' } }, target, onClose: () => {} }),
       seeded(),
     )
-    const pill = out.match(/<span[^>]*data-profile-status[^>]*>Out</)?.[0] ?? ''
+    const pill = out.match(/<span[^>]*data-health[^>]*>Out</)?.[0] ?? ''
     expect(pill).toContain('bg-m-gr')
     expect(pill).toContain('text-m-tr')
     expect(pill).not.toContain('bg-negative-strong')
