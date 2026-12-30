@@ -15,6 +15,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
+  ADD_MANAGER_HINT,
   CREATOR_SEAT_NOTE,
   LEAVE_BLOCKED_NOTE,
   LINK_CLOSED_INVITE_HINT,
@@ -381,36 +382,32 @@ describe('a seated manager’s sheet', () => {
 })
 
 describe('remove — open the seat or hand it to someone (no retire)', () => {
-  it('after the draft: takeover is preselected and Remove waits for the new manager’s username; the reason is optional', () => {
-    const html = renderBody(createElement(RemoveBody, { leagueId: LEAGUE, leagueName: 'Members League', seat: BRAVO, phase: 'in_season', onBack: noop, onDone: noop }))
+  it('after the draft: takeover is preselected and Remove waits for the new manager to be chosen; the reason is optional', () => {
+    const html = renderBody(createElement(RemoveBody, { leagueId: LEAGUE, leagueName: 'Members League', seat: BRAVO, phase: 'in_season', takenUserIds: new Set<string>(), onBack: noop, onDone: noop }))
     expect(html).toContain('<a data-username-link="jason"')
     expect(html).toContain('manages Bravo in Members League.')
     expect(html).toMatch(/role="radio" aria-checked="false"[^>]*>.*?Open the seat/)
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Hand it to someone/)
     expect(html).toContain(removeOptionCopy('in_season').takeover)
-    expect(html).toContain('New manager’s username')
+    expect(html).toContain('aria-label="Search for the new manager"')
     expect(html).toContain('Reason (optional)')
     expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-remove-confirm="true">Remove manager</)
     expect(html).not.toMatch(/retire/i)
   })
   it('before the draft: open the seat is preselected, and Remove is ready', () => {
-    const html = renderBody(createElement(RemoveBody, { leagueId: LEAGUE, leagueName: 'Members League', seat: BRAVO, phase: 'pre_draft', onBack: noop, onDone: noop }))
+    const html = renderBody(createElement(RemoveBody, { leagueId: LEAGUE, leagueName: 'Members League', seat: BRAVO, phase: 'pre_draft', takenUserIds: new Set<string>(), onBack: noop, onDone: noop }))
     expect(html).toMatch(/role="radio" aria-checked="true"[^>]*>.*?Open the seat/)
-    expect(html).not.toContain('New manager’s username')
+    expect(html).not.toContain('Search for the new manager')
     expect(html).not.toMatch(/<button[^>]*disabled=""[^>]*data-remove-confirm/)
   })
 })
 
 describe('a team with no manager — invite', () => {
-  it('Email first (Username and Assign beside it), what it does, Send invite greyed until typed, and the team’s own link', () => {
-    const html = renderBody(createElement(InviteBody, { leagueId: LEAGUE, teamId: T5, onDone: noop }))
-    expect(html).toMatch(/aria-pressed="true"[^>]*>Email/)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Username/)
-    expect(html).toMatch(/aria-pressed="false"[^>]*>Assign/)
-    expect(html).toContain('type="email"')
-    expect(html).toContain('aria-label="Invite by email"')
-    expect(html).toContain('no account needed first')
-    expect(html).toMatch(/<button[^>]*disabled=""[^>]*data-invite-submit="email">Send invite</)
+  it('the people search, what adding does, and the team’s own link — no email that wouldn’t arrive', () => {
+    const html = renderBody(createElement(InviteBody, { leagueId: LEAGUE, teamId: T5, takenUserIds: new Set<string>(), onDone: noop }))
+    expect(html).toContain('aria-label="Find a manager for this team"')
+    expect(html).toContain(ADD_MANAGER_HINT)
+    expect(html).not.toContain('type="email"')
     expect(html).toContain('data-copy-seat-link')
     expect(html).toContain('Copy a link for this team')
   })
@@ -436,7 +433,7 @@ describe('an invite that’s out', () => {
   it('who it’s for and when it runs out; copy its link or revoke it (red words)', () => {
     const seat: Seat = { ...BRAVO, key: 'm4', status: 'invited', teamName: 'Delta', teamId: T4, memberId: 'm4', username: null, identity: null, emailTarget: 'new.manager@example.com', invite: INVITES[0] }
     const html = renderBody(createElement(PendingBody, { leagueId: LEAGUE, seat, nowMs: Date.parse('2099-06-01T00:00:00Z'), onDone: noop }))
-    expect(html).toContain('Invited new.manager@example.com · Expires ')
+    expect(html).toContain('Invited new.manager@example.com · Link works until ')
     expect(html).toContain('>Copy invite link</button>')
     expect(html).toMatch(/text-m-red[^"]*"[^>]*data-revoke-invite="true">Revoke invite</)
   })

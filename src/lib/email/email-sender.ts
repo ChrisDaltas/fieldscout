@@ -58,18 +58,22 @@ export function buildClaimUrl(token: string): string {
 }
 
 /**
- * Dev/log implementation (the Q5 interim): logs the message instead of
- * sending. Never throws — a send failure must never fail the invite write
+ * Dev/log implementation (the Q5 interim): sends NOTHING, and says so —
+ * `ok: false`, so no caller can tell a commissioner an email went out. The
+ * message is logged only on a developer's machine: it holds a person's
+ * address and their claim link, which don't belong in production logs. Never throws — a send failure must never fail the invite write
  * (the send-intent is already recorded on the invite row, D46).
  */
 export class DevLogEmailSender implements EmailSender {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   async send(message: EmailMessage): Promise<EmailSendResult> {
-    // eslint-disable-next-line no-console
-    console.info(
-      `[email:dev] to=${message.to} subject=${JSON.stringify(message.subject)}\n${message.text}`,
-    )
-    return { ok: true, sender: 'dev-log' }
+    if (process.env.NODE_ENV !== 'production') {
+      // eslint-disable-next-line no-console
+      console.info(
+        `[email:dev] to=${message.to} subject=${JSON.stringify(message.subject)}\n${message.text}`,
+      )
+    }
+    return { ok: false, sender: 'dev-log', error: 'No email service is set up.' }
   }
 }
 

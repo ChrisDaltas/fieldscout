@@ -245,9 +245,9 @@ select ok(
 select is(
   (select i.expires_at from league_invites i
    where i.id = (select (r->>'invite_id')::uuid from _inv_email)),
-  (select i.created_at + interval '14 days' from league_invites i
+  (select i.created_at + interval '365 days' from league_invites i
    where i.id = (select (r->>'invite_id')::uuid from _inv_email)),
-  'default expiry = created_at + 14 days (§7.2; same-row relative pin, D54(4))');
+  'default expiry = created_at + 365 days (§7.2; same-row relative pin, D54(4))');
 
 -- RE-SEND (D46): the identical live invite is re-sent, not duplicated.
 create temp table _inv_email2 as

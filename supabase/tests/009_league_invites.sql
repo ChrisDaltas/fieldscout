@@ -17,7 +17,7 @@
 --     L2's, though both counts are nonzero — an is_commish-of-ANY-league
 --     implementation (auth.uid() = created_by, or a missing league_id
 --     filter) fails this pin.
---   * expires_at boundary: pinned as an exact 14-day offset from the same
+--   * expires_at boundary: pinned as an exact 365-day offset (234; was 14) from the same
 --     row's own created_at (both NOW()-defaulted in the same INSERT
 --     statement, so they share one snapshot) — a default drifted to 7 or
 --     30 days fails this pin exactly.
@@ -144,8 +144,8 @@ insert into league_invites (league_id, created_by) values
 select is(
   (select expires_at - created_at from league_invites
    where league_id = 'a2000000-0000-4000-8000-00000000000a' and max_uses = 5),
-  interval '14 days',
-  'default expires_at is exactly 14 days past the same row''s created_at (D46 boundary pin)');
+  interval '365 days',
+  'default expires_at is exactly 365 days past the same row''s created_at (D46 boundary pin)');
 select throws_ok(
   $$ insert into league_invites (league_id, created_by, token) values
      ('a2000000-0000-4000-8000-00000000000a', '72000000-0000-4000-8000-000000000001',

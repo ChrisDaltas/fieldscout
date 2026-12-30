@@ -13,9 +13,10 @@ import {
   useSeatInvite,
   useSlugActions,
   useTransferCommish,
-  type SeatInviteMode,
 } from '@/components/leagues/invite-panel-actions'
 import {
+  ADD_MANAGER_HINT,
+  TEAM_LINK_HINT,
   buildJoinLink,
   defaultRemoveMode,
   inviteState,
@@ -28,13 +29,15 @@ import {
   type MembersPhase,
   type Seat,
 } from '@/components/leagues/invite-panel-ops'
-import { MChoiceChip, MField, MNotice, MRadioCard, M_TEXT_FIELD } from '@/components/mobile/ui/m-form'
+import { PickedUser, UserPicker } from '@/components/leagues/user-picker'
+import { MField, MNotice, MRadioCard, M_TEXT_FIELD } from '@/components/mobile/ui/m-form'
 import { MobileSheet } from '@/components/mobile/ui/mobile-sheet'
 import { UsernameLink } from '@/components/shared/username-link'
 import type { RemoveMode } from '@/hooks/use-league-members'
+import type { FoundUser } from '@/hooks/use-user-search'
 import { cn } from '@/lib/utils'
 
-import { INVITE_MODES, INVITE_MODE_ORDER, inviteStatusLine, manageOptions, type ManageOptionKey } from './members-ops'
+import { inviteStatusLine, manageOptions, type ManageOptionKey } from './members-ops'
 
 /**
  * The Members screen's sheets (gap list §4 item 106) — desktop's
@@ -71,6 +74,8 @@ export interface SeatSheetContext {
   myRole: string | null
   phase: MembersPhase
   nowMs: number
+  /** Everyone who already runs a team here (`seatedUserIds`). */
+  takenUserIds: ReadonlySet<string>
 }
 
 /**
@@ -97,7 +102,7 @@ export function SeatSheet({
   const manage = kind === 'manage'
   const title =
     kind === 'invite'
-      ? 'Invite a manager'
+      ? 'Add a manager'
       : manage && view === 'transfer'
         ? 'Transfer the commissioner role?'
         : manage && view === 'remove'
@@ -107,11 +112,11 @@ export function SeatSheet({
   return (
     <MobileSheet open={open} onOpenChange={onOpenChange} title={title} subtitle={subtitle} showClose scrollKey={view}>
       {kind === 'invite' && seat.teamId ? (
-        <InviteBody leagueId={ctx.leagueId} teamId={seat.teamId} onDone={close} />
+        <InviteBody leagueId={ctx.leagueId} teamId={seat.teamId} takenUserIds={ctx.takenUserIds} onDone={close} />
       ) : kind === 'pending' ? (
         <PendingBody leagueId={ctx.leagueId} seat={seat} nowMs={ctx.nowMs} onDone={close} />
       ) : view === 'remove' ? (
-        <RemoveBody leagueId={ctx.leagueId} leagueName={ctx.leagueName} seat={seat} phase={ctx.phase} onBack={() => setView('menu')} onDone={close} />
+        <RemoveBody leagueId={ctx.leagueId} leagueName={ctx.leagueName} seat={seat} phase={ctx.phase} takenUserIds={ctx.takenUserIds} onBack={() => setView('menu')} onDone={close} />
       ) : view === 'transfer' ? (
         <TransferBody leagueId={ctx.leagueId} seat={seat} onBack={() => setView('menu')} onDone={close} />
       ) : (
@@ -212,6 +217,7 @@ export function RemoveBody({
   leagueName,
   seat,
   phase,
+  takenUserIds,
   onBack,
   onDone,
 }: {
@@ -219,20 +225,21 @@ export function RemoveBody({
   leagueName: string
   seat: Seat
   phase: MembersPhase
+  takenUserIds: ReadonlySet<string>
   onBack: () => void
   onDone: () => void
 }) {
   const copy = removeOptionCopy(phase)
   const [mode, setMode] = useState<RemoveMode>(defaultRemoveMode(phase))
-  const [successorHandle, setSuccessorHandle] = useState('')
+  const [successor, setSuccessor] = useState<FoundUser | null>(null)
   const [reason, setReason] = useState('')
   const [error, setError] = useState<string | null>(null)
   const remove = useRemoveSeat(leagueId)
-  const ready = mode !== 'takeover' || successorHandle.trim().length > 0
+  const ready = mode !== 'takeover' || successor !== null
 
   async function confirm() {
     setError(null)
-    const problem = await remove.remove(seat, { mode, successorHandle, reason })
+    const problem = await remove.remove(seat, { mode, successorUserId: successor?.id ?? null, reason })
     if (problem) setError(problem)
     else onDone()
   }
@@ -247,20 +254,21 @@ export function RemoveBody({
         <MRadioCard label="Hand it to someone" sub={copy.takeover} on={mode === 'takeover'} onPick={() => setMode('takeover')} />
       </div>
       {mode === 'takeover' && (
-        <MField label="New manager’s username" htmlFor="m-successor">
-          <input
-            id="m-successor"
-            value={successorHandle}
-            placeholder="@username"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(e) => {
-              setSuccessorHandle(e.target.value)
-              setError(null)
-            }}
-            className={M_TEXT_FIELD}
-          />
+        <MField label="New manager">
+          {successor ? (
+            <PickedUser look="phone" user={successor} onClear={() => setSuccessor(null)} />
+          ) : (
+            <UserPicker
+              look="phone"
+              label="Search for the new manager"
+              action="Choose"
+              takenUserIds={takenUserIds}
+              onPick={(user) => {
+                setSuccessor(user)
+                setError(null)
+              }}
+            />
+          )}
         </MField>
       )}
       <MField label="Reason (optional)" htmlFor="m-remove-reason">
@@ -279,20 +287,27 @@ export function RemoveBody({
   )
 }
 
-/** A team with no manager: invite by email (first) or username, or seat
- *  someone directly (assign) — or copy a link only this team can claim. */
-export function InviteBody({ leagueId, teamId, onDone }: { leagueId: string; teamId: string; onDone: () => void }) {
-  const [mode, setMode] = useState<SeatInviteMode>('email')
-  const [value, setValue] = useState('')
+/** A team with no manager: find someone on FieldScout and add them right
+ *  away, or copy a link that claims exactly this team. */
+export function InviteBody({
+  leagueId,
+  teamId,
+  takenUserIds,
+  onDone,
+}: {
+  leagueId: string
+  teamId: string
+  takenUserIds: ReadonlySet<string>
+  onDone: () => void
+}) {
   const [error, setError] = useState<string | null>(null)
   // The team's link once it's made but the clipboard refused it.
   const [madeLink, setMadeLink] = useState<string | null>(null)
   const invite = useSeatInvite(leagueId, teamId)
-  const copy = INVITE_MODES[mode]
 
-  async function submit() {
+  async function add(user: FoundUser) {
     setError(null)
-    const problem = await invite.submit(mode, value)
+    const problem = await invite.add(user)
     if (problem) setError(problem)
     else onDone()
   }
@@ -311,54 +326,21 @@ export function InviteBody({ leagueId, teamId, onDone }: { leagueId: string; tea
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-1" data-seat-sheet="invite">
-      <div className="flex flex-wrap gap-2" role="group" aria-label="How to add them">
-        {INVITE_MODE_ORDER.map((m) => (
-          <MChoiceChip
-            key={m}
-            label={INVITE_MODES[m].chip}
-            on={mode === m}
-            onPick={() => {
-              setMode(m)
-              setError(null)
-            }}
-          />
-        ))}
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <input
-          value={value}
-          type={copy.inputType}
-          placeholder={copy.placeholder}
-          aria-label={copy.ariaLabel}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-          onChange={(e) => {
-            setValue(e.target.value)
-            setError(null)
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') void submit()
-          }}
-          className={M_TEXT_FIELD}
-        />
-        <p className={cn(HINT, 'px-1')}>{copy.hint}</p>
-      </div>
+      <UserPicker
+        look="phone"
+        label="Find a manager for this team"
+        action="Add"
+        takenUserIds={takenUserIds}
+        busy={invite.busy}
+        onPick={(user) => void add(user)}
+      />
+      <p className={cn(HINT, 'px-1')}>{ADD_MANAGER_HINT}</p>
       {error && <MNotice tone="error">{error}</MNotice>}
-      <button
-        type="button"
-        onClick={() => void submit()}
-        disabled={invite.busy || value.trim().length === 0}
-        className={cn(ACTION, PRIMARY)}
-        data-invite-submit={mode}
-      >
-        {copy.button}
-      </button>
       <div className="flex flex-col gap-1.5 border-t border-m-b2 pt-3">
         <button type="button" onClick={() => void copyLink()} disabled={invite.busy} className={cn(ACTION, QUIET)} data-copy-seat-link>
           Copy a link for this team
         </button>
-        <p className={cn(HINT, 'px-1 text-center')}>Anyone with it can claim this team.</p>
+        <p className={cn(HINT, 'px-1 text-center')}>{TEAM_LINK_HINT}</p>
       </div>
     </div>
   )
