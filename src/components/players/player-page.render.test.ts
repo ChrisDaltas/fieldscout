@@ -448,7 +448,11 @@ describe('player view — the calm default view + progressive disclosure (D486(1
     const toggles = (clips: unknown[] | null, on = true) => {
       flags.highlights = on
       const qc = seeded()
-      if (clips) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }), { pages: [{ player: null, team: null, clips, nextCursor: null }], pageParams: [null] })
+      if (clips) {
+        const list = (of: unknown[]) => ({ pages: [{ player: null, team: null, clips: of, nextCursor: null }], pageParams: [null] })
+        qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }, 'videos'), list([]))
+        qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }, 'reels'), list(clips))
+      }
       const out = html(createElement(PlayerBody, { data: stats(player({ team: 'LAC' })), leagueId: null, goContext: () => {} }), qc)
       flags.highlights = false
       return [...out.matchAll(/data-section-toggle="([^"]+)"/g)].map((m) => m[1])
@@ -461,13 +465,15 @@ describe('player view — the calm default view + progressive disclosure (D486(1
     it('is not there with none, before the answer, or with the flag off', () => {
       expect([toggles([]), toggles(null), toggles([NABERS_SHORT], false)]).toEqual([rest, rest, rest])
     })
-    it('shows what plays here first, then More on YouTube, and plays nothing by itself', () => {
-      const read = { data: { pages: [MIXED_LIST], pageParams: [null] }, hasNextPage: true } as unknown as Parameters<typeof PlayerHighlightsSection>[0]['read']
-      const [here, youtube] = html(createElement(PlayerHighlightsSection, { playerId: 'p1', read })).split('More on YouTube')
-      expect(count(here!, 'data-reel-card=')).toBe(2)
-      expect(here).not.toMatch(/youtube\.com|<iframe/)
-      expect(count(youtube!, 'data-clip-card=')).toBe(1)
-      expect(youtube).toContain('href="/app/highlights?player=p1"')
+    it('is a row of Videos, then one of Reels, and plays nothing by itself', () => {
+      const side = (key: 'videos' | 'reels') => ({ data: { pages: [MIXED_LIST[key]], pageParams: [null] }, hasNextPage: key === 'videos' })
+      const read = { videos: side('videos'), reels: side('reels') } as unknown as Parameters<typeof PlayerHighlightsSection>[0]['read']
+      const out = html(createElement(PlayerHighlightsSection, { playerId: 'p1', read }))
+      const [videos, reels] = out.split('data-highlights-row="player-reels"')
+      expect([count(videos!, 'data-clip-side="videos"'), count(videos!, 'data-clip-side="reels"')]).toEqual([2, 0])
+      expect([count(reels!, 'data-clip-side="videos"'), count(reels!, 'data-clip-side="reels"')]).toEqual([0, 2])
+      expect(out).not.toMatch(/<iframe|More on YouTube/)
+      expect(out).toContain('href="/app/highlights?player=p1"')
     })
   })
 

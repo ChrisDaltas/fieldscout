@@ -31,7 +31,7 @@ export function ClipThumb({
   shape = 'wide',
   mark = true,
 }: {
-  clip: Pick<HighlightClip, 'thumbnailUrl' | 'durationSeconds'> & Partial<Pick<HighlightClip, 'youtubeId' | 'playsHere'>>
+  clip: Pick<HighlightClip, 'thumbnailUrl' | 'durationSeconds'> & Partial<Pick<HighlightClip, 'youtubeId' | 'playsHere' | 'isShort'>>
   shape?: 'wide' | 'tall'
   className?: string
   /** false = the picture alone, for a small one in a list. */
@@ -39,7 +39,7 @@ export function ClipThumb({
 }) {
   const [failed, setFailed] = useState<readonly string[]>([])
   const duration = durationLabel(clip.durationSeconds)
-  const src = [shape === 'tall' && clip.playsHere && clip.youtubeId ? uprightThumb(clip.youtubeId) : '', clip.thumbnailUrl].find(
+  const src = [shape === 'tall' && clip.isShort && clip.youtubeId ? uprightThumb(clip.youtubeId) : '', clip.thumbnailUrl].find(
     (url) => url !== '' && !failed.includes(url),
   )
   const fail = (url: string) => setFailed((f) => (f.includes(url) ? f : [...f, url]))

@@ -166,10 +166,12 @@ function client({ who = player(), core = CORE, lines = LINES, ranks = RANKS, cli
   if (ranks) qc.setQueryData(playerSeasonRanksKey(who.id, 'espn_standard'), ranks)
   if (who.team) qc.setQueryData(['nfl-team-schedule', 2026, who.team], GAMES)
   qc.setQueryData(['defense-splits', 2026], SPLITS)
-  const key = highlightsKeys.clips({ kind: 'player', id: who.id })
-  if (clips === 'some') qc.setQueryData(key, { pages: [NABERS_LIST], pageParams: [null] })
-  if (clips === 'none') qc.setQueryData(key, { pages: [{ ...NABERS_LIST, clips: [], nextCursor: null }], pageParams: [null] })
-  if (clips === 'failed') fail(qc, key)
+  for (const side of ['videos', 'reels'] as const) {
+    const key = highlightsKeys.clips({ kind: 'player', id: who.id }, side)
+    const list = clips === 'some' && side === 'videos' ? NABERS_LIST : { ...NABERS_LIST, clips: [], nextCursor: null }
+    if (clips === 'some' || clips === 'none') qc.setQueryData(key, { pages: [list], pageParams: [null] })
+    if (clips === 'failed') fail(qc, key)
+  }
   return qc
 }
 
@@ -429,7 +431,7 @@ describe('Ranks', () => {
 describe('Highlights and News', () => {
   it('every clip, without his name or a second Back', () => {
     const out = page({ initialTab: 'highlights' })
-    expect(out).toMatch(/data-highlights-(reels|youtube)/)
+    expect(out).toMatch(/data-highlights-group="videos"/)
     expect(count(out, 'data-page-back')).toBe(1)
     expect(count(out, '<h1')).toBe(1)
     expect(out).toMatch(/<h2[^>]*>Highlights<\/h2>/)

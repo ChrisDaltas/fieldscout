@@ -11,7 +11,7 @@ import { MHighlightsList } from './m-highlights-list'
 export function MobileHighlights() {
   return (
     <ClipViewerProvider viewer={(list, close) => <MClipViewer list={list} onClose={close} />}>
-      <HighlightsViews hub={<MHighlightsHub />} list={(target) => <MHighlightsList target={target} />} />
+      <HighlightsViews hub={(side, onSide) => <MHighlightsHub side={side} onSide={onSide} />} list={(target) => <MHighlightsList target={target} />} />
     </ClipViewerProvider>
   )
 }

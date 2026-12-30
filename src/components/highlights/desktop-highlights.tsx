@@ -15,7 +15,7 @@ export function DesktopHighlights() {
   return (
     <ClipViewerProvider viewer={(list, close) => <ClipViewer list={list} onClose={close} />}>
       <PageHeader title="Highlights" actions={SEARCH} />
-      <HighlightsViews hub={<HighlightsHubView />} list={(target) => <HighlightsListView target={target} />} />
+      <HighlightsViews hub={(side, onSide) => <HighlightsHubView side={side} onSide={onSide} />} list={(target) => <HighlightsListView target={target} />} />
     </ClipViewerProvider>
   )
 }

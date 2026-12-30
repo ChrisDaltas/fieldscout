@@ -18,7 +18,7 @@ import { MClipList } from './m-clip-list'
 export function MHighlightsList({ target }: { target: HighlightsTarget }) {
   const goBack = useGoBack()
   const read = useHighlightClips(target)
-  const player = read.data?.pages[0]?.player ?? null
+  const player = (read.videos.data ?? read.reels.data)?.pages[0]?.player ?? null
   const team = target.kind === 'team' ? getNflTeam(target.abbr) : null
 
   return (

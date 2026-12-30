@@ -29,11 +29,12 @@ export function ClipViewer({ list, onClose, playerLinks = true }: {
 }) {
   const root = useRef<HTMLDivElement>(null)
   const [opener] = useState(() => (typeof document === 'undefined' ? null : document.activeElement))
+  const wide = !list.clips[list.start]?.isShort
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
       <DialogContent
         hideClose
-        className="flex h-[min(88vh,800px)] w-auto max-w-[calc(100vw-48px)] gap-0 overflow-hidden p-0 outline-none"
+        className={cn('flex w-auto max-w-[calc(100vw-48px)] gap-0 overflow-hidden p-0 outline-none', !wide && 'h-[min(88vh,800px)]')}
         onOpenAutoFocus={(e) => {
           e.preventDefault()
           root.current?.focus()
@@ -65,6 +66,8 @@ function Viewer({
 }) {
   const roll = useClipRoll(list.clips, list.start)
   const { state, clip, count } = roll
+  // A list is all videos or all reels, so the box keeps one shape.
+  const wide = !clip.isShort
 
   // A click on the video puts the keyboard inside YouTube's frame, where the
   // arrows and Escape would do nothing. Take it back.
@@ -83,47 +86,54 @@ function Viewer({
     <div ref={root} tabIndex={-1} className="flex min-h-0 min-w-0 outline-none" onKeyDown={roll.onKeyDown} data-roll-status={state.status}>
       <div
         ref={roll.hostRef}
-        className="aspect-[9/16] h-full min-w-[200px] shrink-0 bg-black [&>iframe]:block [&>iframe]:size-full"
+        className={cn(
+          'shrink-0 bg-black [&>iframe]:block [&>iframe]:size-full',
+          // 356px wide is 200px high, YouTube's smallest; 388px is the margins and the column beside it.
+          wide ? 'aspect-video w-[min(calc(100vw-388px),calc(88vh*16/9),960px)] min-w-[356px]' : 'aspect-[9/16] h-full min-w-[200px]',
+        )}
         data-viewer-player
       />
-      <div className="flex w-[340px] min-w-0 flex-col">
-        <div className="flex flex-col gap-3 border-b border-n-4 px-5 pb-4 pt-3">
-          <div className="flex items-center justify-between">
-            <p className="fs-num text-[11px] font-semibold text-n-3" aria-live="polite" data-viewer-position>
-              {state.index + 1} of {count}
-            </p>
-            <Button size="icon-sm" variant="ghost" onClick={onClose} aria-label="Close" className="-mr-1.5">
-              <Icon name="close" />
-            </Button>
+      {/* Beside a 16:9 clip the column takes the clip's height, never adds to it. */}
+      <div className={cn('w-[340px] min-w-0', wide && 'relative')}>
+        <div className={cn('flex flex-col', wide ? 'absolute inset-0 overflow-y-auto' : 'h-full')}>
+          <div className="flex flex-col gap-3 border-b border-n-4 px-5 pb-4 pt-3">
+            <div className="flex items-center justify-between">
+              <p className="fs-num text-[11px] font-semibold text-n-3" aria-live="polite" data-viewer-position>
+                {state.index + 1} of {count}
+              </p>
+              <Button size="icon-sm" variant="ghost" onClick={onClose} aria-label="Close" className="-mr-1.5">
+                <Icon name="close" />
+              </Button>
+            </div>
+            <About clip={clip} onLeave={onClose} playerLinks={playerLinks} />
+            <div className="flex items-center gap-1.5">
+              <Button size="icon" onClick={roll.previous} disabled={!state.hasPrevious} aria-label="Previous clip">
+                <Icon name="arrow-prev" />
+              </Button>
+              <Button size="default" onClick={roll.togglePlay} disabled={state.status === 'loading' || state.status === 'failed'} className="w-24">
+                {state.status === 'ended' ? 'Play again' : stopped ? 'Play' : 'Pause'}
+              </Button>
+              <Button size="icon" onClick={roll.next} disabled={!state.hasNext} aria-label="Next clip">
+                <Icon name="arrow-next" />
+              </Button>
+              <SoundButton
+                muted={state.muted}
+                onClick={roll.toggleMute}
+                label={state.soundBlocked}
+                variant={state.soundBlocked ? 'blue' : 'stroke'}
+                size={state.soundBlocked ? 'default' : 'icon'}
+                className="ml-auto"
+              />
+            </div>
+            {state.status === 'failed' && (
+              <p role="alert" className="flex items-center gap-2 rounded-message bg-negative-soft px-3 py-2 text-[11px] font-medium text-ink">
+                <Icon name="info-circle" size={14} className="shrink-0 text-negative-strong" />
+                This clip couldn’t be played.
+              </p>
+            )}
           </div>
-          <About clip={clip} onLeave={onClose} playerLinks={playerLinks} />
-          <div className="flex items-center gap-1.5">
-            <Button size="icon" onClick={roll.previous} disabled={!state.hasPrevious} aria-label="Previous clip">
-              <Icon name="arrow-prev" />
-            </Button>
-            <Button size="default" onClick={roll.togglePlay} disabled={state.status === 'loading' || state.status === 'failed'} className="w-24">
-              {state.status === 'ended' ? 'Play again' : stopped ? 'Play' : 'Pause'}
-            </Button>
-            <Button size="icon" onClick={roll.next} disabled={!state.hasNext} aria-label="Next clip">
-              <Icon name="arrow-next" />
-            </Button>
-            <SoundButton
-              muted={state.muted}
-              onClick={roll.toggleMute}
-              label={state.soundBlocked}
-              variant={state.soundBlocked ? 'blue' : 'stroke'}
-              size={state.soundBlocked ? 'default' : 'icon'}
-              className="ml-auto"
-            />
-          </div>
-          {state.status === 'failed' && (
-            <p role="alert" className="flex items-center gap-2 rounded-message bg-negative-soft px-3 py-2 text-[11px] font-medium text-ink">
-              <Icon name="info-circle" size={14} className="shrink-0 text-negative-strong" />
-              This clip couldn’t be played.
-            </p>
-          )}
+          {count > 1 && <UpNext clips={list.clips} index={state.index} onGo={roll.go} />}
         </div>
-        {count > 1 && <UpNext clips={list.clips} index={state.index} onGo={roll.go} />}
       </div>
     </div>
   )
@@ -201,7 +211,7 @@ function UpNext({ clips, index, onGo }: { clips: readonly HighlightClip[]; index
                 current ? 'bg-accent-soft' : 'hover:bg-surface-hover',
               )}
             >
-              <ClipThumb clip={{ ...clip, durationSeconds: null }} shape="tall" mark={false} className="w-9 shrink-0 rounded bg-surface-pressed" />
+              <ClipThumb clip={{ ...clip, durationSeconds: null }} shape={clip.isShort ? 'tall' : 'wide'} mark={false} className={cn('shrink-0 rounded bg-surface-pressed', clip.isShort ? 'w-9' : 'w-16')} />
               <span className="min-w-0 flex-1">
                 <span className="line-clamp-2 text-[11px] font-semibold leading-[15px] text-ink">{clipTitle(clip.title)}</span>
                 <span className="block truncate text-[10px] font-medium leading-[14px] text-n-3">{line}</span>

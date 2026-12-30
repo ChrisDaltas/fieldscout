@@ -29,7 +29,7 @@ import { DraftValue, KeyStatsPanel, type ScoredStats, StatsStrip, ThisWeekBlock 
 import { Segment, SegmentItem } from '@/components/ui/tabs'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDefenseSplits } from '@/hooks/use-defense-splits'
-import type { usePlayerClips } from '@/hooks/use-highlights'
+import type { HighlightClipsRead } from '@/hooks/use-highlights'
 import { detectMode } from '@/hooks/use-layout-mode'
 import { useMobileProfileStatLines } from '@/hooks/use-mobile-pprofile-stat-lines'
 import { useNflTeamSchedule } from '@/hooks/use-nfl-team-schedule'
@@ -322,7 +322,7 @@ export function RanksTab({ data, scored }: PlayerTabProps) {
 // Highlights
 // ---------------------------------------------------------------------------
 
-export function HighlightsTab({ read, guest }: { read: ReturnType<typeof usePlayerClips>['read']; guest: boolean }) {
+export function HighlightsTab({ read, guest }: { read: HighlightClipsRead; guest: boolean }) {
   // Fetched as the tab opens, so a tap on a clip doesn't wait for a download:
   // a phone lets a video start with sound only soon after the tap.
   useEffect(() => void (guest && detectMode() === 'mobile' ? loadMClipViewer() : loadClipViewer()).catch(() => {}), [guest])

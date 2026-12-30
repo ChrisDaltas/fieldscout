@@ -2,9 +2,9 @@
  * Highlights — the contract between the index, the read service and the two
  * layouts (docs/specs/tasks-highlights.md §2–§4). Types only.
  *
- * Most clips the page shows PLAY HERE: Shorts from the team channels and NFL
- * Network. The rest open on YouTube, because the NFL blocks its other footage
- * from playing inside other sites (§2, measured 2026-12-22 and 12-23).
+ * Two sides that never mix (§3a): VIDEOS, and REELS (YouTube Shorts,
+ * `isShort`). Most reels PLAY HERE; most videos open on YouTube, because the
+ * NFL blocks its footage from playing inside other sites (§2).
  */
 
 /** What a video is, decided from its title and source. Anything else (press
@@ -46,10 +46,11 @@ export interface HighlightClip {
  *  week's, whatever week the clip is from. */
 export interface HighlightPlayerCard {
   player: HighlightPlayer
-  /** null = no clip to show: the card is his photo. */
+  /** This side's clip: this week's, else his latest earlier one this season.
+   *  null = none: the card is his photo. */
   clip: HighlightClip | null
-  /** His clips that play here, this one included, best first: what the
-   *  viewer rolls through from his card. */
+  /** His clips on this side that play here, best first: what the viewer rolls
+   *  through from his card. */
   more: HighlightClip[]
 }
 
@@ -71,24 +72,39 @@ export interface HighlightGame {
   awayScore: number | null
   homeScore: number | null
   kickoffAt: string
-  /** Clips that play here, best first. */
+  /** Videos: the full game first, when there is one, then its other highlight
+   *  videos. Reels: the ones that play here, best first. May be empty. */
   clips: HighlightClip[]
-  /** The full game's highlights, which open on YouTube. */
-  fullGame: HighlightClip | null
 }
 
-/** GET /api/highlights — the page (§3), the same for everybody. */
+/** The rows both sides have. */
+export interface HighlightsSide {
+  playersOfTheWeek: Record<'QB' | 'RB' | 'WR', HighlightRankedPlayer[]>
+  waiver: HighlightWaiverPlayer[]
+  games: HighlightGame[]
+  newest: HighlightClip[]
+}
+
+/** Only videos whose title says they are highlights. */
+export interface HighlightsVideos extends HighlightsSide {
+  bestPlays: HighlightClip[]
+}
+
+export interface HighlightsReels extends HighlightsSide {
+  /** Under a minute, and every one plays here. */
+  quickClips: HighlightClip[]
+}
+
+/** GET /api/highlights — the page (§3a), the same for everybody. */
 export interface HighlightsPage {
   season: number
   /** The latest finished week the weekly rows are drawn from; null = nothing
    *  has been indexed yet. */
   week: number | null
-  playersOfTheWeek: Record<'QB' | 'RB' | 'WR', HighlightRankedPlayer[]>
-  waiver: HighlightWaiverPlayer[]
-  quickClips: HighlightClip[]
-  games: HighlightGame[]
-  bestPlays: HighlightClip[]
-  newest: HighlightClip[]
+  /** `isShort` false on every clip. */
+  videos: HighlightsVideos
+  /** `isShort` true on every clip. */
+  reels: HighlightsReels
 }
 
 /** GET /api/highlights/mine — the signed-in person's rostered players. */
@@ -96,13 +112,17 @@ export interface MyHighlights {
   week: number | null
   /** false = he has no team in any league this season. */
   hasTeam: boolean
-  players: HighlightPlayerCard[]
+  /** Only players with a clip on that side. */
+  videos: HighlightPlayerCard[]
+  reels: HighlightPlayerCard[]
 }
 
-/** GET /api/highlights/clips?player=<id> | ?team=<abbr> [&cursor=] */
+/** GET /api/highlights/clips?side=videos|reels&player=<id> | &team=<abbr> [&cursor=] */
 export interface HighlightsList {
   player: HighlightPlayer | null
   team: string | null
+  /** One side's. Videos: highlight videos, then single plays, each newest
+   *  first. Reels: newest first. */
   clips: HighlightClip[]
   /** Opaque; null on the last page. */
   nextCursor: string | null

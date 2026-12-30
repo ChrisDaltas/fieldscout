@@ -4,7 +4,7 @@
  *
  * Pinned: a hidden, removed, 28-days-unchecked or switched-off clip reaches
  * neither route; paging has no gap or repeat, with clips sharing an instant;
- * clips that play here come first; the week falls back until the newest
+ * videos come before reels; the week falls back until the newest
  * finished one has a clip; points are the clip's own week's; "your players"
  * never shows anybody else's roster.
  *
@@ -52,7 +52,7 @@ const video = (name: string, week: number, over: Partial<VideoInsert> = {}): Vid
   youtube_id: vid(name),
   source_key: 'den',
   is_short: true,
-  title: name,
+  title: `Best plays ${name}`,
   type: 'player_highlights',
   thumbnail_url: 'https://i.ytimg.com/x.jpg',
   published_at: '2096-10-20T12:00:00Z',
@@ -64,7 +64,8 @@ const video = (name: string, week: number, over: Partial<VideoInsert> = {}): Vid
 
 const UNSEEN = ['hidden', 'removed', 'stale', 'off'].map(vid)
 /** 30 featured clips, 10 to an instant, then 25 he only appears in, all newer.
- *  The even ones play here; the odd ones open YouTube. */
+ *  Of every four, the second is a longer video and the fourth an NFL Short,
+ *  which opens YouTube. */
 const FEATURED = Array.from({ length: 30 }, (_, i) => `f${String(i).padStart(2, '0')}`)
 const APPEARS = Array.from({ length: 25 }, (_, i) => `a${String(i).padStart(2, '0')}`)
 
@@ -205,11 +206,11 @@ afterAll(async () => {
   await cleanup()
 })
 
-async function walk(query: string): Promise<{ pages: HighlightsList[]; ids: string[] }> {
+async function walk(side: 'videos' | 'reels', query: string): Promise<{ pages: HighlightsList[]; ids: string[] }> {
   const pages: HighlightsList[] = []
   let cursor: string | null = null
   do {
-    const url = `http://test/api/highlights/clips?${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
+    const url = `http://test/api/highlights/clips?side=${side}&${query}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`
     const response = await getClips(new Request(url))
     expect(response.status).toBe(200)
     const page = (await response.json()) as HighlightsList
@@ -220,39 +221,39 @@ async function walk(query: string): Promise<{ pages: HighlightsList[]; ids: stri
 }
 
 const down = (names: readonly string[]) => [...names].reverse().map(vid)
-/** The ones that play here, or the rest. */
-const even = (names: readonly string[], rest = 0) => names.filter((_, i) => i % 2 === rest)
+const isVideo = (_: string, i: number) => i % 4 === 1
+const isReel = (_: string, i: number) => i % 4 !== 1
 
 describe('a player’s list', () => {
-  it('what plays here first, then featured, then newest; every clip once; nothing hidden, stale or switched off', async () => {
-    const { pages, ids } = await walk('player=hl7b-wr')
-    expect(ids).toEqual([...down(even(FEATURED)), ...down(even(APPEARS)), ...down(even(FEATURED, 1)), ...down(even(APPEARS, 1))])
-    expect(pages.flatMap((p) => p.clips.map((c) => c.playsHere))).toEqual([...Array(28).fill(true), ...Array(27).fill(false)])
-    expect(pages.map((p) => p.clips.length)).toEqual([24, 24, 7])
-    expect(pages[0]?.player).toMatchObject({ id: 'hl7b-wr', name: 'HL7B Wr', points: null })
+  it('each side on its own, newest first; every clip once; nothing hidden, stale or switched off', async () => {
+    // The ones he only appears in are the newer ones.
+    const videos = await walk('videos', 'player=hl7b-wr')
+    expect(videos.ids).toEqual([...down(APPEARS.filter(isVideo)), ...down(FEATURED.filter(isVideo))])
+    expect(videos.pages[0]?.player).toMatchObject({ id: 'hl7b-wr', name: 'HL7B Wr', points: null })
+    const reels = await walk('reels', 'player=hl7b-wr')
+    expect(reels.ids).toEqual([...down(APPEARS.filter(isReel)), ...down(FEATURED.filter(isReel))])
+    expect(reels.pages.map((p) => p.clips.length)).toEqual([24, reels.ids.length - 24])
+    expect([videos, reels].map(({ pages }) => [...new Set(pages.flatMap((p) => p.clips.map((c) => c.isShort)))])).toEqual([[false], [true]])
   })
 
   it('each clip carries its own week’s points', async () => {
-    const { pages } = await walk('player=hl7b-wr')
-    const points = new Map(pages.flatMap((p) => p.clips.map((c) => [c.youtubeId, c.featured?.points])))
+    const lists = await Promise.all([walk('videos', 'player=hl7b-wr'), walk('reels', 'player=hl7b-wr')])
+    const points = new Map(lists.flatMap((l) => l.pages).flatMap((p) => p.clips.map((c) => [c.youtubeId, c.featured?.points])))
     expect([points.get(vid('f00')), points.get(vid('f01'))]).toEqual([10, 11])
   })
 
   it('a player with no clips is still returned; an unknown one is a 404', async () => {
-    const { pages, ids } = await walk('player=hl7b-none')
+    const { pages, ids } = await walk('videos', 'player=hl7b-none')
     expect([pages[0]?.player?.id, ids]).toEqual(['hl7b-none', []])
-    expect((await getClips(new Request('http://test/api/highlights/clips?player=hl7b-nobody'))).status).toBe(404)
+    expect((await getClips(new Request('http://test/api/highlights/clips?side=videos&player=hl7b-nobody'))).status).toBe(404)
   })
 })
 
 describe('a team’s list', () => {
-  it('what plays here first, then newest, no gap or repeat', async () => {
-    const { ids } = await walk('team=DEN')
+  it.each([['videos', isVideo], ['reels', isReel]] as const)('its %s, no gap or repeat', async (side, on) => {
+    const { ids } = await walk(side, 'team=DEN')
     // Other rows of the shared database may be here too.
-    expect(ids.filter((id) => id.startsWith('hl7b'))).toEqual([
-      ...[...down(even(APPEARS)), ...down(even(FEATURED))],
-      ...[...down(even(APPEARS, 1)), ...down(even(FEATURED, 1))],
-    ])
+    expect(ids.filter((id) => id.startsWith('hl7b'))).toEqual([...down(APPEARS.filter(on)), ...down(FEATURED.filter(on))])
     expect(new Set(ids).size).toBe(ids.length)
   })
 })
@@ -261,16 +262,23 @@ describe('the page', () => {
   it('uses the latest finished week that has clips: week 3 has none, week 4 is not over', async () => {
     const page = await loadPage(anon, { season: SEASON })
     expect([page.season, page.week]).toEqual([SEASON, 2])
-    const { QB, RB, WR } = page.playersOfTheWeek
-    expect([...QB, ...RB, ...WR].map((c) => [c.rank, c.player.id, c.player.points, c.clip?.youtubeId, c.more.length])).toEqual([
+    const top = ({ playersOfTheWeek: { QB, RB, WR } }: HighlightsPage['videos' | 'reels']) =>
+      [...QB, ...RB, ...WR].map((c) => [c.rank, c.player.id, c.player.points, c.clip?.youtubeId, c.more.length])
+    expect(top(page.reels)).toEqual([
       [1, 'hl7b-rb', 20, vid('rb'), 1],
       [1, 'hl7b-wr', 11, vid('a24'), 12],
     ])
-    expect(page.quickClips.slice(0, 3).map((c) => c.youtubeId)).toEqual([vid('rb'), vid('a24'), vid('a22')])
-    expect(page.quickClips.every((c) => c.playsHere)).toBe(true)
-    expect(page.games.map((g) => [g.gameId, g.clips.map((c) => c.youtubeId), g.fullGame])).toEqual([['hl7b-g2', [vid('rb')], null]])
-    expect(page.bestPlays.map((c) => c.youtubeId)).toEqual([vid('f29')])
-    expect(page.newest[0]?.youtubeId).toBe(vid('thu'))
+    expect(top(page.videos)).toEqual([
+      [1, 'hl7b-rb', 20, undefined, 0],
+      [1, 'hl7b-wr', 11, vid('a21'), 0],
+    ])
+    expect(page.reels.quickClips.slice(0, 3).map((c) => c.youtubeId)).toEqual([vid('rb'), vid('a24'), vid('a22')])
+    expect(page.reels.quickClips.every((c) => c.playsHere)).toBe(true)
+    expect(page.reels.games.map((g) => [g.gameId, g.clips.map((c) => c.youtubeId)])).toEqual([['hl7b-g2', [vid('rb')]]])
+    expect(page.videos.games.map((g) => [g.gameId, g.clips])).toEqual([['hl7b-g2', []]])
+    expect(page.videos.bestPlays.map((c) => c.youtubeId)).toEqual([vid('f29')])
+    expect(page.reels.newest[0]?.youtubeId).toBe(vid('thu'))
+    expect(page.videos.newest[0]?.youtubeId).toBe(vid('a21'))
   })
 
   it('a clip that is only hidden or switched off does not make its week', async () => {
@@ -286,7 +294,7 @@ describe('the page', () => {
     await must(service.from('videos').insert(video('wk3', 3)))
     try {
       const page = await loadPage(anon, { season: SEASON })
-      expect([page.week, page.playersOfTheWeek.WR, page.quickClips.map((c) => c.youtubeId)]).toEqual([3, [], [vid('wk3')]])
+      expect([page.week, page.reels.playersOfTheWeek.WR, page.reels.quickClips.map((c) => c.youtubeId)]).toEqual([3, [], [vid('wk3')]])
     } finally {
       await must(service.from('videos').delete().eq('youtube_id', vid('wk3')))
     }
@@ -297,7 +305,7 @@ describe('the page', () => {
     expect(response.status).toBe(200)
     const text = await response.text()
     for (const id of UNSEEN) expect(text).not.toContain(id)
-    expect((JSON.parse(text) as HighlightsPage).newest.map((c) => c.youtubeId)).toContain(vid('thu'))
+    expect((JSON.parse(text) as HighlightsPage).reels.newest.map((c) => c.youtubeId)).toContain(vid('thu'))
   })
 })
 
@@ -307,9 +315,11 @@ describe('your players', () => {
   it('two people in one league each see only their own, across their leagues', async () => {
     const a = await mine(clients.a)
     // One card for the WR in both leagues; the TE's only clip is from the week before.
-    expect([a.week, a.hasTeam, a.players.map((c) => [c.player.id, c.clip?.playsHere])]).toEqual([2, true, [['hl7b-wr', true], ['hl7b-te', true]]])
+    expect([a.week, a.hasTeam, a.reels.map((c) => [c.player.id, c.clip?.playsHere]), a.videos.map((c) => c.player.id)]).toEqual([
+      2, true, [['hl7b-wr', true], ['hl7b-te', true]], ['hl7b-wr'],
+    ])
     const b = await mine(clients.b)
-    expect([b.hasTeam, b.players.map((c) => [c.player.id, c.player.points])]).toEqual([true, [['hl7b-rb', 20]]])
+    expect([b.hasTeam, b.reels.map((c) => [c.player.id, c.player.points]), b.videos]).toEqual([true, [['hl7b-rb', 20]], []])
     // The league itself does let him read the other roster: the filter is ours.
     const { data } = await clients.b.from('league_rosters').select('player_id').eq('player_id', 'hl7b-none')
     expect(data).toHaveLength(1)
@@ -320,7 +330,7 @@ describe('your players', () => {
   })
 
   it('someone in no league has no team; a signed-out caller is refused', async () => {
-    expect(await mine(clients.out)).toEqual({ week: 2, hasTeam: false, players: [] })
+    expect(await mine(clients.out)).toEqual({ week: 2, hasTeam: false, videos: [], reels: [] })
     await expect(mine(anon)).rejects.toMatchObject({ status: 401 })
   })
 })
