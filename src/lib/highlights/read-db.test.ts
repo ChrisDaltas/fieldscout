@@ -6,7 +6,8 @@
  * neither route; paging has no gap or repeat, with clips sharing an instant;
  * videos come before reels; the week falls back until the newest
  * finished one has a clip; points are the clip's own week's; "your players"
- * never shows anybody else's roster.
+ * never shows anybody else's roster; a college video reaches a rookie's own
+ * list and cards and nothing else.
  *
  * Season 2096, ids 'hl7b…'; exactly those rows are deleted before and after.
  */
@@ -62,6 +63,7 @@ const video = (name: string, week: number, over: Partial<VideoInsert> = {}): Vid
   ...over,
 })
 
+const COLLEGE = { college: true, is_short: false, season: null, week: null, title: 'HL7B 2096 NFL Draft Tape' }
 const UNSEEN = ['hidden', 'removed', 'stale', 'off'].map(vid)
 /** 30 featured clips, 10 to an instant, then 25 he only appears in, all newer.
  *  Of every four, the second is a longer video and the fourth an NFL Short,
@@ -116,6 +118,8 @@ beforeAll(async () => {
       { id: 'hl7b-rb', full_name: 'HL7B Rb', position: 'RB', team: 'DEN' },
       { id: 'hl7b-te', full_name: 'HL7B Te', position: 'TE', team: 'KC' },
       { id: 'hl7b-none', full_name: 'HL7B Noclips', position: 'TE', team: 'DEN' },
+      { id: 'hl7b-rook', full_name: 'HL7B Rookie', position: 'TE', team: 'DEN', experience_years: 0 },
+      { id: 'hl7b-vet', full_name: 'HL7B Veteran', position: 'TE', team: 'DEN', experience_years: 1 },
     ]),
   )
   await must(
@@ -171,6 +175,9 @@ beforeAll(async () => {
       ...FEATURED.map((n, i) => video(n, i === 0 ? 1 : 2, { published_at: `2096-10-0${1 + Math.floor(i / 10)}T12:00:00Z`, ...opensYouTube(i) })),
       ...APPEARS.map((n, i) => video(n, 2, { published_at: '2096-10-09T12:00:00Z', ...opensYouTube(i) })),
       video('te', 1),
+      // Newer than everything, so a leak would show first.
+      video('col1', 0, { ...COLLEGE, published_at: '2096-12-02T00:00:00Z' }),
+      video('col2', 0, { ...COLLEGE, published_at: '2096-12-03T00:00:00Z' }),
     ], { defaultToNull: false }),
   )
   const tie = (video_id: string, player_id: string, focus: string) => ({ video_id, player_id, focus, confidence: 1, rule: 'test' })
@@ -178,6 +185,8 @@ beforeAll(async () => {
     service.from('video_players').insert([
       tie(vid('rb'), 'hl7b-rb', 'featured'),
       tie(vid('te'), 'hl7b-te', 'featured'),
+      tie(vid('col1'), 'hl7b-rook', 'featured'),
+      ...['hl7b-rook', 'hl7b-vet'].map((who) => tie(vid('col2'), who, 'appears')),
       ...UNSEEN.map((id) => tie(id, 'hl7b-wr', 'featured')),
       ...FEATURED.map((n) => tie(vid(n), 'hl7b-wr', 'featured')),
       ...APPEARS.map((n) => tie(vid(n), 'hl7b-wr', 'appears')),
@@ -246,6 +255,32 @@ describe('a player’s list', () => {
     const { pages, ids } = await walk('videos', 'player=hl7b-none')
     expect([pages[0]?.player?.id, ids]).toEqual(['hl7b-none', []])
     expect((await getClips(new Request('http://test/api/highlights/clips?side=videos&player=hl7b-nobody'))).status).toBe(404)
+  })
+})
+
+describe('college videos', () => {
+  const list = async (side: string, player: string) =>
+    (await (await getClips(new Request(`http://test/api/highlights/clips?side=${side}&player=${player}`))).json()) as HighlightsList
+
+  it('come with a rookie’s Videos side, newest first, and with nobody else’s', async () => {
+    const rookie = await list('videos', 'hl7b-rook')
+    expect([rookie.clips, rookie.college.map((c) => [c.youtubeId, c.college, c.week])]).toEqual([[], [[vid('col2'), true, null], [vid('col1'), true, null]]])
+    const others = await Promise.all([list('reels', 'hl7b-rook'), list('videos', 'hl7b-vet'), list('videos', 'hl7b-wr')])
+    expect(others.map((l) => [l.college.length, l.clips.some((c) => c.college)])).toEqual([[0, false], [0, false], [0, false]])
+  })
+
+  it('are on a rookie’s card in the waiver row, and nowhere else on the page', async () => {
+    await must(service.from('highlight_waiver_adds').insert(['hl7b-rook', 'hl7b-vet'].map((player_id, i) => ({ season: SEASON, week: 2, player_id, adds: 9 - i, rank: i + 1, fetched_at: FRESH }))))
+    try {
+      const { videos, reels } = await loadPage(anon, { season: SEASON })
+      // The one about him alone, though the shared one is newer. Denver's college
+      // videos open YouTube, so the card has none to roll through.
+      expect(videos.waiver.map((w) => [w.player.id, w.clip?.youtubeId, w.more.map((c) => c.youtubeId)])).toEqual([['hl7b-rook', vid('col1'), []]])
+      expect(JSON.stringify([reels, { ...videos, waiver: [] }])).not.toContain('hl7bcol')
+    } finally {
+      await must(service.from('highlight_waiver_adds').delete().eq('season', SEASON))
+    }
+    expect(await (await getPage()).text()).not.toContain('hl7bcol')
   })
 })
 
@@ -323,6 +358,18 @@ describe('your players', () => {
     // The league itself does let him read the other roster: the filter is ours.
     const { data } = await clients.b.from('league_rosters').select('player_id').eq('player_id', 'hl7b-none')
     expect(data).toHaveLength(1)
+  })
+
+  it('a rostered rookie with only a college video is listed, on the Videos side', async () => {
+    const { data: team } = await service.from('league_members').select('league_id, team_id').eq('user_id', ids.b).not('team_id', 'is', null).limit(20)
+    const { data: seat } = await service.from('league_rosters').select('league_id, team_id').eq('player_id', 'hl7b-rb').in('team_id', (team ?? []).flatMap((t) => t.team_id ?? [])).single()
+    await must(service.from('league_rosters').insert(['hl7b-rook', 'hl7b-vet'].map((player_id) => ({ ...seat!, player_id }))))
+    try {
+      const b = await mine(clients.b)
+      expect([b.videos.map((c) => [c.player.id, c.clip?.youtubeId]), b.reels.map((c) => c.player.id)]).toEqual([[['hl7b-rook', vid('col1')]], ['hl7b-rb']])
+    } finally {
+      await must(service.from('league_rosters').delete().in('player_id', ['hl7b-rook', 'hl7b-vet']))
+    }
   })
 
   it('names no league or team of his', async () => {

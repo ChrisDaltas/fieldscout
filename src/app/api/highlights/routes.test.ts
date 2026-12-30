@@ -24,7 +24,7 @@ vi.mock('@supabase/supabase-js', () => ({ createClient: client }))
 vi.mock('@/lib/supabase/server', () => ({ createServerClient: async () => client() }))
 
 const clips = (query: string) => getClips(new Request(`http://test/api/highlights/clips${query}`))
-const player = { data: [{ id: 'p1', full_name: 'P One', position: 'WR', team: 'DEN', headshot_url: null }], error: null }
+const player = { data: [{ id: 'p1', full_name: 'P One', position: 'WR', team: 'DEN', headshot_url: null, experience_years: 0 }], error: null }
 
 async function expectRefusal(response: Response, status: number) {
   expect(response.status).toBe(status)
@@ -65,8 +65,27 @@ describe('GET /api/highlights/clips', () => {
       player: { id: 'p1', name: 'P One', position: 'WR', team: 'DEN', headshotUrl: null, points: null },
       team: null,
       clips: [],
+      college: [],
       nextCursor: null,
     })
+  })
+
+  it('a rookie’s college videos come with the first page of his Videos side only', async () => {
+    const row = (id: string, over: object) => ({
+      youtube_id: id, title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: false,
+      published_at: '2026-01-21T12:00:00+00:00', season: null, week: null, game_id: null, college: true,
+      source: { key: 'acc', label: 'ACC', kind: 'college' }, players: [{ focus: 'featured', player: player.data[0] }], ...over,
+    })
+    db.tables = { players: player, videos: { data: [row('ccccccccccc', {}), row('nnnnnnnnnnn', { college: false })], error: null } }
+    const cursor = Buffer.from(JSON.stringify({ side: 'videos', at: '2026-12-21T12:00:00+00:00', id: 'zzzzzzzzzzz' })).toString('base64url')
+    const read = async (q: string) => {
+      const body = (await (await clips(q)).json()) as { clips: { youtubeId: string }[]; college: { youtubeId: string }[] }
+      return [body.clips.map((c) => c.youtubeId), body.college.map((c) => c.youtubeId)]
+    }
+    expect(await read('?side=videos&player=p1')).toEqual([['nnnnnnnnnnn'], ['ccccccccccc']])
+    expect(await read(`?side=videos&player=p1&cursor=${cursor}`)).toEqual([['nnnnnnnnnnn'], []])
+    expect((await read('?side=reels&player=p1'))[1]).toEqual([])
+    expect(await read('?side=videos&team=DEN')).toEqual([['nnnnnnnnnnn'], []])
   })
 
   it('accepts a team code in any case', async () => {
@@ -97,7 +116,7 @@ describe('failed reads', () => {
   it('a failed stat read is a 500, never clips without points', async () => {
     const row = {
       youtube_id: 'aaaaaaaaaaa', title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: false,
-      published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null,
+      published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, college: false,
       source: { key: 'nfl', label: 'NFL', kind: 'nfl' }, players: [{ focus: 'featured', player: player.data[0] }],
     }
     db.tables = { videos: { data: [row], error: null }, player_stats: { data: null, error: { message: 'boom' } } }
@@ -119,7 +138,7 @@ describe('failed reads', () => {
 
 describe('waiver adds', () => {
   const week = {
-    videos: { data: [{ youtube_id: 'aaaaaaaaaaa', title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: true, published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, source: { key: 'den', label: 'D', kind: 'team' }, players: [] }], error: null },
+    videos: { data: [{ youtube_id: 'aaaaaaaaaaa', title: 'Best plays', type: 'player_highlights', thumbnail_url: 'https://x', duration_s: 1, is_short: true, published_at: '2026-12-21T12:00:00+00:00', season: 2026, week: 15, game_id: null, college: false, source: { key: 'den', label: 'D', kind: 'team' }, players: [] }], error: null },
     nfl_games: { data: [{ id: 'g', season: 2026, week: 15, home_team: 'DEN', away_team: 'KC', home_score: 0, away_score: 0, kickoff_at: '2026-12-20T18:00:00Z', status: 'final', operator_hold: null }], error: null },
   }
 

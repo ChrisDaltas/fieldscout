@@ -1,8 +1,8 @@
 /** The lists' order, pages and cursor (tasks-highlights §3a). */
 import { describe, expect, it } from 'vitest'
 
-import { type ClipCursor, decodeCursor, encodeCursor, LIST_PAGE_SIZE, listPage } from './list-ops'
-import type { ClipRow } from './read-ops'
+import { type ClipCursor, decodeCursor, encodeCursor, LIST_PAGE_SIZE, collegeGroup, listPage } from './list-ops'
+import type { ClipRow, PlayerRow } from './read-ops'
 
 const clip = (n: number, title: string, isShort: boolean, day = 1): ClipRow => ({
   youtube_id: `id${String(n).padStart(9, '0')}`,
@@ -15,6 +15,7 @@ const clip = (n: number, title: string, isShort: boolean, day = 1): ClipRow => (
   season: 2026,
   week: 15,
   game_id: null,
+  college: false,
   source: { key: 'den', label: 'Denver Broncos', kind: 'team' },
   players: [],
 })
@@ -62,6 +63,26 @@ describe('a list', () => {
     const last = first.rows.at(-1)
     const next = listPage(clips.filter((c) => c !== last), decodeCursor(first.nextCursor ?? '', 'videos'))
     expect(next.rows).toHaveLength(6)
+  })
+})
+
+describe('the College group', () => {
+  const player = (experience_years: number | null): PlayerRow => ({ id: 'p', full_name: 'P', position: 'WR', team: 'DEN', headshot_url: null, experience_years })
+  // A title the lists would call talk: what is stored has been judged already.
+  const college = (n: number, day: number) => ({ ...clip(n, 'P 2026 NFL Draft Tape', false, day), college: true, season: null, week: null })
+
+  it('is a rookie’s, newest first, 24 at most, and holds no NFL clip', () => {
+    const his = [college(1, 1), college(2, 3), college(3, 2), clip(4, 'Best plays', false, 9)]
+    expect(collegeGroup(player(0), his).map((c) => Number(c.youtube_id.slice(2)))).toEqual([2, 3, 1])
+    expect(collegeGroup(player(0), Array.from({ length: 30 }, (_, i) => college(i, 1)))).toHaveLength(24)
+  })
+
+  it('is empty for anyone else, unknown years included', () => {
+    for (const years of [1, 9, null]) expect(collegeGroup(player(years), [college(1, 1)])).toEqual([])
+  })
+
+  it('never reaches the list itself', () => {
+    expect(listPage([college(1, 9), clip(2, 'Best plays', false)], null).rows.map((c) => c.college)).toEqual([false])
   })
 })
 

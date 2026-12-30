@@ -2,14 +2,15 @@
  *  (docs/specs/tasks-highlights.md §3a). Pure. */
 import { z } from 'zod'
 
-import { type ClipRow, kindOf, newestFirst, type Side } from './read-ops'
+import { type ClipRow, isRookie, kindOf, newestFirst, type PlayerRow, type Side } from './read-ops'
 
 export const LIST_PAGE_SIZE = 24
 
 const sideOf = (clip: ClipRow): Side => (clip.is_short ? 'reels' : 'videos')
 
-/** A longer video of somebody talking is not a highlight or a play. */
-const listed = (clip: ClipRow) => clip.is_short || kindOf(clip) !== 'talk'
+/** A longer video of somebody talking is not a highlight or a play. College
+ *  videos have their own group. */
+const listed = (clip: ClipRow) => !clip.college && (clip.is_short || kindOf(clip) !== 'talk')
 
 /** The clip a page ended on, and its side. */
 const cursorSchema = z.strictObject({
@@ -29,6 +30,11 @@ export function decodeCursor(raw: string, side: Side): ClipCursor | null {
   } catch {
     return null
   }
+}
+
+/** A rookie's College group, from his own videos: newest first (§3b). */
+export function collegeGroup(player: PlayerRow, his: readonly ClipRow[]): ClipRow[] {
+  return isRookie(player) ? his.filter((c) => c.college).sort(newestFirst).slice(0, LIST_PAGE_SIZE) : []
 }
 
 /** One side's page after `cursor`, newest first (Chris, 2026-12-30: "we should
