@@ -27,11 +27,12 @@ import { type PageResponse, pageAll } from '@/lib/supabase/page-all'
 import { isMissingSchemaObject, type PostgrestErrorLike } from '@/lib/supabase/postgrest-errors'
 import type { Database } from '@/types/database'
 
-import { type ClipCursor, listPage } from './list-ops'
+import { type ClipCursor, collegeGroup, listPage } from './list-ops'
 import {
   buildPage,
   type ClipRow,
   finishedWeeks,
+  forCards,
   type GameRow,
   gamesInWeek,
   type PlayerRow,
@@ -94,9 +95,9 @@ export function createHighlightsClient(): Supabase {
   return createClient<Database>(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
 }
 
-const PLAYER_COLUMNS = 'id, full_name, position, team, headshot_url'
+const PLAYER_COLUMNS = 'id, full_name, position, team, headshot_url, experience_years'
 const CLIP_COLUMNS =
-  'youtube_id, title, type, thumbnail_url, duration_s, is_short, published_at, season, week, game_id, ' +
+  'youtube_id, title, type, thumbnail_url, duration_s, is_short, published_at, season, week, game_id, college, ' +
   `source:video_sources!inner(key, label, kind), players:video_players(focus, player:players(${PLAYER_COLUMNS}))`
 
 type Rows<T> = { data: T[] | null; error: PostgrestErrorLike | null }
@@ -224,7 +225,7 @@ async function latestWeekWithClips(supabase: Supabase, weeks: readonly SeasonWee
 const NEWEST_READ = 120
 
 async function readNewest(supabase: Supabase, season: number | undefined, isShort: boolean): Promise<ClipRow[]> {
-  const query = supabase.from('videos').select(CLIP_COLUMNS).eq('is_short', isShort)
+  const query = supabase.from('videos').select(CLIP_COLUMNS).eq('is_short', isShort).eq('college', false)
   const scoped = season === undefined ? query : query.eq('season', season)
   return rowsOf(
     'videos: newest',
@@ -283,7 +284,8 @@ async function readWeekClips(supabase: Supabase, at: SeasonWeek): Promise<ClipRo
   )
 }
 
-/** Every clip of these players that a row may show, that season. */
+/** Every clip of these players that a card may show: that season's, and
+ *  rookies' college videos, which have no season. */
 export async function readPlayerClips(supabase: Supabase, season: number, playerIds: readonly string[]): Promise<ClipRow[]> {
   const parts = await Promise.all(
     chunked(playerIds).map((ids) =>
@@ -294,7 +296,7 @@ export async function readPlayerClips(supabase: Supabase, season: number, player
             .from('videos')
             .select(`${CLIP_COLUMNS}, match:video_players!inner(player_id)`, { count: 'exact' })
             .in('match.player_id', ids)
-            .eq('season', season)
+            .or(`season.eq.${season},college.eq.true`)
             .order('published_at', { ascending: false })
             .order('youtube_id', { ascending: false })
             .range(from, to) as unknown as PageResponse<ClipRow>,
@@ -302,7 +304,7 @@ export async function readPlayerClips(supabase: Supabase, season: number, player
     ),
   )
   const clips = parts.flat()
-  return [...sideClips(clips, 'videos'), ...sideClips(clips, 'reels')]
+  return [...forCards(clips, 'videos'), ...sideClips(clips, 'reels')]
 }
 
 /** The latest stored week's most-added players. The table came after the
@@ -401,6 +403,7 @@ export async function loadList(supabase: Supabase, target: ListTarget, side: Sid
     player: player && toPlayer(player, null),
     team: target.kind === 'team' ? target.abbr : null,
     clips: page.rows.map((row) => toClip(row, points)),
+    college: player && side === 'videos' && !cursor ? collegeGroup(player, clips).map((row) => toClip(row, points)) : [],
     nextCursor: page.nextCursor,
   }
 }

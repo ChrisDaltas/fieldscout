@@ -6,10 +6,10 @@ import type { ClipPlayerEvents, MountClipPlayer } from './youtube-player'
 let events: ClipPlayerEvents
 let calls: string[] = []
 let mounts = 0
-const mount: MountClipPlayer = (_host, { videoId, muted }, on) => {
+const mount: MountClipPlayer = (_host, { videoId, muted, controls }, on) => {
   mounts += 1
   events = on
-  calls.push(`mount ${videoId}${muted ? ' muted' : ''}`)
+  calls.push(`mount ${videoId}${muted ? ' muted' : ''}${controls ? ' controls' : ''}`)
   on.onMounted()
   const log = (name: string) => () => void calls.push(name)
   return { load: (id) => void calls.push(`load ${id}`), play: log('play'), pause: log('pause'), mute: log('mute'), unmute: log('unmute'), destroy: log('destroy') }
@@ -46,6 +46,12 @@ describe('a browser that won’t start it', () => {
     expect(calls.at(-1)).toBe('play')
     v.roll.destroy()
   })
+})
+
+it('a list of longer videos gets the seek bar', () => {
+  createClipRoll({ clips, start: 0, host: {} as HTMLElement, controls: true, mount, onChange: () => {} }).destroy()
+  open().roll.destroy()
+  expect(calls.filter((c) => c.startsWith('mount'))).toEqual(['mount a controls', 'mount a'])
 })
 
 describe('rolling on', () => {

@@ -3,7 +3,7 @@
 import { useId } from 'react'
 
 import { useRowOpener } from '@/components/highlights/clip-viewer-context'
-import { clipGroups, clipsState, EMPTY_COPY, type SideKey } from '@/components/highlights/highlights-ops'
+import { type ClipGroup, clipGroups, clipsState, EMPTY_COPY, type SideKey } from '@/components/highlights/highlights-ops'
 import { MoreFooter } from '@/components/mobile/community/community-cards'
 import type { HighlightClipsRead } from '@/hooks/use-highlights'
 import { cn } from '@/lib/utils'
@@ -14,8 +14,8 @@ import { MClipReel } from './m-reel-card'
 
 const GRID = 'grid grid-cols-[repeat(auto-fill,minmax(150px,1fr))] gap-3'
 
-/** One player's or team's clips: Videos, then Reels in a grid, each a page at a
- *  time. The last group loads more by itself; Videos above Reels waits for a
+/** One player's or team's clips: Videos, a rookie's College videos, then Reels
+ *  in a grid; Videos and Reels a page at a time. The last group loads more by itself; Videos above Reels waits for a
  *  tap, so the reels are never pushed out of reach. */
 export function MClipList({ read, linkPlayer }: { read: HighlightClipsRead; linkPlayer: boolean }) {
   const state = clipsState(read)
@@ -40,20 +40,20 @@ export function MClipList({ read, linkPlayer }: { read: HighlightClipsRead; link
   return (
     <div className="flex flex-col gap-7">
       {groups.map((group, i) => (
-        <Group key={group.side} {...group} linkPlayer={linkPlayer} auto={i === groups.length - 1} />
+        <Group key={group.group} {...group} linkPlayer={linkPlayer} auto={i === groups.length - 1} />
       ))}
     </div>
   )
 }
 
-type GroupProps = ReturnType<typeof clipGroups<HighlightClipsRead[SideKey]>>[number] & { linkPlayer: boolean; auto: boolean }
+type GroupProps = ClipGroup<HighlightClipsRead[SideKey]> & { linkPlayer: boolean; auto: boolean }
 
-function Group({ side, title, read, clips, linkPlayer, auto }: GroupProps) {
+function Group({ group, side, title, read, clips, linkPlayer, auto }: GroupProps) {
   const headingId = useId()
   const opener = useRowOpener(clips)
   const reels = side === 'reels'
   return (
-    <section aria-labelledby={headingId} data-highlights-group={side}>
+    <section aria-labelledby={headingId} data-highlights-group={group}>
       <h3 id={headingId} className={cn('text-[18px] font-bold leading-[22px] tracking-[-0.02em]', reels ? 'mb-2.5' : 'mb-1')}>
         {title}
       </h3>
@@ -68,17 +68,19 @@ function Group({ side, title, read, clips, linkPlayer, auto }: GroupProps) {
           </li>
         ))}
       </ul>
-      <MoreFooter
-        read={read}
-        auto={auto}
-        label={`Load more ${side}`}
-        errorLabel={read.data ? `Couldn’t load more ${side}.` : `Couldn’t load ${side}.`}
-        skeleton={
-          <div className="mt-3">
-            <ListSkeleton side={side} count={2} />
-          </div>
-        }
-      />
+      {read && (
+        <MoreFooter
+          read={read}
+          auto={auto}
+          label={`Load more ${side}`}
+          errorLabel={read.data ? `Couldn’t load more ${side}.` : `Couldn’t load ${side}.`}
+          skeleton={
+            <div className="mt-3">
+              <ListSkeleton side={side} count={2} />
+            </div>
+          }
+        />
+      )}
     </section>
   )
 }

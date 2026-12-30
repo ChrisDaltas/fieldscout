@@ -69,16 +69,34 @@ export function sideHref(search: string, side: SideKey): string {
 }
 
 interface SideRead {
-  data?: { pages: readonly { clips: HighlightClip[] }[] }
+  data?: { pages: readonly { clips: HighlightClip[]; college?: HighlightClip[] }[] }
   isError: boolean
 }
 
-/** A list's clips under their headings. A side with none is left out; one that
- *  didn't load stays, with no clips, to say so. */
-export function clipGroups<R extends SideRead>(read: Record<SideKey, R>): { side: SideKey; title: string; read: R; clips: HighlightClip[] }[] {
-  return SIDES.map(({ value, label }) => ({ side: value, title: label, read: read[value], clips: pagedClips(read[value].data?.pages ?? []) })).filter(
-    (g) => g.clips.length > 0 || (!g.read.data && g.read.isError),
+/** A rookie's college videos: they come with the first page of his videos. An
+ *  answer the CDN kept from before there were any has no such field. */
+export function collegeClips(videos: Pick<SideRead, 'data'>): HighlightClip[] {
+  return videos.data?.pages[0]?.college ?? []
+}
+
+export interface ClipGroup<R> {
+  group: SideKey | 'college'
+  /** How its cards look: a college video is a video. */
+  side: SideKey
+  title: string
+  /** What loads more of it; null = all of it is here. */
+  read: R | null
+  clips: HighlightClip[]
+}
+
+/** A list's clips under their headings: Videos, College, Reels. One with none
+ *  is left out; a side that didn't load stays, with no clips, to say so. */
+export function clipGroups<R extends SideRead>(read: Record<SideKey, R>): ClipGroup<R>[] {
+  const [videos, reels] = SIDES.map(
+    ({ value, label }): ClipGroup<R> => ({ group: value, side: value, title: label, read: read[value], clips: pagedClips(read[value].data?.pages ?? []) }),
   )
+  const college: ClipGroup<R> = { group: 'college', side: 'videos', title: 'College', read: null, clips: collegeClips(read.videos) }
+  return [videos!, college, reels!].filter((g) => g.clips.length > 0 || (g.read !== null && !g.read.data && g.read.isError))
 }
 
 /** Both sides at once, so that reels never move down under a finger. */
@@ -223,16 +241,24 @@ export function durationLabel(seconds: number | null): string | null {
   return h > 0 ? `${h}:${two(m)}:${two(s % 60)}` : `${m}:${two(s % 60)}`
 }
 
-/** Under a player's name: "WR · CIN", and "Wk 13 clip" when his clip is not
- *  from the page's week, because the points beside it are. */
-export function playerCardLine({ player, clip }: HighlightPlayerCard, pageWeek: number | null): string {
-  const older = clip !== null && clip.week !== null && clip.week !== pageWeek
-  return [player.position, player.team, older ? `Wk ${clip.week} clip` : null].filter(Boolean).join(' · ')
+type ClipTime = Pick<HighlightClip, 'week'> & Partial<Pick<HighlightClip, 'college'>>
+
+/** When a clip is from: "Wk 15" (`long`: "Week 15"), or "College". */
+export function clipWhen({ week, college }: ClipTime, long = false): string | null {
+  if (college) return 'College'
+  return week === null ? null : `${long ? 'Week' : 'Wk'} ${week}`
 }
 
-/** What follows the player's name on a card: "NYG · Wk 15". */
-export function clipContext(clip: Pick<HighlightClip, 'featured' | 'week'>): string | null {
-  return joined([clip.featured?.team, clip.week === null ? null : `Wk ${clip.week}`])
+/** Under a player's name: "WR · CIN", and "Wk 13 clip" or "College" when his
+ *  clip is not from the page's week, because the points beside it are. */
+export function playerCardLine({ player, clip }: HighlightPlayerCard, pageWeek: number | null): string {
+  const older = clip !== null && clip.week !== null && clip.week !== pageWeek
+  return [player.position, player.team, clip?.college ? 'College' : older ? `Wk ${clip.week} clip` : null].filter(Boolean).join(' · ')
+}
+
+/** What follows the player's name on a card: "NYG · Wk 15", "TEN · College". */
+export function clipContext(clip: Pick<HighlightClip, 'featured'> & ClipTime): string | null {
+  return joined([clip.featured?.team, clipWhen(clip)])
 }
 
 /** A title without the run of hashtags it ends in. */
@@ -256,7 +282,7 @@ export function clipLinkLabel(clip: HighlightClip): string {
   return [
     clipTitle(clip.title),
     clip.featured?.name,
-    clip.week === null ? null : `Week ${clip.week}`,
+    clipWhen(clip, true),
     clip.sourceLabel,
     'opens on YouTube',
   ]
@@ -266,7 +292,7 @@ export function clipLinkLabel(clip: HighlightClip): string {
 
 /** The accessible name of the button that plays a clip here. */
 export function clipPlayLabel(clip: HighlightClip): string {
-  return ['Play', [clipTitle(clip.title), clip.featured?.name, clip.week === null ? null : `Week ${clip.week}`].filter(Boolean).join(', ')].join(' ')
+  return ['Play', [clipTitle(clip.title), clip.featured?.name, clipWhen(clip, true)].filter(Boolean).join(', ')].join(' ')
 }
 
 /** Every page's clips, each video once (a clip added between two reads can

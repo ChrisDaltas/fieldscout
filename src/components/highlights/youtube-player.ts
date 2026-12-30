@@ -95,7 +95,8 @@ export interface ClipPlayerEvents {
 
 export type MountClipPlayer = (
   host: HTMLElement,
-  options: { videoId: string; muted: boolean },
+  /** `controls`: YouTube's own bar, drawn by its player. */
+  options: { videoId: string; muted: boolean; controls?: boolean },
   events: ClipPlayerEvents,
 ) => ClipPlayer
 
@@ -103,7 +104,7 @@ const STATE = { ended: 0, playing: 1, paused: 2 } as const
 
 /** Puts a player in `host` (which should hold nothing else) and starts it.
  *  Calls made before it is ready wait for it. */
-export const mountClipPlayer: MountClipPlayer = (host, { videoId, muted }, events) => {
+export const mountClipPlayer: MountClipPlayer = (host, { videoId, muted, controls = false }, events) => {
   let player: YTPlayer | null = null
   let ready = false
   let gone = false
@@ -129,7 +130,7 @@ export const mountClipPlayer: MountClipPlayer = (host, { videoId, muted }, event
           autoplay: 1,
           mute: muted ? 1 : 0,
           playsinline: 1,
-          controls: 0,
+          controls: controls ? 1 : 0,
           disablekb: 1,
           fs: 0,
           rel: 0,

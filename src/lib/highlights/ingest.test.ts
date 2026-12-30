@@ -15,6 +15,7 @@ interface Row extends StoredClip {
   is_short: boolean
   last_checked_at: string
   hidden: boolean
+  college?: boolean
 }
 const store = vi.hoisted(() => ({
   rows: new Map<string, Row>(),
@@ -51,7 +52,7 @@ vi.mock('./ingest-store', () => ({
   readKnownClips: async (_db: unknown, ids: string[]) =>
     new Map(ids.flatMap((id) => {
       const r = store.rows.get(id)
-      return r ? [[id, { durationSeconds: r.duration_s, isShort: r.is_short }] as const] : []
+      return r ? [[id, { durationSeconds: r.duration_s, isShort: r.is_short, college: r.college ?? false }] as const] : []
     })),
   storeClips: async (_db: unknown, key: string, clips: NewClip[], now: string) => {
     if (store.failStoreOf && clips.some((c) => c.video.youtubeId === store.failStoreOf)) throw new Error('videos write failed: boom')
@@ -187,6 +188,13 @@ describe('channels (rules 1 and 2)', () => {
     expect(source(r, 'nfl').droppedBy).toEqual({ not_finished: 1, not_public: 1, other_channel: 1, gone: 1 })
     expect(store.rows.size).toBe(0)
     expect(r.nothingNew).toBe('4 uploads, none stored: 4 not highlights')
+  })
+
+  it('leaves a stored college video out of the batch, so its row is not written over', async () => {
+    stored('buf-1', 0, { college: true, last_checked_at: NOW })
+    const r = await run()
+    expect(source(r, 'buf')).toMatchObject({ status: 'read', new: 0, known: 0, dropped: 1, droppedBy: { college_video: 1 } })
+    expect(store.rows.get(id('buf-1'))?.title).toBe('old title')
   })
 
   it('counts the names it refused', async () => {

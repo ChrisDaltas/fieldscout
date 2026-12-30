@@ -75,6 +75,13 @@ describe('a player', () => {
     options.events.onReady()
     expect(calls).toEqual(['load b'])
   })
+  it('has YouTube’s seek bar only when asked: a longer video needs one, a reel doesn’t', async () => {
+    yt.mountClipPlayer(host, { videoId: 'a', muted: true }, events())
+    yt.mountClipPlayer(host, { videoId: 'b', muted: true, controls: true }, events())
+    apiArrives()
+    await settle()
+    expect(made.map((m) => m.options.playerVars.controls)).toEqual([0, 1])
+  })
   it('passes on playing, paused, ended, blocked, and any error as a refusal', async () => {
     const on = events()
     yt.mountClipPlayer(host, { videoId: 'a', muted: false }, on)

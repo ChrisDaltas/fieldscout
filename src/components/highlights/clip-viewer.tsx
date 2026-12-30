@@ -13,7 +13,7 @@ import { usePlayerModalStore } from '@/stores/player-modal-store'
 
 import { ClipThumb } from './clip-thumb'
 import type { ViewerList } from './clip-viewer-context'
-import { clipContext, clipTitle, durationLabel, playerHighlightsHref, pointsLabel } from './highlights-ops'
+import { clipContext, clipTitle, clipWhen, durationLabel, playerHighlightsHref, pointsLabel } from './highlights-ops'
 import { returnFocus } from './hover-play'
 import { SoundButton } from './sound-button'
 import { useClipRoll } from './use-clip-roll'
@@ -147,7 +147,7 @@ function About({ clip, onLeave, playerLinks }: { clip: HighlightClip; onLeave: (
   const player = clip.featured
   const facts = [
     player ? [player.position, player.team].filter(Boolean).join(' · ') : null,
-    clip.week === null ? null : `Week ${clip.week}`,
+    clipWhen(clip, true),
     pointsLabel(player?.points),
   ].filter(Boolean)
   const title = clipTitle(clip.title)

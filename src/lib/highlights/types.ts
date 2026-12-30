@@ -38,6 +38,8 @@ export interface HighlightClip {
   season: number | null
   week: number | null
   gameId: string | null
+  /** A rookie's college video (§3b): no season, week, game or points. */
+  college: boolean
   /** The player the clip is about, when it is about one. */
   featured: HighlightPlayer | null
 }
@@ -46,8 +48,9 @@ export interface HighlightClip {
  *  week's, whatever week the clip is from. */
 export interface HighlightPlayerCard {
   player: HighlightPlayer
-  /** This side's clip: this week's, else his latest earlier one this season.
-   *  null = none: the card is his photo. */
+  /** This side's clip: this week's, else his latest earlier one this season,
+   *  else, for a rookie on the Videos side, a college video. null = none: the
+   *  card is his photo. */
   clip: HighlightClip | null
   /** His clips on this side that play here, best first: what the viewer rolls
    *  through from his card. */
@@ -121,8 +124,11 @@ export interface MyHighlights {
 export interface HighlightsList {
   player: HighlightPlayer | null
   team: string | null
-  /** One side's, newest first. */
+  /** One side's, newest first. College videos are never among them. */
   clips: HighlightClip[]
+  /** A rookie's college videos, newest first, at most 24: with the first page
+   *  of his Videos side; empty everywhere else. */
+  college: HighlightClip[]
   /** Opaque; null on the last page. */
   nextCursor: string | null
 }

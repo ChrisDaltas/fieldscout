@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { NFL_TEAMS } from '@/lib/nfl-teams'
 
-import { clipPlaysHere, HIGHLIGHT_CHANNELS, shortsPlaylistId } from './channels'
+import { clipPlaysHere, HIGHLIGHT_CHANNELS, longVideosPlaylistId, shortsPlaylistId } from './channels'
+import { COLLEGE_CHANNELS } from './college-channels'
 
 describe('HIGHLIGHT_CHANNELS', () => {
   it('is the NFL, NFL Network and all 32 teams, each with its own channel', () => {
@@ -35,5 +36,27 @@ describe('HIGHLIGHT_CHANNELS', () => {
   it('a Short plays here unless the NFL, the Seahawks or the 49ers posted it; longer videos never do', () => {
     expect(HIGHLIGHT_CHANNELS.filter((c) => !clipPlaysHere(c.key, true)).map((c) => c.key).sort()).toEqual(['nfl', 'sea', 'sf'])
     expect(HIGHLIGHT_CHANNELS.some((c) => clipPlaysHere(c.key, false))).toBe(false)
+  })
+})
+
+describe('COLLEGE_CHANNELS', () => {
+  it('is 20 more channels, none of them an NFL one', () => {
+    const all = [...HIGHLIGHT_CHANNELS, ...COLLEGE_CHANNELS]
+    expect(COLLEGE_CHANNELS).toHaveLength(20)
+    expect(new Set(all.map((c) => c.key)).size).toBe(54)
+    expect(new Set(all.map((c) => c.channelId)).size).toBe(54)
+    for (const c of COLLEGE_CHANNELS) {
+      expect(c.channelId).toMatch(/^UC[\w-]{22}$/)
+      expect(c.uploadsPlaylistId).toBe(c.channelId.replace(/^UC/, 'UU'))
+      expect(longVideosPlaylistId(c.channelId)).toBe(c.channelId.replace(/^UC/, 'UULF'))
+      expect([c.kind, c.team]).toEqual(['college', null])
+    }
+  })
+
+  it('a college video plays here from every one of them, and from ten NFL teams', () => {
+    expect(COLLEGE_CHANNELS.every((c) => clipPlaysHere(c.key, false, true))).toBe(true)
+    expect(HIGHLIGHT_CHANNELS.filter((c) => clipPlaysHere(c.key, false, true)).map((c) => c.key).sort()).toEqual(
+      ['atl', 'chi', 'hou', 'ind', 'jax', 'lar', 'ne', 'nyj', 'tb', 'ten'],
+    )
   })
 })

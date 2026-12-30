@@ -5,6 +5,7 @@ import {
   buildPage,
   type ClipRow,
   finishedWeeks,
+  forCards,
   type GameRow,
   gamesInWeek,
   myPlayers,
@@ -24,6 +25,7 @@ const player = (id: string, position = 'WR', over: Partial<PlayerRow> = {}): Pla
   position,
   team: 'DEN',
   headshot_url: null,
+  experience_years: 3,
   ...over,
 })
 
@@ -39,6 +41,7 @@ function clip(id: string, over: Partial<ClipRow> = {}, featured?: PlayerRow, app
     season: 2026,
     week: 15,
     game_id: null,
+    college: false,
     source: TEAM,
     players: [
       ...(featured ? [{ focus: 'featured', player: featured }] : []),
@@ -348,5 +351,67 @@ describe('your players', () => {
     const cards = myPlayers(clips, new Set(['a', 'b', 'd', 'z']), pts({ a: 30, other: 99 }), AT)
     // a leads on this week's points though his clip is older; b and z have none, so by name.
     expect(cards.map((x) => [x.player.id, x.clip?.youtubeId])).toEqual([['a', 'a4'], ['b', 'b15'], ['z', 'z15']])
+  })
+})
+
+describe('college videos (§3b)', () => {
+  const BIG = { key: 'acc', label: 'ACC Digital Network', kind: 'college' }
+  const rookie = (id: string, over: Partial<PlayerRow> = {}) => player(id, 'WR', { experience_years: 0, ...over })
+  const tape = (id: string, over: Partial<ClipRow> = {}, featured?: PlayerRow, appears: PlayerRow[] = []) =>
+    clip(id, { title: 'P 2026 NFL Draft Tape', season: null, week: null, college: true, source: BIG, ...over }, featured, appears)
+  const r = rookie('r')
+  const card = (clips: ClipRow[], who = r) => playerCard(who, forCards(clips, 'videos'), pts({ r: 20 }), AT)
+
+  it('fill a rookie’s card only when he has no video this season', () => {
+    const c = card([tape('c', {}, r)])
+    expect(c).toMatchObject({ clip: { youtubeId: 'c', college: true, playsHere: true, week: null, featured: { points: null } }, player: { points: 20 } })
+    const both = card([tape('c', {}, r), clip('w2', { week: 2 }, r)])
+    expect([both.clip?.youtubeId, both.clip?.college, ids(both.more)]).toEqual(['w2', false, ['c']])
+    // An NFL video with no usable week is not one he can show.
+    expect(card([tape('c', {}, r), clip('undated', { week: null }, r)]).clip?.youtubeId).toBe('c')
+  })
+
+  it('about him alone, then plays here, then a season over one game, then the newest', () => {
+    const shared = tape('shared', at(24), undefined, [r, rookie('x')])
+    const refused = tape('refused', { ...at(23), source: { key: 'min', label: 'Vikings', kind: 'team' } }, r)
+    const oneGame = tape('game', { ...at(22), title: 'P Highlights vs. UCLA' }, r)
+    const older = tape('older', at(1), r)
+    const newer = tape('newer', at(2), r)
+    const all = [shared, refused, oneGame, older, newer]
+    expect(ids(card(all).more)).toEqual(['newer', 'older', 'game', 'shared'])
+    const best = (...without: ClipRow[]) => card(all.filter((c) => !without.includes(c))).clip?.youtubeId
+    expect([best(), best(newer, older), best(newer, older, oneGame), best(newer, older, oneGame, refused)]).toEqual(['newer', 'game', 'refused', 'shared'])
+  })
+
+  it('come after his NFL clips in what the card rolls through', () => {
+    const here = { ...at(1), source: { ...TEAM, key: 'hou' } }
+    const c = playerCard(r, [tape('c', at(20), r), clip('nfl', { ...HERE, ...here }, r)], new Map(), AT)
+    expect(ids(c.more)).toEqual(['nfl', 'c'])
+  })
+
+  it('never reach a player who is not a rookie, or whose years are unknown', () => {
+    for (const experience_years of [1, null]) {
+      const vet = player('v', 'WR', { experience_years })
+      const clips = [tape('c', {}, vet), tape('pair', {}, undefined, [vet, r])]
+      expect(card(clips, vet)).toMatchObject({ clip: null, more: [] })
+      expect(ids(card(clips).more)).toEqual(['pair'])
+      expect(myPlayers(forCards(clips, 'videos'), new Set(['v']), new Map(), AT)).toEqual([])
+    }
+  })
+
+  it('list a rookie in Your players and Waiver on the Videos side only', () => {
+    const clips = [tape('c', {}, r)]
+    const answer = page({ scored: [{ player: r, points: 9 }], playerClips: clips, adds: [{ player_id: 'r', adds: 5, rank: 1 }] })
+    expect(answer.videos.waiver.map((w) => [w.player.id, w.clip?.youtubeId])).toEqual([['r', 'c']])
+    expect(answer.videos.playersOfTheWeek.WR[0]?.clip?.youtubeId).toBe('c')
+    expect([answer.reels.waiver, answer.reels.playersOfTheWeek.WR[0]?.clip]).toEqual([[], null])
+    expect(myPlayers(forCards(clips, 'videos'), new Set(['r']), new Map(), AT)).toHaveLength(1)
+    expect(myPlayers(forCards(clips, 'reels'), new Set(['r']), new Map(), AT)).toEqual([])
+  })
+
+  it('are in no other row, whatever is handed in', () => {
+    const c = tape('c', { title: 'Best plays', game_id: 'g' }, r)
+    const { videos, reels } = page({ games: [game('g', 15)], clips: [c], newest: [c] })
+    expect([videos.newest, videos.bestPlays, videos.games[0]?.clips, reels.newest, reels.quickClips]).toEqual([[], [], [], [], []])
   })
 })

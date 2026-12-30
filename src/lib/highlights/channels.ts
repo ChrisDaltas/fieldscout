@@ -10,12 +10,13 @@ export interface HighlightChannel {
   /** Stable key for storage: 'nfl', 'nfl-network' or the lower-case team
    *  abbreviation. */
   key: string
-  /** 'network': only its Shorts are read; the rest is studio talk. */
-  kind: 'nfl' | 'network' | 'team'
+  /** 'network': only its Shorts are read; the rest is studio talk. 'college':
+   *  `college-channels.ts`; the weekly run never reads those. */
+  kind: 'nfl' | 'network' | 'team' | 'college'
   channelId: string
   /** Every upload, newest first: the channel id with UC replaced by UU. */
   uploadsPlaylistId: string
-  /** Team abbreviation (`src/lib/nfl-teams.ts`); null = the NFL's and NFL Network's. */
+  /** Team abbreviation (`src/lib/nfl-teams.ts`); null = nobody's. */
   team: string | null
   /** Shown as the clip's source. */
   label: string
@@ -67,7 +68,16 @@ export const HIGHLIGHT_CHANNELS: readonly HighlightChannel[] = [
  *  tasks-highlights §2). Longer videos are treated as refused everywhere. */
 const SHORTS_REFUSED: ReadonlySet<string> = new Set(['nfl', 'sea', 'sf'])
 
-export function clipPlaysHere(sourceKey: string, isShort: boolean): boolean {
+/** NFL teams whose college videos play here. Measured on fieldscout.gg,
+ *  2026-12-30 (tasks-highlights §3b): these ten played; LAC, MIN, NO, NYG and
+ *  SEA were refused; the rest had none to try, so they count as refused. */
+const COLLEGE_PLAYS_FROM: ReadonlySet<string> = new Set(['atl', 'chi', 'hou', 'ind', 'jax', 'lar', 'ne', 'nyj', 'tb', 'ten'])
+const NFL_KEYS: ReadonlySet<string> = new Set(HIGHLIGHT_CHANNELS.map((c) => c.key))
+
+/** Whether a clip plays inside FieldScout. A college video does from every
+ *  college, conference and broadcaster channel (109 of 109 the same day). */
+export function clipPlaysHere(sourceKey: string, isShort: boolean, college = false): boolean {
+  if (college) return !NFL_KEYS.has(sourceKey) || COLLEGE_PLAYS_FROM.has(sourceKey)
   return isShort && !SHORTS_REFUSED.has(sourceKey)
 }
 
@@ -76,4 +86,9 @@ export function clipPlaysHere(sourceKey: string, isShort: boolean): boolean {
  *  ordinary videos under a minute long. */
 export function shortsPlaylistId(channelId: string): string {
   return `UUSH${channelId.slice(2)}`
+}
+
+/** The channel's longer videos only, so a Short can never be among them. */
+export function longVideosPlaylistId(channelId: string): string {
+  return `UULF${channelId.slice(2)}`
 }

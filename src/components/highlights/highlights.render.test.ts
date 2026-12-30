@@ -40,11 +40,12 @@ vi.mock('@/hooks/use-highlights', async (orig) => ({
 
 import HighlightsPage from '@/app/app/(shell)/highlights/page'
 import { MHighlightsSearchPanel } from '@/components/mobile/highlights/m-highlights-search'
+import { PlayerHighlightsSection } from '@/components/players/player-highlights-section'
 import { mobileSearchKeys } from '@/hooks/use-mobile-search'
 import type { HighlightsList } from '@/lib/highlights/types'
 
 import { ClipThumb } from './clip-thumb'
-import { CROWD_SHORT, EMPTY_PAGE, MINE, MIXED_LIST, NABERS_LIST, NABERS_SHORT, PAGE, PATRIOTS_LIST, TEAM_BEST } from './highlights.fixtures'
+import { COLLEGE_CLIP, COLLEGE_LIST, CROWD_SHORT, EMPTY_PAGE, MINE, MIXED_LIST, NABERS_LIST, NABERS_SHORT, PAGE, PATRIOTS_LIST, ROOKIE, TEAM_BEST } from './highlights.fixtures'
 
 const READ = { data: undefined, isError: false, isPending: false, isFetching: false, error: null, refetch: () => {} }
 const pagedSide = (list: HighlightsList) => ({
@@ -159,6 +160,13 @@ describe.each(['desktop', 'mobile'] as const)('the page on %s', (mode) => {
     }
   })
 
+  it('a rookie’s card with a college video: labelled College, beside this week’s points', () => {
+    h.mine = { ...READ, data: { ...MINE, videos: [{ player: ROOKIE, clip: COLLEGE_CLIP, more: [COLLEGE_CLIP] }] } }
+    const mine = row(page(mode), 'mine')
+    for (const text of ['RB · TEN · College', '12.6 pts', 'Big Ten Football', 'aria-label="Play Theo Marsh 2025 Season Highlights, Theo Marsh, College"']) expect(mine).toContain(text)
+    expect(mine).not.toMatch(/youtube\.com|Wk /)
+  })
+
   it('a waiver pickup says how often he was added', () => {
     expect(row(page(mode), 'waiver')).toContain(mode === 'desktop' ? 'Added 41,250 times' : 'Added 41K times')
   })
@@ -240,6 +248,37 @@ describe.each(['desktop', 'mobile'] as const)('the list views on %s', (mode) => 
     expect(html).not.toMatch(/More on YouTube|\?player=/)
   })
 
+  it('a rookie’s College group sits between them, in video cards, with nothing more to load', () => {
+    const { college } = COLLEGE_LIST.videos
+    h.clips = paged({ ...MIXED_LIST.videos, college, nextCursor: 'v2' }, MIXED_LIST.reels)
+    const html = page(mode, 'player=p-rookie')
+    expect([...html.matchAll(/data-highlights-group="(\w+)"/g)].map((m) => m[1])).toEqual(['videos', 'college', 'reels'])
+    const his = html.split('data-highlights-group=')[2]!
+    expect(his).toMatch(/>College<\/h3>/)
+    expect([...sides(his)]).toEqual(['videos'])
+    expect(his).toMatch(/<button[^>]*aria-label="Play Theo Marsh 2025 Season Highlights, Theo Marsh, College"/)
+    expect(his).toMatch(/<a [^>]*href="https:\/\/www\.youtube\.com\/watch\?v=fixture-c2"/)
+    expect(his.replace(/<[^>]*>/g, '')).toContain('Theo Marsh · TEN · College')
+    expect(his).not.toMatch(/ pts|Load more/)
+    // The videos above it wait for a tap.
+    expect(html.match(/Load more videos/g)).toHaveLength(1)
+  })
+
+  it('a rookie with only college videos has just that group', () => {
+    h.clips = paged(COLLEGE_LIST.videos, COLLEGE_LIST.reels)
+    const html = page(mode, 'player=p-rookie')
+    expect([...html.matchAll(/data-highlights-group="(\w+)"/g)].map((m) => m[1])).toEqual(['college'])
+    expect(html).not.toMatch(/No highlights yet|Load more/)
+  })
+
+  it('an answer the CDN kept from before College is a list without it', () => {
+    const old = { ...MIXED_LIST.videos, college: undefined }
+    h.clips = paged(old as unknown as HighlightsList, MIXED_LIST.reels)
+    const html = page(mode, 'player=p-nabers')
+    expect(html).not.toContain('>College</h3>')
+    expect(html.match(/data-clip-card=/g)).toHaveLength(4)
+  })
+
   it('a group with nothing in it has no heading', () => {
     h.clips = paged({ ...PATRIOTS_LIST, clips: [] }, { ...PATRIOTS_LIST, clips: [CROWD_SHORT] })
     const reels = page(mode, 'team=NYG')
@@ -301,6 +340,14 @@ describe.each(['desktop', 'mobile'] as const)('the list views on %s', (mode) => 
     expect(reels).toContain('Couldn’t load reels.')
     expect(reels).toMatch(/Retry|Try again/)
   })
+})
+
+it('the player pop-up has a College row between Videos and Reels', () => {
+  const read = paged({ ...MIXED_LIST.videos, college: COLLEGE_LIST.videos.college }, MIXED_LIST.reels) as unknown as Parameters<typeof PlayerHighlightsSection>[0]['read']
+  const html = renderToStaticMarkup(createElement(PlayerHighlightsSection, { playerId: 'p-rookie', read }))
+  expect(rowKeys(html)).toEqual(['player-videos', 'player-college', 'player-reels'])
+  expect(row(html, 'player-college')).toContain('>College</h2>')
+  expect(row(html, 'player-college').match(/w-\[230px\]/g)).toHaveLength(2)
 })
 
 describe('the thumbnail', () => {

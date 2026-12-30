@@ -64,12 +64,15 @@ export function createClipRoll({
   start,
   host,
   onChange,
+  controls = false,
   mount = mountClipPlayer,
 }: {
   clips: readonly Pick<HighlightClip, 'youtubeId'>[]
   start: number
   host: HTMLElement
   onChange: (state: RollState) => void
+  /** YouTube's own seek bar, for a list of longer videos. */
+  controls?: boolean
   mount?: MountClipPlayer
 }): ClipRoll {
   let state = initialRoll(start, clips.length)
@@ -123,7 +126,7 @@ export function createClipRoll({
   const release = claimPlayback(() => player?.pause())
   player = mount(
     host,
-    { videoId: clips[start]!.youtubeId, muted: state.muted },
+    { videoId: clips[start]!.youtubeId, muted: state.muted, controls },
     {
       onMounted: () => {
         mounted = true

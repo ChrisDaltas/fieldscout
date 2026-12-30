@@ -28,6 +28,8 @@ import {
 } from './highlights-ops'
 import {
   CARDS_CLIP,
+  COLLEGE_CLIP,
+  COLLEGE_CLIP_YT,
   CROWD_SHORT,
   EMPTY_PAGE,
   GAME_CLIP,
@@ -37,6 +39,7 @@ import {
   NABERS_SHORT,
   NABERS_SHORT_2,
   PAGE,
+  ROOKIE,
 } from './highlights.fixtures'
 
 describe('playerCardLine', () => {
@@ -45,6 +48,9 @@ describe('playerCardLine', () => {
     const at = (week: number | null) => playerCardLine({ player, clip: { ...NABERS_SHORT, week }, more: [] }, 15)
     expect([at(15), at(13), at(null)]).toEqual(['WR · NYG', 'WR · NYG · Wk 13 clip', 'WR · NYG'])
     expect(playerCardLine({ player, clip: null, more: [] }, 15)).toBe('WR · NYG')
+  })
+  it('says College where an older clip shows its week', () => {
+    for (const week of [15, null]) expect(playerCardLine({ player: ROOKIE, clip: COLLEGE_CLIP, more: [] }, week)).toBe('RB · TEN · College')
   })
 })
 
@@ -93,7 +99,7 @@ describe('the side in the address', () => {
 })
 
 describe('a list’s groups', () => {
-  type Read = { data?: { pages: { clips: HighlightClip[] }[] }; isError: boolean }
+  type Read = { data?: { pages: { clips: HighlightClip[]; college?: HighlightClip[] }[] }; isError: boolean }
   const some = (...clips: HighlightClip[]): Read => ({ data: { pages: [{ clips }] }, isError: false })
   const failed: Read = { isError: true }
   const loading: Read = { isError: false }
@@ -105,6 +111,19 @@ describe('a list’s groups', () => {
     ])
     expect(clipGroups({ videos: some(HERO), reels: some() }).map((g) => g.side)).toEqual(['videos'])
     expect(clipGroups({ videos: some(), reels: some(CROWD_SHORT) }).map((g) => g.side)).toEqual(['reels'])
+  })
+  it('has College between them, all of it there at once, only when he has some', () => {
+    const videos = (clips: HighlightClip[], college?: HighlightClip[]): Read => ({ data: { pages: [{ clips, college }, { clips: [], college: [] }] }, isError: false })
+    const his = [COLLEGE_CLIP, COLLEGE_CLIP_YT]
+    expect(clipGroups({ videos: videos([NABERS_CLIP], his), reels: some(NABERS_SHORT) }).map((g) => [g.title, g.side, g.read === null])).toEqual([
+      ['Videos', 'videos', false],
+      ['College', 'videos', true],
+      ['Reels', 'reels', false],
+    ])
+    expect(clipGroups({ videos: videos([], his), reels: some() }).map((g) => [g.group, g.clips])).toEqual([['college', his]])
+    // An empty one, and an answer the CDN kept from before the field existed.
+    for (const none of [[], undefined]) expect(clipGroups({ videos: videos([HERO], none), reels: some() }).map((g) => g.group)).toEqual(['videos'])
+    expect(clipGroups({ videos: failed, reels: some(CROWD_SHORT) }).map((g) => g.group)).toEqual(['videos', 'reels'])
   })
   it('a side that failed keeps its place; the list fails only when both do, and waits for both', () => {
     expect(clipGroups({ videos: some(HERO), reels: failed }).map((g) => [g.side, g.clips.length])).toEqual([['videos', 1], ['reels', 0]])
@@ -174,6 +193,14 @@ describe('wording', () => {
     expect(clipContext(GAME_CLIP)).toBe('Wk 15')
     expect(clipContext({ featured: null, week: null })).toBeNull()
     expect(clipLinkLabel(HENRY_CLIP)).toBe('GAME WINNING TD BY HUNTER HENRY!!, Hunter Henry, Week 15, NFL, opens on YouTube')
+  })
+
+  it('a college video says so where a week would be, and has no points', () => {
+    expect(clipContext(COLLEGE_CLIP)).toBe('TEN · College')
+    expect(clipContext({ ...COLLEGE_CLIP, featured: null })).toBe('College')
+    expect(clipPlayLabel(COLLEGE_CLIP)).toBe('Play Theo Marsh 2025 Season Highlights, Theo Marsh, College')
+    expect(clipLinkLabel(COLLEGE_CLIP_YT)).toBe('Theo Marsh College Highlights, Theo Marsh, College, New York Giants, opens on YouTube')
+    expect(pointsLabel(COLLEGE_CLIP.featured?.points)).toBeNull()
   })
 
   it('drops the hashtags a Short’s title ends in, and nothing else', () => {

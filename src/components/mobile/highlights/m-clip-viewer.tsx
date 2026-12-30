@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 
 import type { ViewerList } from '@/components/highlights/clip-viewer-context'
-import { clipTitle, playerHighlightsHref, pointsLabel } from '@/components/highlights/highlights-ops'
+import { clipTitle, clipWhen, playerHighlightsHref, pointsLabel } from '@/components/highlights/highlights-ops'
 import { returnFocus } from '@/components/highlights/hover-play'
 import { SoundButton } from '@/components/highlights/sound-button'
 import { useClipRoll } from '@/components/highlights/use-clip-roll'
@@ -171,7 +171,7 @@ function About({
   const player = clip.featured
   // Opened from his own profile: it is right underneath, clips and all.
   const here = usePlayerModalStore((s) => s.target?.playerId === player?.id)
-  const week = clip.week === null ? null : `Wk ${clip.week}`
+  const when = clipWhen(clip)
   const points = pointsLabel(clip.featured?.points)
   const openProfile = () => {
     onClose()
@@ -183,7 +183,7 @@ function About({
         <div className="pl-1">
           <p className="truncate text-[17px] font-bold leading-5 tracking-[-0.02em]">{player.name}</p>
           <p className="truncate text-[12px] font-medium leading-4 text-white/70">
-            {[posLabel(player.position), player.team, week, points].filter(Boolean).join(' · ')}
+            {[posLabel(player.position), player.team, when, points].filter(Boolean).join(' · ')}
           </p>
         </div>
       )}
@@ -206,7 +206,7 @@ function About({
                 <MIcon name="chevronRight" size={11} stroke={2.2} className="flex-none text-white/70" />
               </span>
               <span className="flex whitespace-pre text-[12px] font-medium leading-4 text-white/70">
-                <span className="truncate">{[posLabel(player.position), player.team, week].filter(Boolean).join(' · ')}</span>
+                <span className="truncate">{[posLabel(player.position), player.team, when].filter(Boolean).join(' · ')}</span>
                 {/* Never the part that is cut. */}
                 {points && <span className="flex-none" data-viewer-points>{` · ${points}`}</span>}
               </span>
@@ -235,7 +235,7 @@ function About({
           {position}
         </p>
       </div>
-      {!player && <p className="text-[12px] font-medium text-white/70">{[clip.sourceLabel, week].filter(Boolean).join(' · ')}</p>}
+      {!player && <p className="text-[12px] font-medium text-white/70">{[clip.sourceLabel, when].filter(Boolean).join(' · ')}</p>}
     </div>
   )
 }

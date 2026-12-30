@@ -1,8 +1,14 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { EMPTY_PAGE, MINE, PAGE, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
+vi.mock('@/lib/feature-flags', () => ({ featureFlags: { highlights: true } }))
 
-import { highlightClipsUrl, readHighlightClips, readHighlightsPage, readMyHighlights } from './use-highlights'
+import { COLLEGE_LIST, EMPTY_PAGE, MINE, MIXED_LIST, PAGE, PATRIOTS_LIST } from '@/components/highlights/highlights.fixtures'
+import type { HighlightsList } from '@/lib/highlights/types'
+
+import { highlightClipsUrl, highlightsKeys, readHighlightClips, readHighlightsPage, readMyHighlights, usePlayerClips } from './use-highlights'
 
 function answer(status: number, body: unknown) {
   const fetchMock = vi.fn<(url: string) => Promise<Response>>(async () => new Response(typeof body === 'string' ? body : JSON.stringify(body), { status }))
@@ -59,5 +65,21 @@ describe('the clips read', () => {
     await expect(readHighlightClips({ kind: 'player', id: 'x' }, 'videos', null)).rejects.toThrow('Unknown player')
     answer(200, { clips: null })
     await expect(readHighlightClips({ kind: 'player', id: 'x' }, 'videos', null)).rejects.toThrow('unexpected answer')
+  })
+})
+
+describe('whether a player has a Highlights tab', () => {
+  const has = (lists: Record<'videos' | 'reels', HighlightsList>) => {
+    const qc = new QueryClient()
+    for (const side of ['videos', 'reels'] as const) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p-1' }, side), { pages: [lists[side]], pageParams: [null] })
+    const Has = () => createElement('i', null, String(usePlayerClips('p-1').has))
+    return renderToStaticMarkup(createElement(QueryClientProvider, { client: qc }, createElement(Has))) === '<i>true</i>'
+  }
+  it('he does with clips, or with only college videos', () => {
+    expect([has(MIXED_LIST), has(COLLEGE_LIST)]).toEqual([true, true])
+  })
+  it('he does not with none, nor with an answer from before College', () => {
+    const old = { ...COLLEGE_LIST.videos, college: undefined }
+    expect([has({ ...COLLEGE_LIST, videos: COLLEGE_LIST.reels }), has({ ...COLLEGE_LIST, videos: old as unknown as HighlightsList })]).toEqual([false, false])
   })
 })
