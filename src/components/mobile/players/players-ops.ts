@@ -120,7 +120,7 @@ export const COLUMNS: readonly ColDef[] = [
     name: 'Projected points',
     desc: {
       league: 'FieldScout’s projected fantasy points for the week, in your league’s scoring — this week’s under Season. A past week shows “–” once its projection is out of date.',
-      research: 'Projected fantasy points for the whole season, in the scoring you picked — the live pace once games are played, the preseason projection before.',
+      research: 'Projected fantasy points for the whole season, in the scoring you picked — points so far plus his pace over the games he has left. Before his first game, the preseason projection for the games left.',
     },
   },
   {

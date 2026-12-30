@@ -24,8 +24,18 @@ export interface SeasonSchedule {
  * `players.status` values that end his projection. "Out" is left off on
  * purpose: it is a one-week tag in our feed, which has no out-for-season flag.
  * When he comes off the list his status changes and the projection resumes.
+ * The feed's roster status spells PUP and NFI out, and is what we store when
+ * it sends no injury tag.
  */
-const LONG_TERM_INJURY: ReadonlySet<string> = new Set(['ir', 'injured reserve', 'injured', 'pup', 'nfi'])
+const LONG_TERM_INJURY: ReadonlySet<string> = new Set([
+  'ir',
+  'injured reserve',
+  'injured',
+  'pup',
+  'physically unable to perform',
+  'nfi',
+  'non football injury',
+])
 
 export function onLongTermInjuryList(status: string | null | undefined): boolean {
   return LONG_TERM_INJURY.has((status ?? '').trim().toLowerCase())

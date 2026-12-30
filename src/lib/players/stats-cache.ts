@@ -32,8 +32,10 @@ import type { Database } from '@/types/database'
  * stat line written is seen late: until the next stat or player write, at the
  * latest the daily roster sync, which stamps every player. Until then a player
  * of those teams with no line that week keeps one game too many; anyone with a
- * line is right already. That is small and short enough not to pay for a third
- * check on every request. An injury status is a `players` write, seen at once.
+ * line is right already. The season's first final does more: it switches every
+ * player from the preseason number to the in-season rule, so seen late, injured
+ * players keep their full forecast until that next write. Both are short enough
+ * not to pay for a third check on every request. An injury status is a `players` write, seen at once.
  *
  * WHAT MUST STAY TRUE: everything here is read with the public key and no
  * sign-in, never the viewer's client and never the service role, so a shared

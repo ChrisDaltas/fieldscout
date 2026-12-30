@@ -20,6 +20,8 @@ describe('games left', () => {
     ['back after missing 5', { ...LAR, playedWeeks: weeksThrough(11, 10) }, 2],
     ['no games yet', { ...LAR, playedWeeks: [] }, 2],
     ['no games and on IR', { ...LAR, status: 'IR', playedWeeks: [] }, 0],
+    ['no games and on PUP, spelled out', { ...LAR, status: 'Physically Unable to Perform', playedWeeks: [] }, 0],
+    ['no games and on NFI, spelled out', { ...LAR, status: 'Non Football Injury', playedWeeks: [] }, 0],
     ['out this week only', { ...LAR, status: 'Out', playedWeeks: weeksThrough(7) }, 2],
     ['no team', { team: null, status: 'Active', playedWeeks: [1] }, 0],
     ['a team that is not on the schedule', { team: 'XXX', status: 'Active', playedWeeks: [1] }, null],
@@ -56,7 +58,19 @@ describe('games left', () => {
 })
 
 describe('the long-term injury list', () => {
-  it.each(['IR', 'ir', ' IR ', 'Injured Reserve', 'injured', 'Injured', 'PUP', 'pup', 'NFI'])('%j is on it', (status) => {
+  it.each([
+    'IR',
+    'ir',
+    ' IR ',
+    'Injured Reserve',
+    'injured',
+    'Injured',
+    'PUP',
+    'pup',
+    'Physically Unable to Perform',
+    'NFI',
+    'Non Football Injury',
+  ])('%j is on it', (status) => {
     expect(onLongTermInjuryList(status)).toBe(true)
   })
   it.each(['Out', 'Doubtful', 'Questionable', 'Sus', 'Suspended', 'NA', 'Active', '', null, undefined])('%j is not', (status) => {

@@ -154,7 +154,9 @@ export function framePts(frame: FrameTotals, scoring: ListScoring | undefined): 
 /**
  * The projection in a non-PPR scoring, by the rule the server uses for PPR
  * (`season-projection.ts`). His games left are the server's answer, sent with
- * his stats; without it there is no projection, so a dash.
+ * his stats; without it there is no projection, so a dash. It is a separate read
+ * from the points, so a game that lands between the two can be counted twice or
+ * not at all until the older one refetches.
  */
 export function projectionIn(
   entry: ListPlayerWithPlayer,
