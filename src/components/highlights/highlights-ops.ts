@@ -5,15 +5,18 @@ import type {
   HighlightPlayerCard,
   HighlightRankedPlayer,
   HighlightsPage,
+  HighlightsSide,
   HighlightWaiverPlayer,
 } from '@/lib/highlights/types'
 import { getNflTeam, NFL_TEAMS, type NflTeamInfo } from '@/lib/nfl-teams'
 
 /** Row building and wording for the Highlights page, shared by the desktop and
- *  phone screens (docs/specs/tasks-highlights.md §3). Pure. */
+ *  phone screens (docs/specs/tasks-highlights.md §3, §3a). Pure. */
 
 export const HIGHLIGHTS_HREF = '/app/highlights'
 export const EMPTY_COPY = 'Highlights are added every Tuesday.'
+/** On a player's card with no video. */
+export const NO_VIDEO_COPY = 'No highlight video yet'
 export const ERROR_COPY = 'Couldn’t load highlights.'
 
 export function playerHighlightsHref(playerId: string): string {
@@ -31,6 +34,58 @@ export function highlightsTarget(params: Pick<URLSearchParams, 'get'>): Highligh
   if (player) return { kind: 'player', id: player }
   const team = getNflTeam(params.get('team')?.trim())
   return team ? { kind: 'team', abbr: team.abbr } : null
+}
+
+// ---------------------------------------------------------------------------
+// Videos and Reels
+// ---------------------------------------------------------------------------
+
+/** The page's two sides. A reel is a YouTube Short; they never mix. */
+export type SideKey = 'videos' | 'reels'
+
+export const SIDES: readonly { value: SideKey; label: string }[] = [
+  { value: 'videos', label: 'Videos' },
+  { value: 'reels', label: 'Reels' },
+]
+
+export const EMPTY_SIDE: Record<SideKey, { copy: string; other: SideKey; go: string }> = {
+  videos: { copy: 'No highlight videos yet.', other: 'reels', go: 'See reels' },
+  reels: { copy: 'No reels yet.', other: 'videos', go: 'See videos' },
+}
+
+export const sideOf = (clip: Pick<HighlightClip, 'isShort'>): SideKey => (clip.isShort ? 'reels' : 'videos')
+
+export function highlightsSide(params: Pick<URLSearchParams, 'get'>): SideKey {
+  return params.get('show') === 'reels' ? 'reels' : 'videos'
+}
+
+/** The page's address on `side`: Videos is the bare one. */
+export function sideHref(search: string, side: SideKey): string {
+  const params = new URLSearchParams(search)
+  if (side === 'reels') params.set('show', side)
+  else params.delete('show')
+  const query = params.toString()
+  return query ? `${HIGHLIGHTS_HREF}?${query}` : HIGHLIGHTS_HREF
+}
+
+interface SideRead {
+  data?: { pages: readonly { clips: HighlightClip[] }[] }
+  isError: boolean
+}
+
+/** A list's clips under their headings. A side with none is left out; one that
+ *  didn't load stays, with no clips, to say so. */
+export function clipGroups<R extends SideRead>(read: Record<SideKey, R>): { side: SideKey; title: string; read: R; clips: HighlightClip[] }[] {
+  return SIDES.map(({ value, label }) => ({ side: value, title: label, read: read[value], clips: pagedClips(read[value].data?.pages ?? []) })).filter(
+    (g) => g.clips.length > 0 || (!g.read.data && g.read.isError),
+  )
+}
+
+/** Both sides at once, so that reels never move down under a finger. */
+export function clipsState(read: Record<SideKey, SideRead>): 'loading' | 'failed' | 'ready' {
+  const sides = [read.videos, read.reels]
+  if (sides.some((r) => !r.data && !r.isError)) return 'loading'
+  return sides.some((r) => r.data) ? 'ready' : 'failed'
 }
 
 // ---------------------------------------------------------------------------
@@ -56,12 +111,13 @@ const RANKED: readonly Omit<RankedGroup, 'players'>[] = [
   { position: 'WR', title: 'Wide receivers' },
 ]
 
-/** §3's order. A row with nothing in it is left out; Teams is always there.
+/** One side's rows in §3a's order. A row with nothing in it is left out; Teams is always there.
  *  `mine` only marks the place of "Your players", which loads on its own. */
-export function pageRows(page: HighlightsPage): PageRow[] {
+export function pageRows(page: HighlightsPage, side: SideKey): PageRow[] {
+  const { playersOfTheWeek, waiver, games, newest } = page[side]
   const clips = (key: string, title: string, list: HighlightClip[], note: string | null = null): PageRow[] =>
     list.length > 0 ? [{ kind: 'clips', key, title, note, clips: list }] : []
-  const groups = RANKED.map((r) => ({ ...r, players: page.playersOfTheWeek[r.position] })).filter((g) => g.players.length > 0)
+  const groups = RANKED.map((r) => ({ ...r, players: playersOfTheWeek[r.position] })).filter((g) => g.players.length > 0)
   return [
     ...(groups.length > 0
       ? [
@@ -76,45 +132,32 @@ export function pageRows(page: HighlightsPage): PageRow[] {
         ]
       : []),
     { kind: 'mine', key: 'mine' },
-    ...(page.waiver.length > 0
-      ? [{ kind: 'waiver', key: 'waiver', title: 'Waiver wire pickups', week: page.week, players: page.waiver } as const]
+    ...(waiver.length > 0
+      ? [{ kind: 'waiver', key: 'waiver', title: 'Waiver wire pickups', week: page.week, players: waiver } as const]
       : []),
-    ...clips('quick-clips', 'Quick clips', page.quickClips).map((r) => ({ ...r, playAll: true }) as PageRow),
-    ...page.games.flatMap((g) => clips(`game-${g.gameId}`, gameTitle(g), gameClips(g), gameNote(g))),
-    ...clips('best-plays', 'Best plays', page.bestPlays),
+    ...(side === 'reels' ? clips('quick-clips', 'Quick clips', page.reels.quickClips).map((r) => ({ ...r, playAll: true }) as PageRow) : []),
+    ...games.flatMap((g) => clips(`game-${g.gameId}`, gameTitle(g), g.clips, gameNote(g))),
+    ...(side === 'videos' ? clips('best-plays', 'Best plays', page.videos.bestPlays) : []),
     { kind: 'teams', key: 'teams', title: 'Teams', teams: HIGHLIGHT_TEAMS },
-    ...clips('new', 'New this week', page.newest),
+    ...clips('new', 'New this week', newest),
   ]
 }
 
-/** The game's clips, the full game's highlights last. */
-export function gameClips(game: Pick<HighlightGame, 'clips' | 'fullGame'>): HighlightClip[] {
-  return game.fullGame ? [...game.clips, game.fullGame] : game.clips
-}
-
-/** A row's cells, in order: a clip that plays here has one to itself; beside
- *  those tall cards, YouTube's wide ones stack two to a cell. */
-export function rowCells(clips: readonly HighlightClip[]): HighlightClip[][] {
-  const mixed = clips.some((c) => c.playsHere)
-  const cells: HighlightClip[][] = []
-  for (const clip of clips) {
-    const last = cells[cells.length - 1]
-    if (mixed && !clip.playsHere && last?.length === 1 && !last[0]!.playsHere) last.push(clip)
-    else cells.push([clip])
-  }
-  return cells
+/** No clip on this side at all. */
+export function sideIsEmpty(page: HighlightsPage, key: SideKey): boolean {
+  const side: HighlightsSide = page[key]
+  return (
+    (key === 'videos' ? page.videos.bestPlays : page.reels.quickClips).length === 0 &&
+    side.newest.length === 0 &&
+    side.waiver.length === 0 &&
+    side.games.every((g) => g.clips.length === 0) &&
+    RANKED.every((r) => side.playersOfTheWeek[r.position].every((p) => p.clip === null))
+  )
 }
 
 /** Nothing has been indexed: no clip anywhere. */
 export function pageIsEmpty(page: HighlightsPage): boolean {
-  return (
-    page.quickClips.length === 0 &&
-    page.bestPlays.length === 0 &&
-    page.newest.length === 0 &&
-    page.waiver.length === 0 &&
-    page.games.every((g) => gameClips(g).length === 0) &&
-    RANKED.every((r) => page.playersOfTheWeek[r.position].every((p) => p.clip === null))
-  )
+  return SIDES.every((s) => sideIsEmpty(page, s.value))
 }
 
 /** The clips the viewer can roll through, in the row's order. */
@@ -149,7 +192,7 @@ export function gameTitle(game: Pick<HighlightGame, 'awayTeam' | 'homeTeam'>): s
 
 /** "NE 31, KC 28 · Sun, Dec 20" — the day in Eastern time, as the NFL lists
  *  it. A missing score or a bad date is left out. */
-export function gameNote(game: Omit<HighlightGame, 'clips' | 'fullGame' | 'gameId'>): string | null {
+export function gameNote(game: Omit<HighlightGame, 'clips' | 'gameId'>): string | null {
   const at = new Date(game.kickoffAt)
   const day = Number.isNaN(at.getTime())
     ? null
@@ -192,7 +235,7 @@ export function clipContext(clip: Pick<HighlightClip, 'featured' | 'week'>): str
   return joined([clip.featured?.team, clip.week === null ? null : `Wk ${clip.week}`])
 }
 
-/** A Short's title without the run of hashtags it ends in. */
+/** A title without the run of hashtags it ends in. */
 export function clipTitle(title: string): string {
   return title.replace(/(?:\s*#[\p{L}_][^\s#]*)+\s*$/u, '').trim() || title
 }
@@ -211,7 +254,7 @@ export function pointsLabel(points: number | null | undefined): string | null {
  *  link goes. */
 export function clipLinkLabel(clip: HighlightClip): string {
   return [
-    clip.title,
+    clipTitle(clip.title),
     clip.featured?.name,
     clip.week === null ? null : `Week ${clip.week}`,
     clip.sourceLabel,

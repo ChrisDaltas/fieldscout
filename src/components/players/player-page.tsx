@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { clipsState } from '@/components/highlights/highlights-ops'
 import { usePlayerClips } from '@/hooks/use-highlights'
 import { playerInHand } from '@/hooks/use-player-pool'
 import { type PlayerStatsResponse, usePlayerStats } from '@/hooks/use-player-stats'
@@ -159,16 +160,16 @@ function Loaded({
   const scored = useScoredStats(player.id, leagueId, { guest })
   const clips = usePlayerClips(player.id)
   const { wanted, show } = useTab(initialTab, leagueId)
-  const clipsState: ClipsState = !featureFlags.highlights
+  const clipsTab: ClipsState = !featureFlags.highlights
     ? 'none'
     : clips.has
       ? 'some'
-      : clips.read.isError
+      : clips.read.videos.isError || clips.read.reels.isError
         ? 'failed'
-        : clips.read.isPending
+        : clipsState(clips.read) === 'loading'
           ? 'loading'
           : 'none'
-  const tabs = playerTabs({ guest, clips: clipsState, wanted })
+  const tabs = playerTabs({ guest, clips: clipsTab, wanted })
   const open = openTab(wanted, tabs)
   const tab = { data, scored, guest }
   const tabRow = useRef<HTMLDivElement>(null)

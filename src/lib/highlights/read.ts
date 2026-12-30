@@ -8,11 +8,12 @@
  * the inner join on `source` drops its clips. So never hand these functions a
  * service-role client.
  *
- * QUERIES. The page: 9 for a normal week (newest clips, the latest season with
- * clips, that season's and the one before's games, the latest finished week
- * with clips, that week's clips, its stat lines, the waiver adds, the shown
- * players' other clips, their points in those weeks), plus one per 1,000 rows
- * or 200 players beyond the first. A list page: 6 for a player, 3 for a team.
+ * QUERIES. The page: 10 for a normal week (the newest videos and the newest
+ * reels, the latest season with clips, that season's and the one before's
+ * games, the latest finished week with clips, that week's clips, its stat
+ * lines, the waiver adds, the shown players' clips, their points in those
+ * weeks), plus one per 1,000 rows or 200 players beyond the first. A list page:
+ * 3 for a player, 2 for a team.
  *
  * A failed read throws `HighlightsReadError`; nothing here turns one into an
  * empty answer.
@@ -26,24 +27,21 @@ import { type PageResponse, pageAll } from '@/lib/supabase/page-all'
 import { isMissingSchemaObject, type PostgrestErrorLike } from '@/lib/supabase/postgrest-errors'
 import type { Database } from '@/types/database'
 
+import { type ClipCursor, listPage } from './list-ops'
 import {
   buildPage,
-  type ClipCursor,
   type ClipRow,
-  encodeCursor,
   finishedWeeks,
   type GameRow,
   gamesInWeek,
-  LIST_PAGE_SIZE,
-  LIST_PARTS,
-  type ListPart,
   type PlayerRow,
-  PLAYS_HERE_SOURCES,
   pointsKey,
   type PointsMap,
   ROW_CAP,
   type ScoredPlayer,
   type SeasonWeek,
+  type Side,
+  sideClips,
   subjectsOf,
   toClip,
   topFive,
@@ -110,10 +108,16 @@ function rowsOf<T>(where: string, { data, error }: Rows<T>): T[] {
 }
 
 export async function pagedRows<T>(where: string, build: (from: number, to: number) => PageResponse<T>): Promise<T[]> {
+  // `pageAll` throws the message alone; the code says when a table is missing.
+  let failed: PostgrestErrorLike | null = null
   try {
-    return await pageAll(build)
+    return await pageAll(async (from, to) => {
+      const page = await build(from, to)
+      failed = page.error
+      return page
+    })
   } catch (error) {
-    throw readFailed(where, { message: error instanceof Error ? error.message : String(error) })
+    throw readFailed(where, failed ?? { message: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -215,15 +219,19 @@ async function latestWeekWithClips(supabase: Supabase, weeks: readonly SeasonWee
   return row && row.season !== null && row.week !== null ? { season: row.season, week: row.week } : null
 }
 
-async function readNewest(supabase: Supabase, season: number | undefined): Promise<ClipRow[]> {
-  const query = supabase.from('videos').select(CLIP_COLUMNS)
+/** How many of a side's newest to read for a row of 20: its rows leave some
+ *  out by title, which the database cannot do. */
+const NEWEST_READ = 120
+
+async function readNewest(supabase: Supabase, season: number | undefined, isShort: boolean): Promise<ClipRow[]> {
+  const query = supabase.from('videos').select(CLIP_COLUMNS).eq('is_short', isShort)
   const scoped = season === undefined ? query : query.eq('season', season)
   return rowsOf(
     'videos: newest',
     (await scoped
       .order('published_at', { ascending: false })
       .order('youtube_id', { ascending: false })
-      .limit(ROW_CAP)) as unknown as Rows<ClipRow>,
+      .limit(NEWEST_READ)) as unknown as Rows<ClipRow>,
   )
 }
 
@@ -275,7 +283,7 @@ async function readWeekClips(supabase: Supabase, at: SeasonWeek): Promise<ClipRo
   )
 }
 
-/** Every clip of these players that plays here, that season. */
+/** Every clip of these players that a row may show, that season. */
 export async function readPlayerClips(supabase: Supabase, season: number, playerIds: readonly string[]): Promise<ClipRow[]> {
   const parts = await Promise.all(
     chunked(playerIds).map((ids) =>
@@ -287,15 +295,14 @@ export async function readPlayerClips(supabase: Supabase, season: number, player
             .select(`${CLIP_COLUMNS}, match:video_players!inner(player_id)`, { count: 'exact' })
             .in('match.player_id', ids)
             .eq('season', season)
-            .eq('is_short', true)
-            .in('source_key', PLAYS_HERE_SOURCES)
             .order('published_at', { ascending: false })
             .order('youtube_id', { ascending: false })
             .range(from, to) as unknown as PageResponse<ClipRow>,
       ),
     ),
   )
-  return parts.flat()
+  const clips = parts.flat()
+  return [...sideClips(clips, 'videos'), ...sideClips(clips, 'reels')]
 }
 
 /** The latest stored week's most-added players. The table came after the
@@ -332,7 +339,12 @@ export async function readCurrentWeek(supabase: Supabase, options: PageOptions):
 }
 
 export async function loadPage(supabase: Supabase, options: PageOptions = {}): Promise<HighlightsPage> {
-  const [newest, { at, season, games }] = await Promise.all([readNewest(supabase, options.season), readCurrentWeek(supabase, options)])
+  const [newVideos, newReels, { at, season, games }] = await Promise.all([
+    readNewest(supabase, options.season, false),
+    readNewest(supabase, options.season, true),
+    readCurrentWeek(supabase, options),
+  ])
+  const newest = [...sideClips(newVideos, 'videos').slice(0, ROW_CAP), ...sideClips(newReels, 'reels').slice(0, ROW_CAP)]
   if (!at) {
     const points = await readPoints(supabase, needsOf(newest))
     return buildPage({ season, week: null, games, clips: [], scored: [], adds: [], playerClips: [], newest, points })
@@ -353,56 +365,21 @@ export async function loadPage(supabase: Supabase, options: PageOptions = {}): P
 }
 
 // ---------------------------------------------------------------------------
-// One player's or one team's clips
+// One player's or one team's clips, a side at a time
 // ---------------------------------------------------------------------------
 
 export type ListTarget = { kind: 'player'; id: string } | { kind: 'team'; abbr: string }
 
-/** One part of the list, newest first, after `after`. One clip more than a
- *  page tells us whether another page exists. */
-async function readPart(
-  supabase: Supabase,
-  target: ListTarget,
-  part: ListPart,
-  after: ClipCursor | null,
-): Promise<ClipRow[]> {
-  const match = target.kind === 'player' ? 'match:video_players!inner(player_id, focus)' : 'match:video_teams!inner(nfl_team)'
-  let query = supabase.from('videos').select(`${CLIP_COLUMNS}, ${match}`)
-  query =
-    target.kind === 'player'
-      ? query.eq('match.player_id', target.id).eq('match.focus', part.endsWith('featured') ? 'featured' : 'appears')
-      : query.eq('match.nfl_team', target.abbr)
-  query = part.startsWith('here')
-    ? query.eq('is_short', true).in('source_key', PLAYS_HERE_SOURCES)
-    : query.or(`is_short.eq.false,source_key.not.in.(${PLAYS_HERE_SOURCES.join(',')})`)
-  if (after) query = query.or(`published_at.lt."${after.at}",and(published_at.eq."${after.at}",youtube_id.lt."${after.id}")`)
-  return rowsOf(
-    `videos: ${target.kind} list`,
-    (await query
+/** All his or their clips on one side: at most a couple of hundred a season. */
+async function readTargetClips(supabase: Supabase, target: ListTarget, side: Side): Promise<ClipRow[]> {
+  const match = target.kind === 'player' ? 'match:video_players!inner(player_id)' : 'match:video_teams!inner(nfl_team)'
+  return pagedRows<ClipRow>(`videos: ${target.kind} list`, (from, to) => {
+    const query = supabase.from('videos').select(`${CLIP_COLUMNS}, ${match}`, { count: 'exact' }).eq('is_short', side === 'reels')
+    return (target.kind === 'player' ? query.eq('match.player_id', target.id) : query.eq('match.nfl_team', target.abbr))
       .order('published_at', { ascending: false })
       .order('youtube_id', { ascending: false })
-      .limit(LIST_PAGE_SIZE + 1)) as unknown as Rows<ClipRow>,
-  )
-}
-
-async function readPage(supabase: Supabase, target: ListTarget, cursor: ClipCursor | null) {
-  const parts: readonly ListPart[] = LIST_PARTS[target.kind]
-  const left = parts.slice(cursor ? parts.indexOf(cursor.part) : 0)
-  // Most lists are shorter than a page and need every part, so read them at once.
-  const found = (
-    await Promise.all(
-      left.map(async (part) => {
-        const rows = await readPart(supabase, target, part, cursor?.part === part ? cursor : null)
-        return rows.map((row) => ({ part, row }))
-      }),
-    )
-  ).flat()
-  const page = found.slice(0, LIST_PAGE_SIZE)
-  const last = page.at(-1)
-  return {
-    rows: page.map((p) => p.row),
-    nextCursor: last && found.length > LIST_PAGE_SIZE ? encodeCursor(last.part, last.row) : null,
-  }
+      .range(from, to) as unknown as PageResponse<ClipRow>
+  })
 }
 
 async function readPlayer(supabase: Supabase, id: string): Promise<PlayerRow> {
@@ -413,11 +390,12 @@ async function readPlayer(supabase: Supabase, id: string): Promise<PlayerRow> {
 
 /** The heading player's points are null: a list has no one week. Each clip's
  *  are from its own. */
-export async function loadList(supabase: Supabase, target: ListTarget, cursor: ClipCursor | null): Promise<HighlightsList> {
-  const [player, page] = await Promise.all([
+export async function loadList(supabase: Supabase, target: ListTarget, side: Side, cursor: ClipCursor | null): Promise<HighlightsList> {
+  const [player, clips] = await Promise.all([
     target.kind === 'player' ? readPlayer(supabase, target.id) : null,
-    readPage(supabase, target, cursor),
+    readTargetClips(supabase, target, side),
   ])
+  const page = listPage(clips, cursor)
   const points = await readPoints(supabase, needsOf(page.rows))
   return {
     player: player && toPlayer(player, null),

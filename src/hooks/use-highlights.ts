@@ -6,11 +6,12 @@ import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { useAuth } from '@/hooks/use-auth'
 import { MOBILE_SEARCH_PAGE, mobileSearchKeys } from '@/hooks/use-mobile-search'
 import { featureFlags } from '@/lib/feature-flags'
+import type { Side } from '@/lib/highlights/read-ops'
 import type { HighlightsList, HighlightsPage, MyHighlights } from '@/lib/highlights/types'
 
 /**
- * Highlights reads (docs/specs/tasks-highlights.md §3): the page, the signed-in
- * person's players, and one player's or team's clips a page at a time. A non-2xx answer throws with the
+ * Highlights reads (docs/specs/tasks-highlights.md §3a): the page, the signed-in
+ * person's players, and one player's or team's clips, each side paged on its own. A non-2xx answer throws with the
  * server's own message, and so does an answer of the wrong shape — never an
  * empty list.
  */
@@ -24,12 +25,12 @@ export const highlightsKeys = {
   all: ['highlights'] as const,
   page: () => ['highlights', 'page'] as const,
   mine: (userId: string) => ['highlights', 'mine', userId] as const,
-  clips: (target: HighlightsTarget) =>
-    ['highlights', 'clips', target.kind, target.kind === 'player' ? target.id : target.abbr] as const,
+  clips: (target: HighlightsTarget, side: Side) =>
+    ['highlights', 'clips', target.kind, target.kind === 'player' ? target.id : target.abbr, side] as const,
 }
 
-export function highlightClipsUrl(target: HighlightsTarget, cursor: string | null): string {
-  const params = new URLSearchParams(target.kind === 'player' ? { player: target.id } : { team: target.abbr })
+export function highlightClipsUrl(target: HighlightsTarget, side: Side, cursor: string | null): string {
+  const params = new URLSearchParams({ side, ...(target.kind === 'player' ? { player: target.id } : { team: target.abbr }) })
   if (cursor !== null) params.set('cursor', cursor)
   return `/api/highlights/clips?${params}`
 }
@@ -51,20 +52,23 @@ async function getJson(url: string, what: string): Promise<unknown> {
  *  that row missing. */
 export async function readHighlightsPage(): Promise<HighlightsPage> {
   const body = (await getJson('/api/highlights', 'Highlights')) as Partial<HighlightsPage> | null
-  const week = body?.playersOfTheWeek
-  const lists = [week?.QB, week?.RB, week?.WR, body?.waiver, body?.quickClips, body?.games, body?.bestPlays, body?.newest]
+  const lists = [body?.videos, body?.reels].flatMap((side) => {
+    const week = side?.playersOfTheWeek
+    return [week?.QB, week?.RB, week?.WR, side?.waiver, side?.games, side?.newest]
+  })
+  lists.push(body?.videos?.bestPlays, body?.reels?.quickClips)
   if (!lists.every(Array.isArray)) throw new Error('Highlights: unexpected answer')
   return body as HighlightsPage
 }
 
 export async function readMyHighlights(): Promise<MyHighlights> {
   const body = (await getJson('/api/highlights/mine', 'Your players’ highlights')) as MyHighlights | null
-  if (!body || !Array.isArray(body.players)) throw new Error('Your players’ highlights: unexpected answer')
+  if (!body || !Array.isArray(body.videos) || !Array.isArray(body.reels)) throw new Error('Your players’ highlights: unexpected answer')
   return body
 }
 
-export async function readHighlightClips(target: HighlightsTarget, cursor: string | null): Promise<HighlightsList> {
-  const body = (await getJson(highlightClipsUrl(target, cursor), 'Highlights')) as HighlightsList | null
+export async function readHighlightClips(target: HighlightsTarget, side: Side, cursor: string | null): Promise<HighlightsList> {
+  const body = (await getJson(highlightClipsUrl(target, side, cursor), 'Highlights')) as HighlightsList | null
   if (!body || !Array.isArray(body.clips)) throw new Error('Highlights: unexpected answer')
   return body
 }
@@ -84,24 +88,29 @@ export function useMyHighlights() {
   })
 }
 
-export function useHighlightClips(target: HighlightsTarget, enabled = true) {
+function useClipSide(target: HighlightsTarget, side: Side, enabled: boolean) {
   return useInfiniteQuery({
     enabled,
-    queryKey: highlightsKeys.clips(target),
+    queryKey: highlightsKeys.clips(target, side),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => readHighlightClips(target, pageParam),
+    queryFn: ({ pageParam }) => readHighlightClips(target, side, pageParam),
     getNextPageParam: (last: HighlightsList) => last.nextCursor ?? undefined,
     staleTime: STALE_MS,
   })
 }
 
-/** One player's clips for his player view. `has` stays false until the first
- *  page has come back with one in it, and that page is what the section then
- *  shows, so there is one request. None at all while the flag is off. */
+/** Two reads, so neither side waits for the other to be paged through. */
+export function useHighlightClips(target: HighlightsTarget, enabled = true) {
+  return { videos: useClipSide(target, 'videos', enabled), reels: useClipSide(target, 'reels', enabled) }
+}
+export type HighlightClipsRead = ReturnType<typeof useHighlightClips>
+
+/** One player's clips for his player view. `has` stays false until a side's
+ *  first page has come back with one in it. No request while the flag is off. */
 export function usePlayerClips(playerId: string) {
   const on = Boolean(featureFlags.highlights)
   const read = useHighlightClips({ kind: 'player', id: playerId }, on)
-  return { read, has: on && (read.data?.pages.some((p) => p.clips.length > 0) ?? false) }
+  return { read, has: on && [read.videos, read.reels].some((r) => r.data?.pages.some((p) => p.clips.length > 0)) }
 }
 
 /** Players for the phone's Highlights search: the full-screen search's player

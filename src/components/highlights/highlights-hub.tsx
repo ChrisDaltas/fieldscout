@@ -5,52 +5,84 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useHighlightsPage, useMyHighlights } from '@/hooks/use-highlights'
-import type { HighlightClip } from '@/lib/highlights/types'
 import type { NflTeamInfo } from '@/lib/nfl-teams'
+import { cn } from '@/lib/utils'
 
 import { ClipCard } from './clip-card'
-import { useOpenViewer } from './clip-viewer-context'
+import { useOpenViewer, useRowOpener } from './clip-viewer-context'
 import {
   addsLabel,
   EMPTY_COPY,
+  EMPTY_SIDE,
   ERROR_COPY,
   errorMessage,
   pageIsEmpty,
   pageRows,
   playableClips,
-  rowCells,
+  sideIsEmpty,
+  SIDES,
   teamFullName,
   teamHighlightsHref,
   type PageRow,
   type RankedGroup,
+  type SideKey,
 } from './highlights-ops'
 import { HighlightsError } from './highlights-notice'
-import { ClipReelCard, PlayerReelCard } from './reel-card'
+import { PlayerCard } from './player-card'
 import { ScrollRow } from './scroll-row'
 import { TeamLogo } from './team-logo'
 
-/** Five to a row at any desktop width from 1280, never under YouTube’s 200px. */
-export const REEL = 'w-[clamp(200px,calc((100%_-_48px)/5),240px)] shrink-0 snap-start'
-/** Two of these, one above the other, are as tall as one of those. */
-const WIDE = 'flex w-[clamp(236px,calc((100%_-_48px)*0.236),284px)] shrink-0 snap-start flex-col gap-3 self-start'
+/** A row's cards at any desktop width from 1280: five reels, never under
+ *  YouTube’s 200px, or four videos. */
+export const CELL: Record<SideKey, string> = {
+  reels: 'w-[clamp(200px,calc((100%_-_48px)/5),240px)] shrink-0 snap-start',
+  videos: 'w-[clamp(236px,calc((100%_-_36px)/4),300px)] shrink-0 snap-start',
+}
 
-/** The Highlights page on desktop (docs/specs/tasks-highlights.md §3). */
-export function HighlightsHubView() {
+/** The Highlights page on desktop (docs/specs/tasks-highlights.md §3a). */
+export function HighlightsHubView({ side, onSide }: { side: SideKey; onSide: (side: SideKey) => void }) {
+  return (
+    <Tabs value={side} onValueChange={(next) => onSide(next as SideKey)}>
+      <TabsList aria-label="Videos or reels" data-highlights-switch>
+        {SIDES.map((s) => (
+          <TabsTrigger key={s.value} value={s.value}>
+            {s.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {SIDES.map((s) => (
+        <TabsContent key={s.value} value={s.value} className="mt-5">
+          <Side side={s.value} onSide={onSide} />
+        </TabsContent>
+      ))}
+    </Tabs>
+  )
+}
+
+function Side({ side, onSide }: { side: SideKey; onSide: (side: SideKey) => void }) {
   const page = useHighlightsPage()
 
   if (page.data) {
-    if (pageIsEmpty(page.data)) {
+    if (sideIsEmpty(page.data, side)) {
+      const empty = EMPTY_SIDE[side]
+      const nothing = pageIsEmpty(page.data)
       return (
-        <p className="py-10 text-center text-[13px] font-medium text-n-3" data-highlights-empty>
-          {EMPTY_COPY}
-        </p>
+        <div className="flex flex-col items-center gap-3 py-10 text-center" data-highlights-empty>
+          <p className="text-[13px] font-medium text-n-3">{nothing ? EMPTY_COPY : empty.copy}</p>
+          {!nothing && (
+            <Button size="md" onClick={() => onSide(empty.other)}>
+              {empty.go}
+            </Button>
+          )}
+        </div>
       )
     }
     return (
       <div className="flex flex-col gap-8">
-        {pageRows(page.data).map((row) => (
-          <Row key={row.key} row={row} />
+        {pageRows(page.data, side).map((row) => (
+          <Row key={row.key} row={row} side={side} />
         ))}
       </div>
     )
@@ -65,38 +97,40 @@ export function HighlightsHubView() {
       />
     )
   }
-  return <HubSkeleton />
+  return <HubSkeleton side={side} />
 }
 
-function Row({ row }: { row: PageRow }) {
+function Row({ row, side }: { row: PageRow; side: SideKey }) {
   switch (row.kind) {
     case 'ranked':
-      return <PlayersOfTheWeek title={row.title} week={row.week} note={row.note} groups={row.groups} />
+      return <PlayersOfTheWeek side={side} title={row.title} week={row.week} note={row.note} groups={row.groups} />
     case 'mine':
-      return <YourPlayers />
+      return <YourPlayers side={side} />
     case 'waiver':
       return (
         <ScrollRow rowKey={row.key} title={row.title}>
           {row.players.map((card) => (
-            <li key={card.player.id} className={REEL}>
-              <PlayerReelCard card={card} week={row.week} note={addsLabel(card.adds)} />
+            <li key={card.player.id} className={CELL[side]}>
+              <PlayerCard card={card} side={side} week={row.week} note={addsLabel(card.adds)} />
             </li>
           ))}
         </ScrollRow>
       )
     case 'clips':
-      return <ClipsRow row={row} />
+      return <ClipsRow row={row} side={side} />
     case 'teams':
       return <TeamsRow title={row.title} teams={row.teams} />
   }
 }
 
 function PlayersOfTheWeek({
+  side,
   title,
   week,
   note,
   groups,
 }: {
+  side: SideKey
   title: string
   week: number | null
   note: string | null
@@ -113,8 +147,8 @@ function PlayersOfTheWeek({
       {groups.map((group) => (
         <ScrollRow key={group.position} rowKey={`week-${group.position}`} title={group.title} level={3}>
           {group.players.map((card) => (
-            <li key={card.player.id} className={REEL}>
-              <PlayerReelCard card={card} week={week} rank={card.rank} />
+            <li key={card.player.id} className={CELL[side]}>
+              <PlayerCard card={card} side={side} week={week} rank={card.rank} />
             </li>
           ))}
         </ScrollRow>
@@ -125,15 +159,15 @@ function PlayersOfTheWeek({
 
 /** Loads on its own: the page never waits for it, and there is no row until
  *  there is something in it. */
-function YourPlayers() {
+function YourPlayers({ side }: { side: SideKey }) {
   const mine = useMyHighlights()
   if (mine.data) {
-    if (mine.data.players.length === 0) return null
+    if (mine.data[side].length === 0) return null
     return (
       <ScrollRow rowKey="mine" title="Your players">
-        {mine.data.players.map((card) => (
-          <li key={card.player.id} className={REEL}>
-            <PlayerReelCard card={card} week={mine.data.week} />
+        {mine.data[side].map((card) => (
+          <li key={card.player.id} className={CELL[side]}>
+            <PlayerCard card={card} side={side} week={mine.data.week} />
           </li>
         ))}
       </ScrollRow>
@@ -150,38 +184,28 @@ function YourPlayers() {
   )
 }
 
-function ClipsRow({ row }: { row: Extract<PageRow, { kind: 'clips' }> }) {
+function ClipsRow({ row, side }: { row: Extract<PageRow, { kind: 'clips' }>; side: SideKey }) {
   const openViewer = useOpenViewer()
-  const reels = playableClips(row.clips)
-  const open = (clip: HighlightClip) => openViewer(reels, reels.indexOf(clip))
+  const here = playableClips(row.clips)
+  const opener = useRowOpener(row.clips)
   return (
     <ScrollRow
       rowKey={row.key}
       title={row.title}
       note={row.note}
       action={
-        row.playAll && reels.length > 0 ? (
-          <Button size="md" variant="dark" onClick={() => openViewer(reels, 0)}>
+        row.playAll && here.length > 0 ? (
+          <Button size="md" variant="dark" onClick={() => openViewer(here, 0)}>
             <Icon name="play" /> Play all
           </Button>
         ) : null
       }
     >
-      {rowCells(row.clips).map((cell) =>
-        cell[0]!.playsHere ? (
-          <li key={cell[0]!.youtubeId} className={REEL}>
-            <ClipReelCard clip={cell[0]!} onOpen={() => open(cell[0]!)} />
-          </li>
-        ) : (
-          <li key={cell[0]!.youtubeId} className={WIDE}>
-            {cell.map((clip) => (
-              <div key={clip.youtubeId}>
-                <ClipCard clip={clip} />
-              </div>
-            ))}
-          </li>
-        ),
-      )}
+      {row.clips.map((clip) => (
+        <li key={clip.youtubeId} className={CELL[side]}>
+          <ClipCard clip={clip} onOpen={opener(clip)} />
+        </li>
+      ))}
     </ScrollRow>
   )
 }
@@ -210,7 +234,7 @@ function TeamsRow({ title, teams }: { title: string; teams: NflTeamInfo[] }) {
   )
 }
 
-function HubSkeleton() {
+function HubSkeleton({ side }: { side: SideKey }) {
   return (
     <div className="flex flex-col gap-6" aria-busy="true" aria-label="Loading highlights" data-highlights-loading>
       <Skeleton className="h-6 w-52 rounded-md bg-surface-control" />
@@ -218,7 +242,7 @@ function HubSkeleton() {
         <div key={i}>
           <Skeleton className="mb-3 h-4 w-28 rounded-md bg-surface-control" />
           <div className="flex gap-3 overflow-hidden">
-            <ReelSkeletons count={6} className={REEL} />
+            <ClipSkeletons side={side} count={6} className={CELL[side]} />
           </div>
         </div>
       ))}
@@ -226,11 +250,11 @@ function HubSkeleton() {
   )
 }
 
-export function ReelSkeletons({ count, className }: { count: number; className?: string }) {
+export function ClipSkeletons({ side, count, className }: { side: SideKey; count: number; className?: string }) {
   return Array.from({ length: count }, (_, i) => (
     <div key={i} className={className}>
       <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
-        <Skeleton className="aspect-[9/16] rounded-none bg-surface-control" />
+        <Skeleton className={cn('rounded-none bg-surface-control', side === 'reels' ? 'aspect-[9/16]' : 'aspect-video')} />
         <div className="flex h-[52px] flex-col gap-2 px-3 pt-2.5">
           <Skeleton className="h-3 w-9/12 rounded-md bg-surface-control" />
           <Skeleton className="h-2.5 w-1/2 rounded-md bg-surface-control" />

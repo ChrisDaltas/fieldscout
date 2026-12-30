@@ -289,25 +289,29 @@ describe('mobile player profile — leagues gated off', () => {
   })
 
   describe('Highlights tab', () => {
-    const profile = (clips: unknown[] | null, on = true) => {
+    const profile = (lists: typeof MIXED_LIST | null, on = true) => {
       flags.highlights = on
       const qc = seeded()
-      if (clips) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }), { pages: [{ ...MIXED_LIST, clips }], pageParams: [null] })
+      for (const side of ['videos', 'reels'] as const) {
+        if (lists) qc.setQueryData(highlightsKeys.clips({ kind: 'player', id: 'p1' }, side), { pages: [lists[side]], pageParams: [null] })
+      }
       const out = html(createElement(ProfileLoaded, { data, target, onClose: () => {} }), qc)
       flags.highlights = false
       return out
     }
+    const NONE = { ...MIXED_LIST.videos, clips: [] }
     const tabs = (out: string) => [...out.matchAll(/data-profile-tab="(\w+)"/g)].map((m) => m[1])
 
     it('is there only for a player with clips, and only with the flag on', () => {
-      expect(tabs(profile(MIXED_LIST.clips))).toEqual(['summary', 'highlights', 'log', 'team', 'history'])
-      for (const out of [profile([]), profile(null), profile(MIXED_LIST.clips, false)]) expect(tabs(out)).not.toContain('highlights')
+      expect(tabs(profile(MIXED_LIST))).toEqual(['summary', 'highlights', 'log', 'team', 'history'])
+      for (const out of [profile({ videos: NONE, reels: NONE }), profile(null), profile(MIXED_LIST, false)]) expect(tabs(out)).not.toContain('highlights')
     })
-    it('opens on what plays here, then More on YouTube', () => {
+    it('opens on Videos, then Reels', () => {
       useProfileUiStore.getState().setRestore({ playerId: 'p1', tab: 'highlights' })
-      const [here, youtube] = profile(MIXED_LIST.clips).split('More on YouTube')
-      expect(here!.match(/data-reel-card=/g)).toHaveLength(2)
-      expect(youtube!.match(/data-clip-card=/g)).toHaveLength(1)
+      const [videos, reels] = profile(MIXED_LIST).split('data-highlights-group="reels"')
+      expect(videos!.match(/data-clip-side="videos"/g)).toHaveLength(2)
+      expect(reels!.match(/data-clip-side="reels"/g)).toHaveLength(2)
+      expect(videos! + reels!).not.toContain('More on YouTube')
       // Left on it, but his clips aren't here: Summary, not an empty body.
       expect(profile(null)).toMatch(/aria-selected="true"[^>]*data-profile-tab="summary"/)
       useProfileUiStore.getState().setRestore(null)

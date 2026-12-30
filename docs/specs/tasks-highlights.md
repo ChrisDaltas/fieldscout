@@ -22,6 +22,9 @@ Chris, 2026-12-22, in chat: "start building the highlights". This file is the ta
 | 2026-12-23 | "One thing we don't really want is this big thing at the top. We don't need a big top 15 plays of the week at the very top." | No hero |
 | 2026-12-23 | "as the user hovers over videos, we'd ideally like them to start playing without the user having to click play" | Hover plays, muted |
 | 2026-12-23 | "I'm also wondering if we can have like clips or reels as well … a 3 to, 10-second clip of something. Just having one row of that on the page so that someone can just like hit play and then they just like keep going one at a time." | Quick clips, and one viewer that rolls through any row |
+| 2026-12-26 | "Swipes stay as they are, on top of the playing video." | The phone viewer is unchanged |
+| 2026-12-29 | "one thing i'm noticing, the highlights are all reels and not highlight videos... we want to index on videos (or reels) that are literally highlight videos but i also want to separate reels from real videos." | §3a: a Videos side and a Reels side; only titles that say they are highlights lead |
+| 2026-12-30 | Asked whether the page should open on Videos or Reels: "yes we should start with newest first, but lets say there is a rookie, we want college highlight videos." | Opens on Videos, as recommended to him. Player and team lists are newest first. Rookies get college highlight videos: §3b |
 
 **Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); no college videos yet; this season only on day one.
 
@@ -71,6 +74,23 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 
 **States:** loading = skeleton rows; error = rounded-rectangle notice with Retry (never an empty 200); nothing indexed = one line, "Highlights are added every Tuesday."
 
+## 3a. Videos and Reels (2026-12-29; replaces §3 wherever they differ)
+
+**Two sides, never mixed.** A **reel** is a YouTube Short (`isShort`); a **video** is anything longer. No row, grid or viewer holds both. A switch under the page title, **Videos | Reels**, opens on Videos. The address carries it (`?show=reels`), so Back, reload and a shared link keep the side. It uses the existing tab / segmented controls.
+
+**A literal highlight video** is one whose title says so: highlights; best or top plays, catches, runs, throws; every touch, throw, catch, target, touchdown; a stat-line game ("2 Touchdown Game", "113-yard game"); a game-winning or final drive. One pure function, tested on real titles, decides it. Somebody talking after a game ("Khalil Shakir After Comeback Victory Versus Broncos") is not one and leaves the index's results; a lone play in a longer, sideways video ("CALEB TO KALIF!! THAT'S SIX.") is a play, not a highlight video.
+
+| Side | Rows, top to bottom |
+|---|---|
+| **Videos** (16:9 cards) | Players of the week (the same top 5 QB, RB, WR; each with his own highlight video) · Your players · Waiver wire pickups · one row per game: the full game first, then that game's other highlight videos · Best plays · Teams · New this week |
+| **Reels** (9:16 cards) | Players of the week · Your players · Waiver wire pickups · Quick clips with Play all · one row per game · Teams · New this week |
+
+- Videos hold literal highlight videos only. Reels put literal highlights first, then clips that name a play, then a player's own reel whose title says nothing ("Jahmyr Gibbs are you kidding???": all 17 such in Week 15 were real plays from his game). A reel about nobody that names no play is left out of the rows.
+- A player card shows this week's; else his latest earlier one this season, with its week on the card; else his photo. The two sides never borrow from each other. Your players and Waiver wire pickups list only players with something on that side.
+- A video that YouTube lets play here would play here, at 16:9; one that doesn't opens YouTube, and its card says so with the arrow, as now. **What plays is still §2's rule: no longer video is treated as playing here.** Measured again on fieldscout.gg, 2026-12-29: 57 longer videos, 6 played. Three of those are the Cardinals' "Film Room", a studio show with titles like a highlight's, which the title rule now leaves out. The other three are real highlight videos (Panthers, Jets, Cardinals), all from Week 16 and one or two days old; every older one tried from the Panthers and the Jets was refused, so they may be refused later too.
+- **The player and team lists, the player page's Highlights tab and the phone profile's** get the same two groups, in this order, with the headings **Videos** and **Reels**, each newest first. "More on YouTube" goes: the arrow on the card already says it.
+- The empty side says so in one line and offers the other side.
+
 ## 4. Tasks
 
 | ID | Task | Owns | Rigour | Status |
@@ -85,7 +105,9 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | HL.7b | **Redesign, data out:** the new hub answer, `/api/highlights/mine`, lists | `src/lib/highlights/read*`, `src/app/api/highlights/**` | FULL for `mine` (one person's rosters) | built |
 | HL.7c | **Redesign, desktop:** hover play, viewer, new rows, lists | `src/components/highlights/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
 | HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | built |
-| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | building (Chris, 2026-12-29: "go, start the player detail page") |
+| HL.8a | **Videos and Reels, data:** the literal-highlight rule, both sides in `/api/highlights` and `/mine`, lists grouped | `src/lib/highlights/**`, `src/app/api/highlights/**` | ONE PASS | built |
+| HL.8b | **Videos and Reels, screens:** the switch, the rows, the lists, the player tabs, both layouts | `src/components/highlights/**`, `src/components/mobile/{highlights,player}/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
+| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | done: live since 2026-12-29 (Chris, 2026-12-29: "go, start the player detail page") |
 
 **Older schema (merge deploys before the database push):** with migration 232 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
 
@@ -109,3 +131,4 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 - **HL.7d (2026-12-23):** the phone page and viewer, a Highlights tab and section on the player views, and the first version removed. Phone cards are 138px, because nothing plays on them; a clip that opens YouTube stays a wide card. While a clip plays, touches pass through YouTube's player so a swipe works over it with nothing on top; paused, the player takes its own. The player views ask for his clips once, with their other reads, and show nothing if that read fails.
 - **HL.7d fix (2026-12-23):** on narrow phones the viewer’s count sits beside the clip’s title, so Unmute has room, and the points are never cut off.
 - **Together (2026-12-23):** the migration went from 229 to 232 and its test from 178 to 180, because 231 reached production first. A card's points are always the page's week now, and an older clip says its week (this replaces HL.7b's note). **Open, for Chris:** while a clip plays, touches and clicks pass through YouTube's player (phone viewer, desktop hover). YouTube's rules don't mention it, but they do say not to change the player or disable its links.
+- **HL.8a, HL.8b (2026-12-29):** both sides on every surface, checked in the browser on real Week 15 clips, desktop and phone. `/api/highlights/clips` now needs `side`, so a page left open across the deploy shows its error notice in lists until a reload. Follow-ups: a few titles still sort wrong (an analyst's segment, "FULL Fourth Quarter Comeback"); reels of somebody talking stay in the lists; the pop-up's clips have no "Highlights" heading.

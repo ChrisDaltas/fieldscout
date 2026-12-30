@@ -9,7 +9,7 @@ vi.mock('@radix-ui/react-dialog', async (orig) => ({
   Title: ({ children }: { children?: React.ReactNode }) => createElement('h2', null, children),
 }))
 
-import { CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from '@/components/highlights/highlights.fixtures'
+import { CARDS_CLIP, CROWD_SHORT, DEVITO_SHORT, NABERS_SHORT } from '@/components/highlights/highlights.fixtures'
 
 import { Viewer } from './m-clip-viewer'
 import { holdBack, releaseBack } from './viewer-back'
@@ -96,6 +96,11 @@ describe('the viewer', () => {
   })
   it('puts nothing in or over the player’s box', () => {
     expect(html(0)).toMatch(/<div class="[^"]*aspect-\[9\/16\][^"]*" data-viewer-player="true"><\/div><\/div>/)
+  })
+  it('a video is in a 16:9 box as wide as the phone, at least 200px high', () => {
+    const box = html(0, [CARDS_CLIP]).match(/<div class="([^"]*)" data-viewer-player="true"><\/div>/)?.[1]
+    expect(box).toMatch(/aspect-video min-h-\[200px\] w-full/)
+    expect(box).not.toContain('aspect-[9/16]')
   })
   it('a clip about nobody still says what it is', () => {
     const at = html(2)

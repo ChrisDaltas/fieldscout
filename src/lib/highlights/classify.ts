@@ -35,7 +35,7 @@ const MAX_SECONDS = 60 * 60
 const MATCHUP_SECONDS = { min: 90, max: 20 * 60 }
 
 /** Tested on normalized text: "Mic'd" is "micd", "Pre-Game" is "pre game". */
-const NOT_A_HIGHLIGHT = new RegExp(
+export const NOT_A_HIGHLIGHT = new RegExp(
   `\\b(?:${[
     'press conferences?|pressers?|press pass|scrums?|availability|media|interview(?:s|ed)?|q and a',
     'podcast|episode|show(?<!on a show)|daily|weekly|unfiltered|uncut|roundtable|insiders?|huddle|report|live|storyline',
@@ -103,7 +103,7 @@ const NETWORK_PLAY_WORD =
 const GAG =
   /\b(?:dap up|shout ?out|get you a friend|we see you|is a character|so+ chill|excited for|all the love|santa)\b/
 
-const BEST_PLAYS =
+export const BEST_PLAYS =
   /\b(?:top|best)(?: \d+)?(?: (?:offensive|defensive|special teams))? (?:plays?|catches|runs|throws|touchdowns|tds)\b/
 const EVERY_PLAY =
   /\bevery (?:\w+ ){0,3}(?:throws?|catch|run|completions?|touch|target|carry|reception|rush|snap|sack|td|touchdown)\b|\ball \d+ (?:of )?.*\b(?:tds|touchdowns|catches|sacks|carries)\b/

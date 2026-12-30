@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest'
 
+import type { HighlightClip } from '@/lib/highlights/types'
+
 import {
   addsLabel,
   clipContext,
+  clipGroups,
   clipLinkLabel,
   clipPlayLabel,
   clipTitle,
+  clipsState,
   durationLabel,
   gameNote,
   gameTitle,
   HIGHLIGHT_TEAMS,
+  highlightsSide,
   highlightsTarget,
   pagedClips,
   pageIsEmpty,
@@ -18,11 +23,12 @@ import {
   playerHighlightsHref,
   playerRoll,
   pointsLabel,
-  rowCells,
+  sideHref,
+  sideIsEmpty,
 } from './highlights-ops'
 import {
+  CARDS_CLIP,
   CROWD_SHORT,
-  DEVITO_SHORT,
   EMPTY_PAGE,
   GAME_CLIP,
   HENRY_CLIP,
@@ -43,57 +49,78 @@ describe('playerCardLine', () => {
 })
 
 describe('pageRows', () => {
-  it('keeps §3’s order and leaves out what is empty', () => {
-    expect(pageRows(PAGE).map((r) => r.key)).toEqual([
-      'players-of-the-week',
-      'mine',
-      'waiver',
-      'quick-clips',
-      'game-g-ne-kc',
-      'best-plays',
-      'teams',
-      'new',
-    ])
+  it('keeps §3a’s order on each side and leaves out what is empty', () => {
+    const keys = (side: 'videos' | 'reels') => pageRows(PAGE, side).map((r) => r.key)
+    expect(keys('videos')).toEqual(['players-of-the-week', 'mine', 'waiver', 'game-g-ne-kc', 'best-plays', 'teams', 'new'])
+    expect(keys('reels')).toEqual(['players-of-the-week', 'mine', 'waiver', 'quick-clips', 'game-g-ne-kc', 'teams', 'new'])
   })
   it('ranks QB, RB, WR, without a position nobody is in', () => {
-    const row = pageRows(PAGE)[0]!
+    const row = pageRows(PAGE, 'reels')[0]!
     expect(row.kind === 'ranked' && [row.note, row.groups.map((g) => g.title)]).toEqual(['Week 15', ['Quarterbacks', 'Wide receivers']])
   })
-  it('a game’s full highlights come last, and are enough for a row', () => {
-    const clips = (over: object) => {
-      const row = pageRows({ ...EMPTY_PAGE, games: [{ ...PAGE.games[1]!, ...over }] }).find((r) => r.kind === 'clips')
-      return row?.kind === 'clips' ? row.clips : null
-    }
-    expect(clips({})).toEqual([DEVITO_SHORT, CROWD_SHORT, GAME_CLIP])
-    expect(clips({ clips: [] })).toEqual([GAME_CLIP])
-    expect(clips({ clips: [], fullGame: null })).toBeNull()
+  it('a game’s videos stay in the order they came, the full game first', () => {
+    const game = pageRows(PAGE, 'videos').find((r) => r.key === 'game-g-ne-kc')
+    expect(game?.kind === 'clips' && game.clips[0]).toBe(GAME_CLIP)
   })
   it('only Quick clips has Play all', () => {
-    expect(pageRows(PAGE).filter((r) => r.kind === 'clips' && r.playAll).map((r) => r.key)).toEqual(['quick-clips'])
+    const all = (['videos', 'reels'] as const).flatMap((side) => pageRows(PAGE, side))
+    expect(all.filter((r) => r.kind === 'clips' && r.playAll).map((r) => r.key)).toEqual(['quick-clips'])
   })
-  it('is empty when no clip exists anywhere, ranked players or not', () => {
-    expect([pageIsEmpty(EMPTY_PAGE), pageIsEmpty(PAGE), pageIsEmpty({ ...EMPTY_PAGE, newest: [HERO] })]).toEqual([true, false, false])
-    const ranked = { ...EMPTY_PAGE, playersOfTheWeek: { ...EMPTY_PAGE.playersOfTheWeek, QB: [PAGE.playersOfTheWeek.QB[1]!] } }
-    expect(pageIsEmpty(ranked)).toBe(true)
+  it('a side is empty when no clip is on it, ranked players or not; the page when both are', () => {
+    const photo = { ...EMPTY_PAGE.videos.playersOfTheWeek, QB: [PAGE.videos.playersOfTheWeek.QB[1]!] }
+    const reelsOnly = { ...PAGE, videos: { ...EMPTY_PAGE.videos, playersOfTheWeek: photo } }
+    expect([sideIsEmpty(reelsOnly, 'videos'), sideIsEmpty(reelsOnly, 'reels'), pageIsEmpty(reelsOnly)]).toEqual([true, false, false])
+    expect([pageIsEmpty(EMPTY_PAGE), pageIsEmpty(PAGE)]).toEqual([true, false])
+    expect(sideIsEmpty({ ...EMPTY_PAGE, videos: { ...EMPTY_PAGE.videos, bestPlays: [HERO] } }, 'videos')).toBe(false)
+  })
+})
+
+describe('the side in the address', () => {
+  const read = (href: string) => highlightsSide(new URL(href, 'https://x.test').searchParams)
+  it('goes there and back; Videos is the bare address', () => {
+    expect([sideHref('', 'videos'), sideHref('', 'reels'), sideHref('?show=reels', 'videos')]).toEqual([
+      '/app/highlights',
+      '/app/highlights?show=reels',
+      '/app/highlights',
+    ])
+    for (const side of ['videos', 'reels'] as const) expect(read(sideHref('?show=reels', side))).toBe(side)
+    expect(read('/app/highlights?show=nonsense')).toBe('videos')
+  })
+  it('keeps what else is in it, and never hides a list', () => {
+    expect(sideHref('?ref=a', 'reels')).toBe('/app/highlights?ref=a&show=reels')
+    expect(highlightsTarget(new URLSearchParams('show=reels&player=p-1'))).toEqual({ kind: 'player', id: 'p-1' })
+  })
+})
+
+describe('a list’s groups', () => {
+  type Read = { data?: { pages: { clips: HighlightClip[] }[] }; isError: boolean }
+  const some = (...clips: HighlightClip[]): Read => ({ data: { pages: [{ clips }] }, isError: false })
+  const failed: Read = { isError: true }
+  const loading: Read = { isError: false }
+
+  it('are Videos, then Reels, and no group for none', () => {
+    expect(clipGroups({ videos: some(NABERS_CLIP, CARDS_CLIP), reels: some(NABERS_SHORT) }).map((g) => [g.title, g.clips])).toEqual([
+      ['Videos', [NABERS_CLIP, CARDS_CLIP]],
+      ['Reels', [NABERS_SHORT]],
+    ])
+    expect(clipGroups({ videos: some(HERO), reels: some() }).map((g) => g.side)).toEqual(['videos'])
+    expect(clipGroups({ videos: some(), reels: some(CROWD_SHORT) }).map((g) => g.side)).toEqual(['reels'])
+  })
+  it('a side that failed keeps its place; the list fails only when both do, and waits for both', () => {
+    expect(clipGroups({ videos: some(HERO), reels: failed }).map((g) => [g.side, g.clips.length])).toEqual([['videos', 1], ['reels', 0]])
+    expect([clipsState({ videos: some(HERO), reels: failed }), clipsState({ videos: failed, reels: failed }), clipsState({ videos: some(HERO), reels: loading })]).toEqual([
+      'ready', 'failed', 'loading',
+    ])
   })
 })
 
 describe('what a card opens', () => {
   it('his clips, from the one on the card', () => {
-    expect(playerRoll(PAGE.playersOfTheWeek.WR[0]!)).toEqual({ clips: [NABERS_SHORT_2, NABERS_SHORT], start: 1 })
+    expect(playerRoll(PAGE.reels.playersOfTheWeek.WR[0]!)).toEqual({ clips: [NABERS_SHORT_2, NABERS_SHORT], start: 1 })
     expect(playerRoll({ clip: NABERS_SHORT, more: [] })).toEqual({ clips: [NABERS_SHORT], start: 0 })
   })
   it('nothing here when his clip opens on YouTube or he has none', () => {
     expect([playerRoll({ clip: NABERS_CLIP, more: [NABERS_SHORT] }), playerRoll({ clip: null, more: [] })]).toEqual([null, null])
-  })
-})
-
-describe('rowCells', () => {
-  it('stacks YouTube’s wide cards in twos beside tall ones, in order', () => {
-    expect(rowCells([HERO, GAME_CLIP, HENRY_CLIP, NABERS_SHORT, NABERS_CLIP])).toEqual([[HERO, GAME_CLIP], [HENRY_CLIP], [NABERS_SHORT], [NABERS_CLIP]])
-  })
-  it('keeps a row of only wide cards in one line', () => {
-    expect(rowCells([HERO, GAME_CLIP])).toEqual([[HERO], [GAME_CLIP]])
   })
 })
 
@@ -120,7 +147,7 @@ describe('highlightsTarget', () => {
 
 describe('wording', () => {
   it('names a game, its score and its day in Eastern time', () => {
-    const game = PAGE.games[1]!
+    const game = PAGE.videos.games[1]!
     expect(gameTitle(game)).toBe('Patriots at Chiefs')
     // 01:15 UTC on the 22nd is Monday night, the 21st, in the East.
     expect(gameNote(game)).toBe('NE 31, KC 28 · Mon, Dec 21')
@@ -165,5 +192,5 @@ describe('wording', () => {
 
 it('the first version’s pieces are gone', async () => {
   const all = { ...(await import('./highlights-ops')), ...(await import('@/hooks/use-highlights')), ...(await import('./highlights.fixtures')) }
-  for (const name of ['hubRows', 'hubIsEmpty', 'heroHeading', 'heroMeta', 'useHighlightsHub', 'readHighlightsHub', 'HUB', 'EMPTY_HUB']) expect(all).not.toHaveProperty(name)
+  for (const name of ['hubRows', 'rowCells', 'gameClips', 'hubIsEmpty', 'heroHeading', 'heroMeta', 'useHighlightsHub', 'readHighlightsHub', 'HUB', 'EMPTY_HUB']) expect(all).not.toHaveProperty(name)
 })
