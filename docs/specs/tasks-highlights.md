@@ -24,6 +24,7 @@ Chris, 2026-12-22, in chat: "start building the highlights". This file is the ta
 | 2026-12-23 | "I'm also wondering if we can have like clips or reels as well … a 3 to, 10-second clip of something. Just having one row of that on the page so that someone can just like hit play and then they just like keep going one at a time." | Quick clips, and one viewer that rolls through any row |
 | 2026-12-26 | "Swipes stay as they are, on top of the playing video." | The phone viewer is unchanged |
 | 2026-12-29 | "one thing i'm noticing, the highlights are all reels and not highlight videos... we want to index on videos (or reels) that are literally highlight videos but i also want to separate reels from real videos." | §3a: a Videos side and a Reels side; only titles that say they are highlights lead |
+| 2026-12-30 | Asked whether the page should open on Videos or Reels: "yes we should start with newest first, but lets say there is a rookie, we want college highlight videos." | Opens on Videos, as recommended to him. Player and team lists are newest first. Rookies get college highlight videos: §3b |
 
 **Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); no college videos yet; this season only on day one.
 
@@ -87,7 +88,7 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 - Videos hold literal highlight videos only. Reels put literal highlights first, then clips that name a play, then a player's own reel whose title says nothing ("Jahmyr Gibbs are you kidding???": all 17 such in Week 15 were real plays from his game). A reel about nobody that names no play is left out of the rows.
 - A player card shows this week's; else his latest earlier one this season, with its week on the card; else his photo. The two sides never borrow from each other. Your players and Waiver wire pickups list only players with something on that side.
 - A video that YouTube lets play here would play here, at 16:9; one that doesn't opens YouTube, and its card says so with the arrow, as now. **What plays is still §2's rule: no longer video is treated as playing here.** Measured again on fieldscout.gg, 2026-12-29: 57 longer videos, 6 played. Three of those are the Cardinals' "Film Room", a studio show with titles like a highlight's, which the title rule now leaves out. The other three are real highlight videos (Panthers, Jets, Cardinals), all from Week 16 and one or two days old; every older one tried from the Panthers and the Jets was refused, so they may be refused later too.
-- **The player and team lists, the player page's Highlights tab and the phone profile's** get the same two groups, in this order, with the headings **Videos** and **Reels**; literal highlight videos before single plays. "More on YouTube" goes: the arrow on the card already says it.
+- **The player and team lists, the player page's Highlights tab and the phone profile's** get the same two groups, in this order, with the headings **Videos** and **Reels**, each newest first. "More on YouTube" goes: the arrow on the card already says it.
 - The empty side says so in one line and offers the other side.
 
 ## 4. Tasks

@@ -121,8 +121,7 @@ export interface MyHighlights {
 export interface HighlightsList {
   player: HighlightPlayer | null
   team: string | null
-  /** One side's. Videos: highlight videos, then single plays, each newest
-   *  first. Reels: newest first. */
+  /** One side's, newest first. */
   clips: HighlightClip[]
   /** Opaque; null on the last page. */
   nextCursor: string | null

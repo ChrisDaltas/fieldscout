@@ -31,12 +31,12 @@ function walk(clips: ClipRow[], side: 'videos' | 'reels'): ClipRow[][] {
 }
 
 describe('a list', () => {
-  it('of videos: highlights, then single plays, each newest first; talk left out', () => {
+  it('of videos: newest first, highlights and single plays alike; talk left out', () => {
     const [page] = walk([
       clip(3, 'Bo Nix TD', false, 7), clip(4, 'JSN is inevitable', false, 8),
       clip(5, 'Best plays', false, 1), clip(6, 'Every Throw & Run', false, 2), clip(7, 'Bo Nix After Comeback Victory', false, 9),
     ], 'videos')
-    expect(page?.map((c) => Number(c.youtube_id.slice(2)))).toEqual([6, 5, 4, 3])
+    expect(page?.map((c) => Number(c.youtube_id.slice(2)))).toEqual([4, 3, 6, 5])
   })
 
   it('of reels: every one, newest first', () => {
@@ -44,7 +44,7 @@ describe('a list', () => {
     expect(page?.map((c) => Number(c.youtube_id.slice(2)))).toEqual([1, 2])
   })
 
-  it.each(['videos', 'reels'] as const)('of %s pages with no gap or repeat, across parts and clips that share an instant', (side) => {
+  it.each(['videos', 'reels'] as const)('of %s pages with no gap or repeat, across clips that share an instant', (side) => {
     const clips = Array.from({ length: 100 }, (_, i) => clip(i, i % 3 ? 'Best plays' : 'Bo Nix TD', side === 'reels', 1 + (i % 4)))
     const pages = walk(clips, side)
     expect(pages.map((p) => p.length)).toEqual([24, 24, 24, 24, 4])
@@ -66,18 +66,18 @@ describe('a list', () => {
 })
 
 describe('the cursor', () => {
-  const cursor: ClipCursor = { part: 'plays', at: '2026-12-21T12:00:00.123456+00:00', id: 'abc-_123456' }
+  const cursor: ClipCursor = { side: 'videos', at: '2026-12-21T12:00:00.123456+00:00', id: 'abc-_123456' }
 
   it('round-trips', () => expect(decodeCursor(encodeCursor(cursor), 'videos')).toEqual(cursor))
 
   it('refuses the other side’s', () => {
     expect(decodeCursor(encodeCursor(cursor), 'reels')).toBeNull()
-    expect(decodeCursor(encodeCursor({ ...cursor, part: 'reels' }), 'videos')).toBeNull()
+    expect(decodeCursor(encodeCursor({ ...cursor, side: 'reels' }), 'videos')).toBeNull()
   })
 
   it('refuses anything else', () => {
     const forged = (over: object) => Buffer.from(JSON.stringify({ ...cursor, ...over })).toString('base64url')
-    for (const raw of ['', 'junk', forged({ id: 'a"' }), forged({ at: '2026-99-99T12:00:00Z' }), forged({ part: 'rest-team' }), forged({ extra: 1 })]) {
+    for (const raw of ['', 'junk', forged({ id: 'a"' }), forged({ at: '2026-99-99T12:00:00Z' }), forged({ side: 'both' }), forged({ extra: 1 })]) {
       expect(decodeCursor(raw, 'videos')).toBeNull()
     }
   })

@@ -6,20 +6,14 @@ import { type ClipRow, kindOf, newestFirst, type Side } from './read-ops'
 
 export const LIST_PAGE_SIZE = 24
 
-/** The order: Videos is the first two, Reels the last; each newest first. A longer video whose title is
- *  unclear counts as a single play; talk is left out. */
-const LIST_PARTS = ['highlights', 'plays', 'reels'] as const
-type ListPart = (typeof LIST_PARTS)[number]
+const sideOf = (clip: ClipRow): Side => (clip.is_short ? 'reels' : 'videos')
 
-function partOf(clip: ClipRow): ListPart | null {
-  if (clip.is_short) return 'reels'
-  const kind = kindOf(clip)
-  return kind === 'highlights' ? 'highlights' : kind === 'talk' ? null : 'plays'
-}
+/** A longer video of somebody talking is not a highlight or a play. */
+const listed = (clip: ClipRow) => clip.is_short || kindOf(clip) !== 'talk'
 
-/** The clip a page ended on, and its group. */
+/** The clip a page ended on, and its side. */
 const cursorSchema = z.strictObject({
-  part: z.enum(LIST_PARTS),
+  side: z.enum(['videos', 'reels']),
   at: z.string().max(40).refine((s) => !Number.isNaN(Date.parse(s))),
   id: z.string().regex(/^[A-Za-z0-9_-]{11}$/),
 })
@@ -31,30 +25,21 @@ export const encodeCursor = (cursor: ClipCursor): string => Buffer.from(JSON.str
 export function decodeCursor(raw: string, side: Side): ClipCursor | null {
   try {
     const cursor = cursorSchema.safeParse(JSON.parse(Buffer.from(raw, 'base64url').toString('utf8'))).data
-    return cursor && (cursor.part === 'reels') === (side === 'reels') ? cursor : null
+    return cursor?.side === side ? cursor : null
   } catch {
     return null
   }
 }
 
-type Place = { part: ListPart; row: Pick<ClipRow, 'published_at' | 'youtube_id'> }
-
-const inOrder = (a: Place, b: Place) => LIST_PARTS.indexOf(a.part) - LIST_PARTS.indexOf(b.part) || newestFirst(a.row, b.row)
-
-/** One side's page after `cursor`. It holds its place even when that clip is gone. */
+/** One side's page after `cursor`, newest first (Chris, 2026-12-30: "we should
+ *  start with newest first"). It holds its place even when that clip is gone. */
 export function listPage(clips: readonly ClipRow[], cursor: ClipCursor | null): { rows: ClipRow[]; nextCursor: string | null } {
-  const after: Place | null = cursor && { part: cursor.part, row: { published_at: cursor.at, youtube_id: cursor.id } }
-  const left = clips
-    .flatMap((row) => {
-      const part = partOf(row)
-      return part ? [{ part, row }] : []
-    })
-    .filter((c) => !after || inOrder(after, c) < 0)
-    .sort(inOrder)
-  const page = left.slice(0, LIST_PAGE_SIZE)
-  const last = page.at(-1)
+  const after = cursor && { published_at: cursor.at, youtube_id: cursor.id }
+  const left = clips.filter((c) => listed(c) && (!after || newestFirst(after, c) < 0)).sort(newestFirst)
+  const rows = left.slice(0, LIST_PAGE_SIZE)
+  const last = rows.at(-1)
   return {
-    rows: page.map((c) => c.row),
-    nextCursor: last && left.length > page.length ? encodeCursor({ part: last.part, at: last.row.published_at, id: last.row.youtube_id }) : null,
+    rows,
+    nextCursor: last && left.length > rows.length ? encodeCursor({ side: sideOf(last), at: last.published_at, id: last.youtube_id }) : null,
   }
 }
