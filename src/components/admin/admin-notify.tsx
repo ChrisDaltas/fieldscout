@@ -224,7 +224,7 @@ export function NotifyBody({
             maxLength={NOTICE_BODY_MAX}
             rows={4}
             onChange={(e) => set({ body: e.target.value })}
-            className="w-full resize-y rounded-md border border-n-4 bg-white px-3 py-2 text-[13px] font-medium text-ink outline-none focus-visible:border-accent"
+            className="w-full resize-y rounded-md border border-transparent bg-surface-sunken px-3 py-2 text-[13px] font-medium text-ink outline-none focus-visible:border-accent"
           />
           <span className="self-end text-[10px] font-medium text-n-6 fs-num">{draft.body.length} / {NOTICE_BODY_MAX}</span>
         </div>

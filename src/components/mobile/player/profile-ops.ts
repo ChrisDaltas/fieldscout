@@ -8,6 +8,7 @@
  * team ranks, weekly snap % / position rank) are never invented.
  */
 import type { Tone } from '@/components/leagues/my-team-ops'
+import { healthOf } from '@/components/players/player-health'
 import { formatAge, formatHeight, ordinal, shortKickoff, type ScheduleRow, type TeamGame } from '@/components/players/player-page-ops'
 import type { DraftPickSummary } from '@/hooks/use-draft'
 import type { LeagueDetail } from '@/hooks/use-league'
@@ -90,31 +91,15 @@ export function isDefense(position: string): boolean {
   return position === 'DEF' || position === 'DST'
 }
 
-/** The injury pill (H2): the full word, orange for questionable/doubtful,
- *  red for out and the reserve lists. Statuses the feed sends that are not
- *  injuries (Active, …) show nothing. */
-const STATUS_PILLS: Record<string, { label: string; tone: 'warn' | 'negative' }> = {
-  Questionable: { label: 'Questionable', tone: 'warn' },
-  Doubtful: { label: 'Doubtful', tone: 'warn' },
-  Out: { label: 'Out', tone: 'negative' },
-  IR: { label: 'IR', tone: 'negative' },
-  injured: { label: 'IR', tone: 'negative' },
-  PUP: { label: 'PUP', tone: 'negative' },
-  Suspended: { label: 'Suspended', tone: 'negative' },
-}
-
-export function statusPill(status: string | null): { label: string; tone: 'warn' | 'negative' } | null {
-  return status ? (STATUS_PILLS[status] ?? null) : null
-}
-
 /** What is wrong, shown in the header beside the pill (audit pprofile-1):
  *  "Hamstring · limited practice" — phone Home's injury wording
- *  (`injuryNote`), read from the stored injury fields. Only while the pill
- *  shows: an Active player's leftover body part says nothing. */
+ *  (`injuryNote`), read from the stored injury fields. Only while he is
+ *  hurt: an Active player's leftover body part says nothing. */
 export function injuryDetail(
   player: Pick<PlayerStatsPlayer, 'status' | 'injury_body_part' | 'injury_notes' | 'practice_participation'>,
 ): string | null {
-  return statusPill(player.status) ? injuryNote(player) : null
+  const tone = healthOf(player.status)?.tone
+  return tone === 'out' || tone === 'watch' ? injuryNote(player) : null
 }
 
 /** "#36" — none for a D/ST or a player without a number on file. */

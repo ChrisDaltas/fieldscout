@@ -285,7 +285,7 @@ function ReportRow({
       </p>
 
       {report.note && (
-        <p className="rounded-md border border-n-4 px-3 py-2 text-[11px] font-medium leading-snug text-ink [overflow-wrap:anywhere]" data-report-note>
+        <p className="rounded-md bg-surface-sunken px-3 py-2 text-[11px] font-medium leading-snug text-ink [overflow-wrap:anywhere]" data-report-note>
           <span className="font-semibold text-n-6">Note: </span>
           {report.note}
         </p>

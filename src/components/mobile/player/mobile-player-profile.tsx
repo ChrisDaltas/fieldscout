@@ -19,7 +19,6 @@ import {
   PRESS,
   scoringChipLabel,
   scoringChipName,
-  statusPill,
   stripCells,
   teamLine,
 } from '@/components/mobile/player/profile-ops'
@@ -35,6 +34,7 @@ import { MHeadshot } from '@/components/mobile/ui/m-headshot'
 import { MIcon } from '@/components/mobile/ui/m-icon'
 import { MPosChip, posLabel } from '@/components/mobile/ui/m-pos-chip'
 import { ScoringSheet } from '@/components/mobile/ui/scoring-sheet'
+import { HealthTag } from '@/components/players/health-tag'
 import { useCardLeagueView } from '@/components/players/player-card-actions'
 import { dropOffered } from '@/components/players/player-card-league-ops'
 import { scheduleRows, thisWeek } from '@/components/players/player-page-ops'
@@ -766,7 +766,6 @@ function ProfileHeader({
 }) {
   const colors = headerColors(player.team)
   const light = colors?.light ?? false
-  const status = statusPill(player.status)
   const injury = injuryDetail(player)
   const bio = bioLine(player, new Date())
   return (
@@ -815,19 +814,7 @@ function ProfileHeader({
           </button>
         )}
         <span className="flex-1" />
-        {status && (
-          <span
-            className={cn(
-              'flex h-[22px] flex-none items-center rounded-pill px-[9px] text-[11px] font-semibold',
-              // Out / IR / PUP / Suspended: the red tint with red text — the
-              // bright red is for text and small icons, never a fill (2026-10-18).
-              status.tone === 'warn' ? 'bg-warn text-white' : 'bg-m-gr text-m-tr',
-            )}
-            data-profile-status
-          >
-            {status.label}
-          </span>
-        )}
+        <HealthTag status={player.status} size="lg" full />
       </div>
       <div className="flex items-center gap-3">
         <MHeadshot player={player} size={64} />

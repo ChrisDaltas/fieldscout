@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PoolPlayer } from '@/components/draft/available-players-ops'
 import { currentWeekGamesOver } from '@/components/leagues/healthy-ir-ops'
 import { currentWeekOf, formatInstantWithDate } from '@/components/leagues/lineup-editor-ops'
-import { oprkOf, oprkRankedCount, oprkTone, statusTag, type Tone } from '@/components/leagues/my-team-ops'
+import { oprkOf, oprkRankedCount, oprkTone, type Tone } from '@/components/leagues/my-team-ops'
 import { NO_SEAT_COPY, VALUES_PROBLEM_COPY, poolRows, valueCells, valueWeekOf, type PoolPlayerRow } from '@/components/leagues/players-page-ops'
 import { STALE_LEAGUE_COPY } from '@/components/leagues/status-banners'
 import { tradesHref } from '@/components/leagues/trades-ops'
@@ -396,7 +396,7 @@ function LeaguePlayersBody({ leagueId, detail }: { leagueId: string; detail: Lea
           id: p.id,
           player: p,
           short: shortPlayerName(p.full_name, p.position),
-          status: statusTag(p.status),
+          status: p.status,
           line2: own,
           line3: gameNode,
           cardLine: gameNode ? (

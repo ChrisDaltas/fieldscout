@@ -170,7 +170,7 @@ export function LeagueTableBody({
         {pageWords(list)}
         {list.include_deleted ? ' (archived included)' : ''}
       </p>
-      <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
+      <div className="overflow-hidden rounded-md border border-n-4">
       <Table>
         <TableHeader>
           <TableRow>
@@ -180,7 +180,7 @@ export function LeagueTableBody({
                 className={cn(
                   'whitespace-nowrap',
                   c.numeric && 'text-right',
-                  i === 0 && 'sticky left-0 z-[1] bg-white',
+                  i === 0 && 'sticky left-0 z-[1] bg-surface-sunken',
                 )}
                 aria-sort={c.sort === sort ? (dir === 'asc' ? 'ascending' : 'descending') : undefined}
               >
@@ -373,7 +373,7 @@ export function LeagueDetailBody({
         {detail.members.length === 0 ? (
           <AdminEmpty label="league-members">No one has joined this league.</AdminEmpty>
         ) : (
-          <div className="overflow-hidden rounded-2xl bg-white shadow-panel">
+          <div className="overflow-hidden rounded-md border border-n-4">
           <Table>
             <TableHeader>
               <TableRow>

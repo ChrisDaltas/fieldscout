@@ -137,13 +137,13 @@ describe('One NFL team — the phone screen (gap list §4 item 103)', () => {
     expect(html).toMatch(/class="[^"]*text-m-t5[^"]*"><span class="sr-only">ADP <\/span>–</)
   })
 
-  it('each row: the name, the position in its colour, the number and the designation in its tone', () => {
+  it('each row: the name, the position in its colour, the number and his health', () => {
     const html = renderTeam('BUF', ROSTER)
     expect(html).toMatch(/>James Cook<\/span><span class="[^"]*text-m-pos-rb[^"]*">RB</)
     expect(html).toMatch(/data-nfl-player-meta="true">#4<\/span>/)
-    expect(html).toMatch(/data-nfl-player-meta="true">#2 · <span class="[^"]*text-m-to[^"]*">Questionable<\/span>/)
-    expect(html).toMatch(/data-nfl-player-meta="true">#14 · <span class="[^"]*text-m-red[^"]*">PUP<\/span>/)
-    expect(html).toMatch(/data-nfl-player-meta="true">#83 · <span class="text-m-t3">Inactive<\/span>/)
+    expect(html).toMatch(/data-health="watch">Q<\/span><\/span><span[^>]*data-nfl-player-meta="true">#2</)
+    expect(html).toMatch(/data-health="out">PUP<\/span><\/span><span[^>]*data-nfl-player-meta="true">#14</)
+    expect(html).toMatch(/data-health="quiet">Inactive<\/span><\/span><span[^>]*data-nfl-player-meta="true">#83</)
     // A defense: "D/ST", no number, and an Active one has no second line.
     expect(html).toMatch(/>Buffalo Bills<\/span><span class="[^"]*">D\/ST</)
     const dst = html.slice(html.indexOf('data-nfl-player="dst"'), html.indexOf('data-nfl-player="latu"'))

@@ -119,7 +119,7 @@ describe('player page — identity: each fact exactly once (D486(12))', () => {
   it('a full record: name, status tag, ONE identity line', () => {
     const out = html(createElement(PlayerDetailHeader, { player: player(), size: 'expanded' }))
     expect(out).toContain('Test Runner')
-    expect(out).toMatch(/>Q<span[^>]*>— Hamstring/)
+    expect(out).toMatch(/data-health="watch">Q<span[^>]*>· Hamstring/)
     const parts = identityParts(player(), new Date('2026-10-04T12:00:00Z'))
     expect(parts.primary.map((p) => p.text)).toEqual(['Bye Wk 7'])
     expect(parts.secondary.map((p) => p.text)).toEqual(['Age 26', `5'11"`, '215 lb'])

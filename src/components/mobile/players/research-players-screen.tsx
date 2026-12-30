@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from 'react'
 
-import { statusTag } from '@/components/leagues/my-team-ops'
 import { ListPickerSheet } from '@/components/mobile/player/list-picker-sheet'
 import { M_ICON, MIcon } from '@/components/mobile/ui/m-icon'
 import { HeaderIconButton, MobileScreen } from '@/components/mobile/ui/mobile-header'
@@ -154,7 +153,7 @@ export function ResearchPlayersScreen({ initialPosition = null }: { initialPosit
             id: p.id,
             player: p,
             short: shortPlayerName(p.full_name, p.position),
-            status: statusTag(p.status),
+            status: p.status,
             line2: meta,
             line3: null,
             cardLine: meta,
@@ -225,7 +224,7 @@ export function ResearchPlayersScreen({ initialPosition = null }: { initialPosit
 
   const titleRow = searching ? (
     <div className="flex h-12 items-center gap-2.5 px-4">
-      <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3">
+      <label className="flex h-[38px] min-w-0 flex-1 items-center gap-2 rounded-xl bg-m-b2 px-3 shadow-well">
         <MIcon name="search" size={15} stroke={1.6} className="text-m-t4" />
         <input
           // eslint-disable-next-line jsx-a11y/no-autofocus -- the search mode opens on the user's tap; the field is its whole purpose

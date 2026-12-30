@@ -623,7 +623,7 @@ export function TradeCard({
         </CardTitle>
         <span className="ml-auto flex items-center gap-2">
           <span className="text-[10px] font-medium text-n-6">Offered {fmt(trade.created_at)}</span>
-          <Badge variant={TONE_BADGE[status.tone]} data-trade-status-label>
+          <Badge variant={TONE_BADGE[status.tone]} className="shadow-none" data-trade-status-label>
             {status.label}
           </Badge>
         </span>

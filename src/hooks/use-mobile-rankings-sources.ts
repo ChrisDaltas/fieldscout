@@ -61,6 +61,7 @@ export interface HubPlayer {
   team: string | null
   headshot_url: string | null
   bye_week: number | null
+  status?: string | null
 }
 
 export interface HubRow {
@@ -75,7 +76,7 @@ export const HUB_CAP = 36
 /** A new ranking starts from a source's top 20 (lr-myrank §3 "Start ranking"). */
 export const START_CAP = 20
 
-const COLS = 'id, full_name, position, team, headshot_url, bye_week'
+const COLS = 'id, full_name, position, team, headshot_url, bye_week, status'
 const STALE = 5 * 60 * 1000
 
 /** What a new ranking started from a source holds (lr-myrank §3 "Start

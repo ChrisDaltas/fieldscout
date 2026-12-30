@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { acquireConfirmCopy, acquireConfirmVerb, ROSTER_FULL_COPY } from '@/components/players/player-card-league-ops'
 import { PositionBadge } from '@/components/players/position-badge'
 import { Button } from '@/components/ui/button'
@@ -124,6 +125,7 @@ export function ClaimForm({
         <PositionBadge position={row.player.position} size="sm" />
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-ink">{row.player.full_name}</span>
         <span className="text-[10px] font-medium text-n-6">{row.player.team ?? '—'}</span>
+        <HealthTag status={row.player.status} />
       </div>
 
       <p className="text-[11px] font-medium text-n-2" data-acquire-copy>

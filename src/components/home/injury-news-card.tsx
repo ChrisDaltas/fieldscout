@@ -3,7 +3,8 @@
 import { HomePlayerRow } from '@/components/home/home-player-row'
 import { CollapsibleCard } from '@/components/layout/two-column-layout'
 import { injuryNote } from '@/components/mobile/home/home-ops'
-import { Badge, type BadgeProps } from '@/components/ui/badge'
+import { HealthTag } from '@/components/players/health-tag'
+import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Icon } from '@/components/ui/icon'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -31,15 +32,6 @@ import { featureFlags } from '@/lib/feature-flags'
  */
 
 const ROWS = 5
-
-/** v7 status pill per designation — the phone's colours (`injuryPillClass`)
- *  as the desktop badge's tints: Questionable caution, Doubtful/Out negative,
- *  IR/PUP ink. */
-function injuryBadgeVariant(status: string): BadgeProps['variant'] {
-  if (status === 'Questionable') return 'yellow'
-  if (status === 'Doubtful' || status === 'Out') return 'pink'
-  return 'black'
-}
 
 export function InjuryNewsCard() {
   const leagues = useLeagues({ enabled: featureFlags.leagues })
@@ -126,7 +118,7 @@ function InjuryRow({ p, onOpen }: { p: HomeInjury; onOpen: () => void }) {
         ) : undefined
       }
       note={injuryNote(p) ?? undefined}
-      right={<Badge variant={injuryBadgeVariant(p.status)}>{p.status}</Badge>}
+      right={<HealthTag status={p.status} size="md" full />}
     />
   )
 }

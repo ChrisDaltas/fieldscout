@@ -2,6 +2,7 @@
 
 import * as React from 'react'
 
+import { HealthTag } from '@/components/players/health-tag'
 import { PositionBadge } from '@/components/players/position-badge'
 import { PlayerAvatarImage } from '@/components/players/player-image'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
@@ -152,18 +153,13 @@ export function PlayerMeta({
   entry: ListPlayerWithPlayer
   className?: string
 }) {
-  const status = entry.player.status
   return (
     <span className={cn('flex min-w-0 items-center gap-1.5', className)}>
       <PositionBadge position={entry.player.position ?? 'FLEX'} />
       <span className="fs-num whitespace-nowrap text-[10px] font-medium text-n-6">
         {entry.player.team ?? 'FA'}
       </span>
-      {status && status !== 'Active' ? (
-        <span className="inline-flex h-[14px] shrink-0 items-center rounded-sm bg-caution px-1 text-[9px] font-bold text-ink">
-          {status === 'Questionable' ? 'Q' : status === 'Out' ? 'Out' : status.slice(0, 3)}
-        </span>
-      ) : null}
+      <HealthTag status={entry.player.status} />
     </span>
   )
 }
