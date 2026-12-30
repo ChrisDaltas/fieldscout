@@ -272,8 +272,8 @@ describe.each(['desktop', 'mobile'] as const)('the list views on %s', (mode) => 
   })
 
   it('an answer the CDN kept from before College is a list without it', () => {
-    const { college: _, ...old } = MIXED_LIST.videos
-    h.clips = paged(old as HighlightsList, MIXED_LIST.reels)
+    const old = { ...MIXED_LIST.videos, college: undefined }
+    h.clips = paged(old as unknown as HighlightsList, MIXED_LIST.reels)
     const html = page(mode, 'player=p-nabers')
     expect(html).not.toContain('>College</h3>')
     expect(html.match(/data-clip-card=/g)).toHaveLength(4)

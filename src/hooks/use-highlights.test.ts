@@ -79,7 +79,7 @@ describe('whether a player has a Highlights tab', () => {
     expect([has(MIXED_LIST), has(COLLEGE_LIST)]).toEqual([true, true])
   })
   it('he does not with none, nor with an answer from before College', () => {
-    const { college: _, ...old } = COLLEGE_LIST.videos
-    expect([has({ ...COLLEGE_LIST, videos: COLLEGE_LIST.reels }), has({ ...COLLEGE_LIST, videos: old as HighlightsList })]).toEqual([false, false])
+    const old = { ...COLLEGE_LIST.videos, college: undefined }
+    expect([has({ ...COLLEGE_LIST, videos: COLLEGE_LIST.reels }), has({ ...COLLEGE_LIST, videos: old as unknown as HighlightsList })]).toEqual([false, false])
   })
 })
