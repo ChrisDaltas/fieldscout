@@ -22,6 +22,8 @@ Chris, 2026-12-22, in chat: "start building the highlights". This file is the ta
 | 2026-12-23 | "One thing we don't really want is this big thing at the top. We don't need a big top 15 plays of the week at the very top." | No hero |
 | 2026-12-23 | "as the user hovers over videos, we'd ideally like them to start playing without the user having to click play" | Hover plays, muted |
 | 2026-12-23 | "I'm also wondering if we can have like clips or reels as well … a 3 to, 10-second clip of something. Just having one row of that on the page so that someone can just like hit play and then they just like keep going one at a time." | Quick clips, and one viewer that rolls through any row |
+| 2026-12-26 | "Swipes stay as they are, on top of the playing video." | The phone viewer is unchanged |
+| 2026-12-29 | "one thing i'm noticing, the highlights are all reels and not highlight videos... we want to index on videos (or reels) that are literally highlight videos but i also want to separate reels from real videos." | §3a: a Videos side and a Reels side; only titles that say they are highlights lead |
 
 **Defaults in use because he has not answered (say so when reporting):** phone bar = Home · Highlights · Players · Profile (Community joins when it is on); "best plays" = the NFL's own top-plays videos first, then each player's clip ordered by his fantasy points that week (ESPN Standard); no college videos yet; this season only on day one.
 
@@ -71,6 +73,23 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 
 **States:** loading = skeleton rows; error = rounded-rectangle notice with Retry (never an empty 200); nothing indexed = one line, "Highlights are added every Tuesday."
 
+## 3a. Videos and Reels (2026-12-29; replaces §3 wherever they differ)
+
+**Two sides, never mixed.** A **reel** is a YouTube Short (`isShort`); a **video** is anything longer. No row, grid or viewer holds both. A switch under the page title, **Videos | Reels**, opens on Videos. The address carries it (`?show=reels`), so Back, reload and a shared link keep the side. It uses the existing tab / segmented controls.
+
+**A literal highlight video** is one whose title says so: highlights; best or top plays, catches, runs, throws; every touch, throw, catch, target, touchdown; a stat-line game ("2 Touchdown Game", "113-yard game"); a game-winning or final drive. One pure function, tested on real titles, decides it. Somebody talking after a game ("Khalil Shakir After Comeback Victory Versus Broncos") is not one and leaves the index's results; a lone play in a longer, sideways video ("CALEB TO KALIF!! THAT'S SIX.") is a play, not a highlight video.
+
+| Side | Rows, top to bottom |
+|---|---|
+| **Videos** (16:9 cards) | Players of the week (the same top 5 QB, RB, WR; each with his own highlight video) · Your players · Waiver wire pickups · one row per game: the full game first, then that game's other highlight videos · Best plays · Teams · New this week |
+| **Reels** (9:16 cards) | Players of the week · Your players · Waiver wire pickups · Quick clips with Play all · one row per game · Teams · New this week |
+
+- Videos hold literal highlight videos only. Reels put literal highlights first, then clips that name a play; a reel that names neither is left out of the rows.
+- A player card shows this week's; else his latest earlier one this season, with its week on the card; else his photo. The two sides never borrow from each other. Your players and Waiver wire pickups list only players with something on that side.
+- A video that YouTube lets play here plays here; one that doesn't opens YouTube, and its card says so with the arrow, as now. What plays is still §2's rule plus one more measured case: the Cardinals' own player videos (4 of 4 on 2026-12-29, all from different weeks). Everything else longer was refused (51 of 53 on 2026-12-29; the two that played, one Panthers and one Jets, are exceptions on channels that refuse the rest).
+- **The player and team lists, the player page's Highlights tab and the phone profile's** get the same two groups, in this order, with the headings **Videos** and **Reels**; literal highlight videos before single plays. "More on YouTube" goes: the arrow on the card already says it.
+- The empty side says so in one line and offers the other side.
+
 ## 4. Tasks
 
 | ID | Task | Owns | Rigour | Status |
@@ -85,7 +104,9 @@ No hero. Top to bottom, from the latest finished NFL week unless noted:
 | HL.7b | **Redesign, data out:** the new hub answer, `/api/highlights/mine`, lists | `src/lib/highlights/read*`, `src/app/api/highlights/**` | FULL for `mine` (one person's rosters) | built |
 | HL.7c | **Redesign, desktop:** hover play, viewer, new rows, lists | `src/components/highlights/**`, `src/hooks/use-highlights.ts` | ONE PASS | built |
 | HL.7d | **Redesign, phone + player view** | `src/components/mobile/highlights/**`, the player view's section on both layouts | ONE PASS | built |
-| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | building (Chris, 2026-12-29: "go, start the player detail page") |
+| HL.8a | **Videos and Reels, data:** the literal-highlight rule, both sides in `/api/highlights` and `/mine`, lists grouped | `src/lib/highlights/**`, `src/app/api/highlights/**` | ONE PASS | building |
+| HL.8b | **Videos and Reels, screens:** the switch, the rows, the lists, the player tabs, both layouts | `src/components/highlights/**`, `src/components/mobile/{highlights,player}/**`, `src/hooks/use-highlights.ts` | ONE PASS | building |
+| HL.6 | Player detail page with tabs, incl. the highlight reel; open to signed-out visitors | [tasks-player-page.md](tasks-player-page.md) | — | done: live since 2026-12-29 (Chris, 2026-12-29: "go, start the player detail page") |
 
 **Older schema (merge deploys before the database push):** with migration 232 absent, the read routes answer a named 503 and the page shows its error notice; the ingest route answers a named 503 and writes nothing; every other page is untouched.
 
