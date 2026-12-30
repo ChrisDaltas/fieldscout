@@ -18,7 +18,7 @@ import { deriveDraftAlert, draftBarCandidate } from './draft-bar-ops'
 /**
  * The real active-draft wiring (M2 task L.B3.4 — the F38/D84 TODO
  * discharged): the bar watches the viewer's REAL memberships (`useLeagues`,
- * flag-gated like the sidebar — D84(6)) for a `drafting` league (LIVE), else
+ * flag-gated like the main menu — D84(6)) for a `drafting` league (LIVE), else
  * a `scheduled` one, and rides `useActiveDraft` for the candidate's summary
  * (the scheduled instant survives with no drafts row — D95/D94). Rules are
  * pure + pinned in draft-bar-ops.ts: live always alerts; scheduled only

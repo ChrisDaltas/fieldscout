@@ -194,8 +194,8 @@ export function championName(detail: Pick<LeagueDetail, 'league' | 'teams'>): st
 }
 
 // ---------------------------------------------------------------------------
-// Navigation — the league's pages are the league header's sub-nav now
-// (`league-shell-ops.ts`, League UX batch 1); only the draft doors live here.
+// Navigation — the league's pages are in the league sidebar
+// (`league-shell-ops.ts`); only the draft doors live here.
 // ---------------------------------------------------------------------------
 
 /** The two post-draft doors (F46 / R281): the draft recap and the practice

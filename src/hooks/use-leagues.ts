@@ -78,7 +78,7 @@ async function parseJsonOrThrow<T>(response: Response): Promise<T> {
 /**
  * My leagues (GET /api/leagues) — M1 task L.A1.12.
  *
- * `enabled` lets an app-wide caller (the sidebar nav) skip the fetch when the
+ * `enabled` lets an app-wide caller (the main menu) skip the fetch when the
  * leagues release is gated off, so /api/leagues isn't hit on every page load
  * where the feature is hidden. Defaults to on for the existing callers.
  */

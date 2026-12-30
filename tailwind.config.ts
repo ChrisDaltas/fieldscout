@@ -490,8 +490,8 @@ const config: Config = {
         // the desktop cap keeps 60vh from becoming a wall on tall monitors.
         'dock-panel': 'min(60vh, 640px)',
         'dock-panel-mobile': '75vh',
-        sidebar: '156px', // v7 left rail, expanded
-        'sidebar-collapsed': '41px', // v7 left rail, minimised
+        sidebar: '188px', // league sidebar, expanded
+        'sidebar-collapsed': '41px', // league sidebar, minimised
         // Rail strip matches the collapsed sidebar width so both edges read
         // as the same icon rail.
         'rail-strip': '41px',
@@ -504,7 +504,7 @@ const config: Config = {
         // A token is shared between components only when they're the same
         // design decision, not merely the same pixel number.
         'count-chip': '14px', // unseen-count pill height + min-width
-        'nav-tile': '31px', // v7 nav rows (FSNavItem7 item), More-sheet rows
+        'nav-tile': '31px', // league sidebar rows, More-sheet rows
         'chrome-band': '37px', // rail panel head, draft bar
         'crest-row': '36px', // v7 league rows (FSNavItem7 league), Teams panel rows
       },
@@ -526,7 +526,7 @@ const config: Config = {
       // The lit face of a key: a light one, and a gloss over any colour.
       backgroundImage: {
         key: 'linear-gradient(var(--key-a), var(--key-b))',
-        'key-fill': 'linear-gradient(rgb(255 255 255 / 0.17), rgb(0 0 0 / 0.13))',
+        'key-fill': 'linear-gradient(rgb(255 255 255 / 0.07), rgb(0 0 0 / 0.05))',
       },
       borderWidth: {
         DEFAULT: '1px',

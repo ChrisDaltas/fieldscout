@@ -381,7 +381,7 @@ function Stepper({
     <div
       className={cn(
         'flex items-center',
-        tile ? 'justify-between gap-0.5' : 'gap-[3px] rounded-pill bg-surface-pressed p-[3px] shadow-well',
+        tile ? 'justify-between gap-0.5' : 'gap-[3px] rounded-pill bg-surface-hover p-[3px] shadow-well',
       )}
     >
       <Button

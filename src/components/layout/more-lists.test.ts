@@ -8,14 +8,14 @@ import { describe, expect, it } from 'vitest'
  * MP.9).
  *
  * **The split itself is NOT the defect and this file must not be read as a
- * push toward unifying it.** Desktop shows the primaries in the sidebar with
- * a small More expander; mobile's five bottom tabs push far more overflow
+ * push toward unifying it.** Desktop shows the primaries in the top bar with
+ * a small More menu; mobile's five bottom tabs push far more overflow
  * into the sheet. The lists therefore hold *different* sets on purpose —
  * Big Board / Rankings / Start or sit / Teams / Leagues are sheet-only — and
  * Chris confirmed that production behaviour (tasks-MP §5 MP.9 item 2, §6
  * "Deferred"). Community was desktop-only here until it moved out of More
  * into the desktop main menu, right after Lists (Community launch plan C7;
- * the order is pinned in `sidebar.render.test.ts`). On the phone it is a
+ * the order is pinned in `main-nav.render.test.ts`). On the phone it is a
  * bottom tab, so it is in neither More list now.
  *
  * **The defect is that nothing couples them**: an entry meant to appear on
@@ -41,7 +41,7 @@ import { describe, expect, it } from 'vitest'
  * imported, and what is asserted is structural.
  */
 
-const SIDEBAR = 'src/components/layout/sidebar.tsx'
+const TOP_BAR = 'src/components/layout/main-nav.tsx'
 const SHEET = 'src/components/layout/more-sheet.tsx'
 
 interface MoreEntry {
@@ -81,12 +81,12 @@ const SHARED: MoreEntry[] = [
  * file: an exclusion list you can park a shared entry in is the escape hatch
  * that would make the whole pin optional, so both directions are asserted.
  */
-/** Desktop-only: the sidebar's More carries it, the sheet does not. Empty
+/** Desktop-only: the top bar's More carries it, the sheet does not. Empty
  *  since Community moved to the desktop main menu (plan C7) — kept, so a
  *  future one-sided desktop row has a named place to go. */
 const DESKTOP_ONLY: readonly string[] = []
 /** Sheet-only: mobile's five bottom tabs push far more overflow into the
- *  sheet than desktop's More expander shows. */
+ *  sheet than desktop's More menu shows. */
 const SHEET_ONLY = [
   '/app/big-board',
   '/app/weekly-ranks',
@@ -107,15 +107,15 @@ function code(rel: string): string {
     .replace(/^\s*\/\/.*$/gm, '')
 }
 
-/** `MORE_ITEMS` in the sidebar: object literals with href/label/icon, each
+/** `MORE_ITEMS` in the top bar's menu: object literals with href/label/icon, each
  *  optionally wrapped in a `featureFlags.X ? [...] : []` spread. */
-function sidebarEntries(): MoreEntry[] {
-  const source = code(SIDEBAR)
+function topBarEntries(): MoreEntry[] {
+  const source = code(TOP_BAR)
   const block = source.slice(
     source.indexOf('const MORE_ITEMS'),
     source.indexOf('const ROLE_LABEL'),
   )
-  expect(block, 'MORE_ITEMS block not found in ' + SIDEBAR).not.toBe('')
+  expect(block, 'MORE_ITEMS block not found in ' + TOP_BAR).not.toBe('')
 
   const entries: MoreEntry[] = []
   const object =
@@ -163,18 +163,18 @@ function sheetEntries(): MoreEntry[] {
 }
 
 describe('the two More lists (F104)', () => {
-  const sidebar = sidebarEntries()
+  const topBar = topBarEntries()
   const sheet = sheetEntries()
 
   it('parses both lists — a pin over an empty list pins nothing', () => {
-    expect(sidebar.length).toBeGreaterThanOrEqual(2)
+    expect(topBar.length).toBeGreaterThanOrEqual(2)
     expect(sheet.length).toBeGreaterThanOrEqual(2)
   })
 
   for (const want of SHARED) {
     it(`${want.label} is in BOTH lists, same label, icon and flag`, () => {
       for (const [file, entries] of [
-        [SIDEBAR, sidebar],
+        [TOP_BAR, topBar],
         [SHEET, sheet],
       ] as const) {
         const found = entries.find((e) => e.href === want.href)
@@ -199,7 +199,7 @@ describe('the two More lists (F104)', () => {
       ...SHEET_ONLY,
     ])
     for (const [file, entries] of [
-      [SIDEBAR, sidebar],
+      [TOP_BAR, topBar],
       [SHEET, sheet],
     ] as const) {
       for (const entry of entries) {
@@ -218,12 +218,12 @@ describe('the two More lists (F104)', () => {
     // Otherwise an exclusion list is an escape hatch: park a shared entry in
     // one and the SHARED manifest becomes optional.
     for (const href of DESKTOP_ONLY) {
-      expect(sidebar.some((e) => e.href === href), `${href} in ${SIDEBAR}`).toBe(true)
+      expect(topBar.some((e) => e.href === href), `${href} in ${TOP_BAR}`).toBe(true)
       expect(sheet.some((e) => e.href === href), `${href} in ${SHEET}`).toBe(false)
     }
     for (const href of SHEET_ONLY) {
       expect(sheet.some((e) => e.href === href), `${href} in ${SHEET}`).toBe(true)
-      expect(sidebar.some((e) => e.href === href), `${href} in ${SIDEBAR}`).toBe(false)
+      expect(topBar.some((e) => e.href === href), `${href} in ${TOP_BAR}`).toBe(false)
     }
     for (const href of [...DESKTOP_ONLY, ...SHEET_ONLY]) {
       expect(SHARED.map((e) => e.href), href).not.toContain(href)
@@ -231,12 +231,12 @@ describe('the two More lists (F104)', () => {
   })
 
   it('Community is in neither More list — a desktop main-menu row and a phone bottom tab (plan C7)', () => {
-    expect(sidebar.some((e) => e.href === '/app/explore'), SIDEBAR).toBe(false)
+    expect(topBar.some((e) => e.href === '/app/explore'), TOP_BAR).toBe(false)
     expect(sheet.some((e) => e.href === '/app/explore'), SHEET).toBe(false)
   })
 
   it('entries that appear in both do not disagree about label or icon', () => {
-    for (const a of sidebar) {
+    for (const a of topBar) {
       const b = sheet.find((e) => e.href === a.href)
       if (!b) continue
       expect(b.label, a.href).toBe(a.label)
@@ -249,7 +249,7 @@ describe('More survives the leagues flag being off (E79 / D231(3))', () => {
   // With `leagues` OFF and `mockDrafts` ON, More still shows My stats and
   // Mock Drafts on both form factors. The static half of that claim is what
   // gates each row; the rendered half was driven in the browser for MP.9
-  // (desktop sidebar More, and the sheet at 375px, with NEXT_PUBLIC_FLAG_
+  // (desktop More, and the sheet at 375px, with NEXT_PUBLIC_FLAG_
   // LEAGUES=false and NEXT_PUBLIC_FLAG_MOCK_DRAFTS=true).
   for (const [href, flag] of [
     ['/app/stats', null],
@@ -257,7 +257,7 @@ describe('More survives the leagues flag being off (E79 / D231(3))', () => {
   ] as const) {
     it(`${href} is gated on ${flag ?? 'nothing'} — never on leagues`, () => {
       for (const [file, entries] of [
-        [SIDEBAR, sidebarEntries()],
+        [TOP_BAR, topBarEntries()],
         [SHEET, sheetEntries()],
       ] as const) {
         expect(entries.find((e) => e.href === href)?.flag, file).toBe(flag)

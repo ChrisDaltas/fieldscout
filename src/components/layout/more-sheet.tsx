@@ -41,7 +41,7 @@ export function MoreSheet({ open, onOpenChange }: MoreSheetProps) {
             onClick={close}
           />
           {/* Practice drafts (MP.9; ruling §3.7) — the mobile half of the
-              row `sidebar.tsx`'s MORE_ITEMS carries. Same label, same icon,
+              row `main-nav.tsx`'s MORE_ITEMS carries. Same label, same icon,
               same flag, and `mockDrafts` alone: with `leagues` off this row
               still renders (E79/D231(3)). The two lists stay separate on
               purpose; `more-lists.test.ts` pins that they agree here. */}

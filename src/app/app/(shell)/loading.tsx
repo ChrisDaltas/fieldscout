@@ -4,7 +4,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 /**
  * The outline every signed-in page shows the moment a link is clicked, while
  * the server answers (perf, 2026-12-19). It renders inside the app shell, so
- * the sidebar, top bar and dock stay put; the page then swaps in and shows
+ * the top bar, league sidebar and dock stay put; the page then swaps in and shows
  * its own loading blocks in the same shapes until its data lands.
  *
  * Both layouts are drawn and CSS picks one (`mob:hidden` / `desk:hidden`):

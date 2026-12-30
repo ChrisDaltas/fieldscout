@@ -63,7 +63,7 @@ export function WeekTabs({
       role="tablist"
       aria-label="Rankings week"
       className={cn(
-        'flex w-fit max-w-full items-center gap-[2px] overflow-x-auto rounded-pill bg-surface-pressed p-[3px] shadow-well scrollbar-none',
+        'flex w-fit max-w-full items-center gap-[2px] overflow-x-auto rounded-pill bg-surface-hover p-[3px] shadow-well scrollbar-none',
         className,
       )}
     >

@@ -7,9 +7,10 @@ import { AppHeader } from '@/components/layout/app-header'
 import { DraftBar } from '@/components/layout/draft-bar'
 import { LayoutModeFrame } from '@/components/layout/layout-mode-frame'
 import { PresenceHost } from '@/components/layout/presence-host'
+import { leagueIdFromPath } from '@/components/layout/rail/players-panel-ops'
 import { ResearchRail, useActiveRailTool } from '@/components/layout/rail/research-rail'
-import { Sidebar } from '@/components/layout/sidebar'
 import { TopNav } from '@/components/layout/top-nav'
+import { LeagueOverrideBar, LeagueSidebar } from '@/components/leagues/league-sidebar'
 import { ListFormDialog } from '@/components/lists/list-form-dialog'
 import { MobileFallbackHeader } from '@/components/mobile/shell/fallback-header'
 import { MobileDock, useMobileDock } from '@/components/mobile/shell/mobile-dock'
@@ -29,8 +30,8 @@ interface AppShellProps {
 const FULL_BLEED_ROUTES: ReadonlySet<string> = new Set<string>()
 const FULL_BLEED_PREFIXES: readonly string[] = ['/app/lists/']
 
-/** v7 shell — the 48px top bar across the whole app, then a row of: left
- *  rail · content column (draft bar + page title band + scrolling main) ·
+/** v7 shell — the 48px top bar across the whole app, then a row of: the
+ *  league sidebar (league pages only) · content column (draft bar + page title band + scrolling main) ·
  *  right-side bar. The mobile layout drops the top bar, rails and page title
  *  band for the FieldScout Mobile bottom dock. */
 export function AppShell({ children }: AppShellProps) {
@@ -44,6 +45,7 @@ export function AppShell({ children }: AppShellProps) {
 
   useWarmPlayerPool()
   const railTool = useActiveRailTool()
+  const leagueId = leagueIdFromPath(pathname)
   // Mobile (FieldScout Mobile handoff): the bottom dock replaces the top
   // bar, sidebar and right-side bar; content clears the dock by its height.
   const dock = useMobileDock()
@@ -64,19 +66,22 @@ export function AppShell({ children }: AppShellProps) {
             (D483). `relative` anchors it inside the min-width frame, so a
             narrow window covers it like the rest of the app. */}
         <div className={cn('relative flex min-h-0 flex-1', railTool ? 'desk:pr-rail-open' : 'desk:pr-rail-strip')}>
-          <Sidebar />
+          {/* The left sidebar is a league's own menu (Chris, 2026-12-30): on
+              every league page, nowhere else. */}
+          {leagueId && <LeagueSidebar leagueId={leagueId} />}
 
           <div className="flex min-w-0 flex-1 flex-col">
             <DraftBar />
             <div className="hidden desk:block">
-              <AppHeader />
+              {/* League pages title themselves; the sidebar says which league. */}
+              {leagueId ? <LeagueOverrideBar leagueId={leagueId} /> : <AppHeader />}
             </div>
             <main
               data-app-main
               className="min-h-0 flex-1 overflow-y-auto"
               style={{ '--m-dockpad': `${dock.clearance}px` } as React.CSSProperties}
             >
-              {/* Content fills the full width between the sidebar and rail
+              {/* Content fills the full width between the league sidebar and rail
                   (matching the prototype's padded, un-capped main). Full-bleed
                   routes drop the horizontal padding for edge-to-edge tables. */}
               <div

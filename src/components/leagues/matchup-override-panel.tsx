@@ -36,7 +36,7 @@ import {
  * **The controls belong to OVERRIDE MODE, not to a save** (rule (h)). The
  * switch lives in League settings / the Commissioner console, over the SAME
  * store (`commish-override-store.ts`, keyed by league), so a commissioner who
- * turned the mode on there arrives here with it on; the league header's
+ * turned the mode on there arrives here with it on; the league page's
  * "Turn off" ends it. While it is on, the whole block is framed in the lime
  * "look here" tokens (fill + border; never a shadow — CLAUDE.md).
  *

@@ -5,19 +5,17 @@ import { usePathname } from 'next/navigation'
 
 import { LogoTile, Wordmark } from '@/components/landing/fieldscout-logo'
 import { AccountMenu } from '@/components/layout/account-menu'
+import { MainNav } from '@/components/layout/main-nav'
 import { TopSearch } from '@/components/layout/top-search'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Icon } from '@/components/ui/icon'
 import { useAuth } from '@/hooks/use-auth'
-import { useLeagues } from '@/hooks/use-leagues'
 import { useNotifications } from '@/hooks/use-notifications'
 import { featureFlags } from '@/lib/feature-flags'
 import { cn } from '@/lib/utils'
@@ -30,15 +28,14 @@ interface TopNavProps {
 }
 
 /**
- * v7 top bar — 48px, white, light hairline below; spans the whole app above
- * the left rail, the page and the right-side bar. Logo tile + wordmark left;
- * in the app, the league switcher beside it; search, notifications, Create
- * and the account avatar on the right. Guest pages get search (signed in) or
- * sign in / sign up.
+ * v7 top bar — 48px, white, light hairline below; spans the whole app. Logo
+ * tile + wordmark left; in the app, the main menu beside it (`MainNav` — all
+ * of the main navigation lives here, Chris 2026-12-30); search,
+ * notifications, Create and the account avatar on the right. Guest pages get
+ * search (signed in) or sign in / sign up.
  *
- * In the mobile layout (touch devices) the same bar is the phone top bar: the league switcher and the
- * search field drop out (search lives in the bottom tabs), and the bell links
- * to the notifications page instead of opening the right-side panel.
+ * On a phone (guest pages only: the app has its dock) the bell links to the
+ * notifications page instead of opening the right-side panel.
  */
 export function TopNav({ variant = 'app' }: TopNavProps) {
   const { user } = useAuth()
@@ -57,14 +54,14 @@ export function TopNav({ variant = 'app' }: TopNavProps) {
         <Wordmark height={11} />
       </Link>
 
-      {showAppNav && featureFlags.leagues && <LeagueSwitcher />}
+      {variant === 'app' && <MainNav />}
 
       <div className="flex-1" />
 
       {isSignedIn ? (
         <>
-          <div className={cn('hidden w-[220px] min-w-0', variant === 'guest' ? 'block' : 'desk:block')}>
-            <TopSearch />
+          <div className={cn('hidden min-w-0', variant === 'guest' ? 'block w-[220px]' : 'xl:w-[200px] desk:block')}>
+            <TopSearch compact={variant === 'app'} />
           </div>
           <NotificationBell />
           {showAppNav && <CreateMenu />}
@@ -83,95 +80,6 @@ export function TopNav({ variant = 'app' }: TopNavProps) {
         </div>
       )}
     </header>
-  )
-}
-
-/** Two-letter initials for a league crest tile. */
-function leagueInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((w) => w[0])
-    .filter(Boolean)
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-}
-
-const ROLE_LABEL: Record<string, string> = {
-  commissioner: 'Commissioner',
-  co_commissioner: 'Co-commissioner',
-  manager: 'Manager',
-}
-
-/** League crest — v7 rounded square; the league's avatar when it has one. */
-function Crest({ name, avatarUrl, size }: { name: string; avatarUrl: string | null; size: 20 | 26 }) {
-  const box = size === 20 ? 'size-5 rounded' : 'size-[26px] rounded-md'
-  if (avatarUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- tiny crest; next/image is overkill
-    return <img src={avatarUrl} alt="" className={cn('shrink-0 object-cover', box)} />
-  }
-  return (
-    <span
-      className={cn(
-        'flex shrink-0 items-center justify-center bg-ink text-[9px] font-bold text-white',
-        box,
-      )}
-    >
-      {leagueInitials(name)}
-    </span>
-  )
-}
-
-/**
- * v7 league switcher — a 27px chip beside the logo. Reads "Your leagues"
- * outside a league and the league's crest + name inside one; the menu lists
- * the viewer's real memberships. Hidden when they're in no league.
- */
-function LeagueSwitcher() {
-  const pathname = usePathname()
-  const { data: leagues } = useLeagues({ enabled: featureFlags.leagues })
-  const mine = leagues ?? []
-  if (mine.length === 0) return null
-
-  const current = mine.find((lg) => pathname.startsWith(`/app/leagues/${lg.id}`))
-
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            'ml-[7px] hidden h-btn-md shrink-0 items-center gap-[7px] whitespace-nowrap rounded-md bg-surface-control pr-[9px] text-[11px] font-semibold text-ink desk:flex',
-            current ? 'pl-[3px]' : 'pl-2.5',
-          )}
-        >
-          {current && <Crest name={current.name} avatarUrl={current.avatar_url} size={20} />}
-          <span className="max-w-[180px] truncate">{current ? current.name : 'Your leagues'}</span>
-          <Icon name="sort" size={10} className="text-n-6" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" sideOffset={5} className="w-[247px]">
-        <DropdownMenuLabel>Your leagues</DropdownMenuLabel>
-        {mine.map((lg) => (
-          <DropdownMenuItem key={lg.id} asChild>
-            <Link href={`/app/leagues/${lg.id}`} className="gap-[9px]">
-              <Crest name={lg.name} avatarUrl={lg.avatar_url} size={26} />
-              <span className="flex min-w-0 flex-1 flex-col gap-px">
-                <span className="truncate">{lg.name}</span>
-                <span className="truncate text-[10px] font-medium text-n-6">
-                  {ROLE_LABEL[lg.my_role] ?? lg.my_role}
-                </span>
-              </span>
-              {current?.id === lg.id && <Icon name="check" size={11} className="text-accent" />}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem asChild>
-          <Link href="/app/leagues">All leagues</Link>
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
   )
 }
 

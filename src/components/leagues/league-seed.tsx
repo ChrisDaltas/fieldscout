@@ -34,7 +34,7 @@ import { COMMISH_LOG_HOME_LIMIT, HOME_ACTIVITY_LIMIT } from './league-home-seaso
  * there as the request it no longer prevents.
  */
 
-/** The header's three reads (`league-shell.tsx`). */
+/** The league sidebar's three reads (`league-sidebar.tsx`). */
 export function shellSeedEntries(bundle: LeagueShellBundle): SeedEntry[] {
   const { leagueId } = bundle
   const entries: SeedEntry[] = []
