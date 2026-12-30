@@ -6,7 +6,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 
-import { likeLiteral, rankFoundUsers, userSearchTerm, USER_SEARCH_LIMIT, type FoundUser } from '@/hooks/use-user-search'
+import { likeLiteral, NOT_A_PERSON, rankFoundUsers, userSearchTerm, USER_SEARCH_LIMIT, type FoundUser } from '@/hooks/use-user-search'
 
 import { UserPickerResults } from './user-picker'
 
@@ -62,6 +62,11 @@ describe('the search’s words and order', () => {
   it('a handle with its @, capitals or spaces is the same search', () => {
     expect(userSearchTerm('  @Sam_I ')).toBe('sam_i')
     expect(userSearchTerm('@')).toBe('')
+  })
+  it('the AI accounts and unpicked usernames are never offered; real usernames that look close are', () => {
+    const notAPerson = new RegExp(NOT_A_PERSON)
+    for (const handle of ['fieldscout-ai', 'bathew-merry-ai', 'user_1a2b3c4d']) expect(handle).toMatch(notAPerson)
+    for (const handle of ['fieldscout', 'samurai', 'sam_ai', 'user_sam', 'user_1a2b3c4de']) expect(handle).not.toMatch(notAPerson)
   })
   it('an underscore is matched as an underscore, not as any letter', () => {
     expect(likeLiteral('sam_i%\\')).toBe('sam\\_i\\%\\\\')

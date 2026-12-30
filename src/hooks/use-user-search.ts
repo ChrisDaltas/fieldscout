@@ -15,6 +15,14 @@ export interface FoundUser {
 export const USER_SEARCH_LIMIT = 8
 export const USER_SEARCH_MIN = 2
 
+/**
+ * Profiles that aren't someone you could add: an account that hasn't picked a
+ * username yet (`user_1a2b3c4d` — nobody could tell whose it is), and the AI
+ * accounts (`…-ai` — nobody signs in to them, so the team would sit unmanaged).
+ * Only those two shapes are reserved (`profiles_username_format_check`, 050).
+ */
+export const NOT_A_PERSON = '^(user_[0-9a-f]{8}|.*-ai)$'
+
 /** A handle as typed: no leading "@", lowercase, trimmed. */
 export function userSearchTerm(raw: string): string {
   return raw.trim().replace(/^@+/, '').trim().toLowerCase()
@@ -40,9 +48,7 @@ export function rankFoundUsers(
 }
 
 /**
- * People by part of their username. An account that hasn't picked one yet
- * (`user_1a2b3c4d`, `username-contract.ts`) is left out: nobody could tell
- * whose it is. A failed read throws, so the picker never shows it as "no one".
+ * People by part of their username. A failed read throws, so the picker never shows it as "no one".
  */
 export function useUserSearch(term: string) {
   return useQuery({
@@ -57,7 +63,7 @@ export function useUserSearch(term: string) {
           .from('profiles')
           .select('id, username, avatar_url')
           .ilike('username', pattern)
-          .not('username', 'match', '^user_[0-9a-f]{8}$')
+          .not('username', 'match', NOT_A_PERSON)
           .order('username')
           .limit(USER_SEARCH_LIMIT + 1)
         if (error) throw error
